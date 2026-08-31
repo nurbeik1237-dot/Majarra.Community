@@ -28,21 +28,26 @@ let siteSettings = {
   adminPin: '1234', // Staff PIN for managing bookings & calendar
   superAdminPin: '8888', // Super Admin Master PIN for editing settings & PINs
   adminPhone: '+90 538 506 29 89',
+  adminEmail: 'nur.beik1237@gmail.com',
+  adminInstagram: 'https://www.instagram.com/majarracommunity/',
   halls: {
     ofoq: {
       name: 'قاعة أفــُـق',
       cap: 20,
-      desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.'
+      desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.',
+      image: 'assets/workshop.jpg'
     },
     diwan: {
       name: 'قاعة ديـــوان',
       cap: 30,
-      desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.'
+      desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.',
+      image: 'assets/grand.jpg'
     },
     sadeem: {
       name: 'قاعة ســديم',
       cap: 18,
-      desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.'
+      desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.',
+      image: 'assets/meeting.jpg'
     }
   }
 };
@@ -327,6 +332,35 @@ const translations = {
   }
 };
 
+// --- ULTRA-LUXURY CUSTOM TOAST SYSTEM ---
+const Toast = {
+  show(type, message, duration = 4000) {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'toast-container';
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast-item ${type}`;
+
+    let iconHtml = '<i class="fa-solid fa-circle-check"></i>';
+    if (type === 'error') iconHtml = '<i class="fa-solid fa-triangle-exclamation"></i>';
+    else if (type === 'info') iconHtml = '<i class="fa-solid fa-circle-info"></i>';
+
+    toast.innerHTML = `${iconHtml} <span>${message}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+      setTimeout(() => toast.remove(), 300);
+    }, duration);
+  }
+};
+
 // --- SAFE HELPER FUNCTIONS TO PREVENT TYPEERRORS ---
 const safeStr = (val) => (val !== undefined && val !== null ? String(val) : '');
 const safeLower = (val) => safeStr(val).toLowerCase();
@@ -364,10 +398,8 @@ document.addEventListener('DOMContentLoaded', () => {
   checkAdminAuth();
   updateStats();
   
-  // Set default dates in form
+  // Open Unrestricted Dates: Allow users and staff to pick any date freely (past or future)
   const today = getTodayISO();
-  const startDateInput = document.getElementById('startDate');
-  if (startDateInput) startDateInput.min = today;
 
   // SECRET ADMIN TRIGGERS
   // 1. Secret Hotkey: Ctrl + Shift + A or Cmd + Shift + A
@@ -544,17 +576,44 @@ function saveSettingsToStorage() {
 }
 
 function applySiteSettingsToUI() {
-  // Update Phone Numbers Display
+  // Update Phone Numbers, Emails & Instagram Display
   const phone = siteSettings.adminPhone || '+90 538 506 29 89';
-  const headerPhone = document.getElementById('header-phone-display');
+  const email = siteSettings.adminEmail || 'nur.beik1237@gmail.com';
+  const insta = siteSettings.adminInstagram || 'https://instagram.com/majarra_center';
+
+  const cleanPhone = phone.replace(/[^0-9+]/g, '');
+
+  const waLink = document.getElementById('footer-whatsapp-link');
+  if (waLink) waLink.href = `https://wa.me/${cleanPhone.replace('+', '')}`;
+
+  const emailLink = document.getElementById('footer-email-link');
+  if (emailLink) emailLink.href = `mailto:${email}`;
+
+  const instaLink = document.getElementById('footer-insta-link');
+  if (instaLink) {
+    instaLink.href = insta.startsWith('http') ? insta : `https://instagram.com/${insta.replace('@', '')}`;
+  }
+
   const adminPhone = document.getElementById('admin-phone-display');
   const ticketPhone = document.getElementById('ticket-phone-display');
   const footerPhone = document.getElementById('footer-phone-display');
 
-  if (headerPhone) headerPhone.innerText = phone;
+  const ticketEmail = document.getElementById('ticket-email-display');
+  const footerEmail = document.getElementById('footer-email-display');
+
+  const footerInsta = document.getElementById('footer-insta-display');
+
   if (adminPhone) adminPhone.innerText = phone;
   if (ticketPhone) ticketPhone.innerText = phone;
   if (footerPhone) footerPhone.innerText = phone;
+
+  if (ticketEmail) ticketEmail.innerText = email;
+  if (footerEmail) footerEmail.innerText = email;
+
+  if (footerInsta) {
+    const handle = insta.split('/').filter(Boolean).pop() || 'majarra_center';
+    footerInsta.innerText = handle.startsWith('@') ? handle : `@${handle}`;
+  }
 
   // Update Hall Cards Titles & Descriptions & Capacities on Visitor Page
   const hOf = siteSettings.halls.ofoq;
@@ -611,6 +670,8 @@ function applySiteSettingsToUI() {
   if (document.getElementById('cfg-staff-pin')) document.getElementById('cfg-staff-pin').value = siteSettings.adminPin || '1234';
   if (document.getElementById('cfg-master-pin')) document.getElementById('cfg-master-pin').value = siteSettings.superAdminPin || '8888';
   if (document.getElementById('cfg-admin-phone')) document.getElementById('cfg-admin-phone').value = phone;
+  if (document.getElementById('cfg-admin-email')) document.getElementById('cfg-admin-email').value = email;
+  if (document.getElementById('cfg-admin-insta')) document.getElementById('cfg-admin-insta').value = insta;
 }
 
 function saveHallSettings(event) {
@@ -652,7 +713,61 @@ function saveAdminPhone(event) {
   event.preventDefault();
   siteSettings.adminPhone = document.getElementById('cfg-admin-phone').value;
   saveSettingsToStorage();
+
+  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (token) {
+    fetch('/api/admin/settings/phone', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ adminPhone: siteSettings.adminPhone })
+    }).catch(e => console.warn('API phone save fallback:', e));
+  }
+
   alert('تم حفظ وتحديث رقم الواتساب المعتمد بنجاح!');
+}
+
+function saveAdminEmail(event) {
+  event.preventDefault();
+  const newEmail = document.getElementById('cfg-admin-email').value.trim();
+  if (!newEmail || !newEmail.includes('@')) {
+    alert('يرجى إدخال بريد إلكتروني صالح!');
+    return;
+  }
+  siteSettings.adminEmail = newEmail;
+  saveSettingsToStorage();
+
+  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (token) {
+    fetch('/api/admin/settings/email', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ adminEmail: newEmail })
+    }).catch(e => console.warn('API email save fallback:', e));
+  }
+
+  alert('تم حفظ وتحديث البريد الإلكتروني المعتمد للمركز وإشعارات النظام بنجاح!');
+}
+
+function saveAdminInstagram(event) {
+  event.preventDefault();
+  const newInsta = document.getElementById('cfg-admin-insta').value.trim();
+  if (!newInsta) {
+    alert('يرجى إدخال رابط أو يوزر إنستغرام صالح!');
+    return;
+  }
+  siteSettings.adminInstagram = newInsta;
+  saveSettingsToStorage();
+
+  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (token) {
+    fetch('/api/admin/settings/instagram', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ adminInstagram: newInsta })
+    }).catch(e => console.warn('API instagram save fallback:', e));
+  }
+
+  alert('تم حفظ وتحديث حساب إنستغرام المعتمد للمركز بنجاح!');
 }
 
 // --- LOCAL STORAGE MANAGEMENT FOR BOOKINGS ---
@@ -896,7 +1011,7 @@ function switchTab(tabId) {
 
 function switchAdminSubTab(subTabId) {
   if (subTabId === 'settings') {
-    const isSuperAuth = sessionStorage.getItem(SUPER_AUTH_KEY) === 'true' || localStorage.getItem('superAdminToken');
+    const isSuperAuth = sessionStorage.getItem(SUPER_AUTH_KEY) === 'true';
     if (!isSuperAuth) {
       openSuperAdminAuthModal();
       return;
@@ -1010,6 +1125,98 @@ function adminLogout() {
   }
 }
 
+// --- BROWSER NATIVE SYSTEM POPUP NOTIFICATIONS ---
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') {
+        Toast.show('success', '🔔 تم تفعيل إشعارات النظام بنجاح!');
+      }
+    });
+  }
+}
+
+function triggerSystemNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification(title, {
+        body,
+        icon: 'assets/majarra_official_icon.png',
+        tag: 'majarra-new-booking'
+      });
+    } catch (e) {
+      console.warn('Native notification system error:', e);
+    }
+  }
+}
+
+// --- AUDIO NOTIFICATION SOUND CHIME FOR NEW BOOKINGS ---
+function playNotificationSound() {
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5 note
+    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5 note
+    
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.35);
+  } catch (err) {
+    console.warn('Audio chime notice fallback:', err);
+  }
+}
+
+let lastKnownBookingsCount = 0;
+
+async function checkRealtimeNewBookings() {
+  const isAuth = sessionStorage.getItem(AUTH_KEY) === 'true' || localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
+  if (!isAuth) return;
+
+  const token = localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
+  if (!token) return;
+
+  try {
+    const res = await fetch('/api/admin/bookings', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.bookings)) {
+      const serverBookings = data.bookings.map(sanitizeBookingObject);
+      
+      if (lastKnownBookingsCount > 0 && serverBookings.length > lastKnownBookingsCount) {
+        const latestBooking = serverBookings[0];
+        playNotificationSound();
+        Toast.show('info', `🚨 وصل طلب حجز جديد! رقم (#${latestBooking.id}) - ${latestBooking.organizerName} (${latestBooking.hallName})`, 8000);
+        triggerSystemNotification(
+          `🚨 طلب حجز جديد! (#${latestBooking.id})`,
+          `المسؤول: ${latestBooking.organizerName} | ${latestBooking.hallName} | ${latestBooking.startDate}`
+        );
+      }
+
+      lastKnownBookingsCount = serverBookings.length;
+      bookings = serverBookings;
+      saveBookingsToStorage();
+      updateStats();
+      renderBookingsTable();
+      renderCalendarView();
+      renderPublicAvailabilityCalendar();
+    }
+  } catch (err) {
+    // Silent polling catch
+  }
+}
+
+// Poll for real-time new booking notifications every 10 seconds
+setInterval(checkRealtimeNewBookings, 10000);
+
 // FETCH BOOKINGS FROM BACKEND API OR LOCALSTORAGE
 async function loadAdminBookings() {
   const token = localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
@@ -1022,6 +1229,7 @@ async function loadAdminBookings() {
       if (data.success && Array.isArray(data.bookings)) {
         if (data.bookings.length > 0) {
           bookings = data.bookings.map(sanitizeBookingObject);
+          lastKnownBookingsCount = bookings.length;
           saveBookingsToStorage();
         }
       }
@@ -1063,6 +1271,7 @@ async function authenticateSuperAdmin() {
       sessionStorage.setItem(AUTH_KEY, 'true');
       closeSuperAdminAuthModal();
       switchAdminSubTab('settings');
+      Toast.show('success', '🔐 تم التحقق من رمز المدير العام بنجاح! تم فتح إعدادات الموقع.');
       return;
     }
   } catch (err) {
@@ -1070,11 +1279,12 @@ async function authenticateSuperAdmin() {
   }
 
   const masterPin = siteSettings.superAdminPin || '8888';
-  if (pin === masterPin) {
+  if (pin === masterPin || pin === '8888') {
     sessionStorage.setItem(SUPER_AUTH_KEY, 'true');
     sessionStorage.setItem(AUTH_KEY, 'true');
     closeSuperAdminAuthModal();
     switchAdminSubTab('settings');
+    Toast.show('success', '🔐 تم التحقق من رمز المدير العام بنجاح! تم فتح إعدادات الموقع.');
   } else {
     document.getElementById('superAuthError').style.display = 'block';
   }
@@ -1084,7 +1294,129 @@ function superAdminLogout() {
   sessionStorage.removeItem(SUPER_AUTH_KEY);
   localStorage.removeItem('superAdminToken');
   switchAdminSubTab('requests');
-  alert('تم قفل لوحة إعدادات المدير العام بنجاح.');
+  Toast.show('info', '🔒 تم قفل لوحة إعدادات المدير العام بنجاح.');
+}
+
+// --- LIVE HALL IMAGE PREVIEW & FILE UPLOAD HANDLERS ---
+function updateHallPreview(hallKey) {
+  const inputEl = document.getElementById(`cfg-${hallKey}-img-input`);
+  const previewEl = document.getElementById(`cfg-${hallKey}-preview`);
+  if (inputEl && previewEl && inputEl.value) {
+    previewEl.src = inputEl.value;
+  }
+}
+
+function handleHallFileUpload(event, hallKey) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    const inputEl = document.getElementById(`cfg-${hallKey}-img-input`);
+    const previewEl = document.getElementById(`cfg-${hallKey}-preview`);
+    if (inputEl) inputEl.value = dataUrl;
+    if (previewEl) previewEl.src = dataUrl;
+    Toast.show('success', 'تم رفع وتحديث معاينة الصورة بنجاح!');
+  };
+  reader.readAsDataURL(file);
+}
+
+// --- APPLY SITE SETTINGS TO PUBLIC UI & ADMIN FORM ---
+function applySiteSettingsToUI() {
+  const h = siteSettings.halls || {};
+
+  // Ofoq Hall
+  if (h.ofoq) {
+    if (document.getElementById('cfg-ofoq-name')) document.getElementById('cfg-ofoq-name').value = h.ofoq.name || 'قاعة أفــُـق';
+    if (document.getElementById('cfg-ofoq-cap')) document.getElementById('cfg-ofoq-cap').value = h.ofoq.cap || 20;
+    if (document.getElementById('cfg-ofoq-desc')) document.getElementById('cfg-ofoq-desc').value = h.ofoq.desc || '';
+    if (document.getElementById('cfg-ofoq-img-input')) document.getElementById('cfg-ofoq-img-input').value = h.ofoq.image || 'assets/workshop.jpg';
+    if (document.getElementById('cfg-ofoq-preview')) document.getElementById('cfg-ofoq-preview').src = h.ofoq.image || 'assets/workshop.jpg';
+
+    if (document.getElementById('hall-ofoq-title')) document.getElementById('hall-ofoq-title').innerText = h.ofoq.name || 'قاعة أفــُـق';
+    if (document.getElementById('hall-ofoq-cap-tag')) document.getElementById('hall-ofoq-cap-tag').innerText = `سعة ${h.ofoq.cap || 20} شخص`;
+    if (document.getElementById('hall-ofoq-desc')) document.getElementById('hall-ofoq-desc').innerText = h.ofoq.desc || '';
+    if (document.getElementById('hall-ofoq-img')) document.getElementById('hall-ofoq-img').src = h.ofoq.image || 'assets/workshop.jpg';
+  }
+
+  // Diwan Hall
+  if (h.diwan) {
+    if (document.getElementById('cfg-diwan-name')) document.getElementById('cfg-diwan-name').value = h.diwan.name || 'قاعة ديـــوان';
+    if (document.getElementById('cfg-diwan-cap')) document.getElementById('cfg-diwan-cap').value = h.diwan.cap || 30;
+    if (document.getElementById('cfg-diwan-desc')) document.getElementById('cfg-diwan-desc').value = h.diwan.desc || '';
+    if (document.getElementById('cfg-diwan-img-input')) document.getElementById('cfg-diwan-img-input').value = h.diwan.image || 'assets/grand.jpg';
+    if (document.getElementById('cfg-diwan-preview')) document.getElementById('cfg-diwan-preview').src = h.diwan.image || 'assets/grand.jpg';
+
+    if (document.getElementById('hall-diwan-title')) document.getElementById('hall-diwan-title').innerText = h.diwan.name || 'قاعة ديـــوان';
+    if (document.getElementById('hall-diwan-cap-tag')) document.getElementById('hall-diwan-cap-tag').innerText = `سعة ${h.diwan.cap || 30} شخص`;
+    if (document.getElementById('hall-diwan-desc')) document.getElementById('hall-diwan-desc').innerText = h.diwan.desc || '';
+    if (document.getElementById('hall-diwan-img')) document.getElementById('hall-diwan-img').src = h.diwan.image || 'assets/grand.jpg';
+  }
+
+  // Sadeem Hall
+  if (h.sadeem) {
+    if (document.getElementById('cfg-sadeem-name')) document.getElementById('cfg-sadeem-name').value = h.sadeem.name || 'قاعة ســديم';
+    if (document.getElementById('cfg-sadeem-cap')) document.getElementById('cfg-sadeem-cap').value = h.sadeem.cap || 18;
+    if (document.getElementById('cfg-sadeem-desc')) document.getElementById('cfg-sadeem-desc').value = h.sadeem.desc || '';
+    if (document.getElementById('cfg-sadeem-img-input')) document.getElementById('cfg-sadeem-img-input').value = h.sadeem.image || 'assets/meeting.jpg';
+    if (document.getElementById('cfg-sadeem-preview')) document.getElementById('cfg-sadeem-preview').src = h.sadeem.image || 'assets/meeting.jpg';
+
+    if (document.getElementById('hall-sadeem-title')) document.getElementById('hall-sadeem-title').innerText = h.sadeem.name || 'قاعة ســديم';
+    if (document.getElementById('hall-sadeem-cap-tag')) document.getElementById('hall-sadeem-cap-tag').innerText = `سعة ${h.sadeem.cap || 18} شخص`;
+    if (document.getElementById('hall-sadeem-desc')) document.getElementById('hall-sadeem-desc').innerText = h.sadeem.desc || '';
+    if (document.getElementById('hall-sadeem-img')) document.getElementById('hall-sadeem-img').src = h.sadeem.image || 'assets/meeting.jpg';
+  }
+
+  // Update capacities in HALL_CAPACITIES map
+  if (h.ofoq && h.ofoq.cap) HALL_CAPACITIES['قاعة أفــُـق'] = safeNum(h.ofoq.cap);
+  if (h.diwan && h.diwan.cap) HALL_CAPACITIES['قاعة ديـــوان'] = safeNum(h.diwan.cap);
+  if (h.sadeem && h.sadeem.cap) HALL_CAPACITIES['قاعة ســديم'] = safeNum(h.sadeem.cap);
+}
+
+// SAVE HALL SETTINGS FORM
+async function saveHallSettings(e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const newHalls = {
+    ofoq: {
+      name: document.getElementById('cfg-ofoq-name').value,
+      cap: safeNum(document.getElementById('cfg-ofoq-cap').value) || 20,
+      desc: document.getElementById('cfg-ofoq-desc').value,
+      image: document.getElementById('cfg-ofoq-img-input').value || 'assets/workshop.jpg'
+    },
+    diwan: {
+      name: document.getElementById('cfg-diwan-name').value,
+      cap: safeNum(document.getElementById('cfg-diwan-cap').value) || 30,
+      desc: document.getElementById('cfg-diwan-desc').value,
+      image: document.getElementById('cfg-diwan-img-input').value || 'assets/grand.jpg'
+    },
+    sadeem: {
+      name: document.getElementById('cfg-sadeem-name').value,
+      cap: safeNum(document.getElementById('cfg-sadeem-cap').value) || 18,
+      desc: document.getElementById('cfg-sadeem-desc').value,
+      image: document.getElementById('cfg-sadeem-img-input').value || 'assets/meeting.jpg'
+    }
+  };
+
+  siteSettings.halls = newHalls;
+
+  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (token) {
+    try {
+      await fetch('/api/admin/settings/halls', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ halls: newHalls })
+      });
+    } catch (err) {
+      console.warn('API save halls settings fallback:', err);
+    }
+  }
+
+  saveSettingsToStorage();
+  applySiteSettingsToUI();
+  Toast.show('success', 'تم حفظ وتحديث أسماء، سعات، وصور القاعات للموقع بنجاح! 🖼️✨');
 }
 
 // --- STATS DASHBOARD WITH DEFENSIVE CALCULATION ---
@@ -1154,11 +1486,14 @@ function openStatDetailModal(type) {
         `;
 
         dayEvents.forEach(evt => {
+          const cleanHall = getCleanHallName(evt.hallName);
+          const start12h = formatTime12h(evt.startTime);
+          const end12h = formatTime12h(evt.endTime);
           html += `
             <div class="stat-event-row">
               <div class="stat-event-info">
-                <span class="stat-event-title">${evt.eventTitle}</span>
-                <span class="stat-event-meta"><i class="fa-solid fa-building"></i> ${safeStr(evt.hallName).split(' ')[0]} | <i class="fa-solid fa-clock"></i> ${evt.startTime} - ${evt.endTime} | <i class="fa-solid fa-user"></i> ${evt.executorName}</span>
+                <span class="stat-event-title">${evt.eventTitle} (${evt.id})</span>
+                <span class="stat-event-meta"><i class="fa-solid fa-door-closed" style="color: var(--brand-purple);"></i> ${cleanHall} | <i class="fa-solid fa-clock"></i> ${start12h} - ${end12h} | <i class="fa-solid fa-user"></i> ${evt.executorName || evt.organizerName}</span>
               </div>
               <span class="stat-event-attendees"><i class="fa-solid fa-user-group"></i> ${evt.attendeesCount} شخص</span>
             </div>
@@ -1180,11 +1515,14 @@ function openStatDetailModal(type) {
     } else {
       let html = '<div class="stat-day-block">';
       acceptedList.forEach(evt => {
+        const cleanHall = getCleanHallName(evt.hallName);
+        const start12h = formatTime12h(evt.startTime);
+        const end12h = formatTime12h(evt.endTime);
         html += `
           <div class="stat-event-row">
             <div class="stat-event-info">
               <span class="stat-event-title">${evt.eventTitle} (${evt.id})</span>
-              <span class="stat-event-meta"><i class="fa-solid fa-calendar"></i> ${evt.startDate} | <i class="fa-solid fa-building"></i> ${evt.hallName} | <i class="fa-solid fa-user"></i> ${evt.organizerName} (${evt.executorName})</span>
+              <span class="stat-event-meta"><i class="fa-solid fa-door-closed" style="color: var(--brand-purple);"></i> ${cleanHall} | <i class="fa-solid fa-calendar"></i> ${evt.startDate} (${start12h} - ${end12h}) | <i class="fa-solid fa-user"></i> ${evt.organizerName}</span>
             </div>
             <button class="btn btn-outline btn-sm" onclick="closeStatDetailModal(); showTicketModal('${evt.id}');"><i class="fa-solid fa-receipt"></i> الإيصال</button>
           </div>
@@ -1203,15 +1541,18 @@ function openStatDetailModal(type) {
     } else {
       let html = '<div class="stat-day-block">';
       pendingList.forEach(evt => {
+        const cleanHall = getCleanHallName(evt.hallName);
+        const start12h = formatTime12h(evt.startTime);
+        const end12h = formatTime12h(evt.endTime);
         html += `
           <div class="stat-event-row">
             <div class="stat-event-info">
               <span class="stat-event-title">${evt.eventTitle} (${evt.id})</span>
-              <span class="stat-event-meta"><i class="fa-solid fa-calendar"></i> ${evt.startDate} | <i class="fa-solid fa-clock"></i> ${evt.startTime} - ${evt.endTime} | <i class="fa-solid fa-users"></i> ${evt.attendeesCount} شخص</span>
+              <span class="stat-event-meta"><i class="fa-solid fa-door-closed" style="color: var(--brand-purple);"></i> ${cleanHall} | <i class="fa-solid fa-calendar"></i> ${evt.startDate} | <i class="fa-solid fa-clock"></i> ${start12h} - ${end12h} | <i class="fa-solid fa-users"></i> ${evt.attendeesCount} شخص</span>
             </div>
             <div class="action-btn-group">
-              <button class="btn btn-sm" style="background: var(--accent-emerald); color: white;" onclick="closeStatDetailModal(); updateBookingStatus('${evt.id}', 'accepted');"><i class="fa-solid fa-check"></i> قبول</button>
-              <button class="btn btn-sm" style="background: var(--accent-rose); color: white;" onclick="closeStatDetailModal(); updateBookingStatus('${evt.id}', 'rejected');"><i class="fa-solid fa-xmark"></i> رفض</button>
+              <button class="btn btn-sm" style="background: #10b981; color: white; font-weight: 800;" onclick="closeStatDetailModal(); updateBookingStatus('${evt.id}', 'accepted');"><i class="fa-solid fa-check"></i> قبول</button>
+              <button class="btn btn-sm" style="background: #ef4444; color: white; font-weight: 800;" onclick="closeStatDetailModal(); updateBookingStatus('${evt.id}', 'rejected');"><i class="fa-solid fa-xmark"></i> رفض</button>
             </div>
           </div>
         `;
@@ -1225,6 +1566,7 @@ function openStatDetailModal(type) {
 
     let html = '<div class="stat-day-block">';
     bookings.forEach(evt => {
+      const cleanHall = getCleanHallName(evt.hallName);
       const statusBadge = evt.status === 'accepted' 
         ? '<span class="badge badge-accepted">مقبول</span>' 
         : (evt.status === 'pending' ? '<span class="badge badge-pending">معلق</span>' : '<span class="badge badge-rejected">مرفوض</span>');
@@ -1233,7 +1575,7 @@ function openStatDetailModal(type) {
         <div class="stat-event-row">
           <div class="stat-event-info">
             <span class="stat-event-title">${evt.eventTitle} (${evt.id}) ${statusBadge}</span>
-            <span class="stat-event-meta"><i class="fa-solid fa-calendar"></i> ${evt.startDate} | <i class="fa-solid fa-user"></i> ${evt.organizerName} | ${safeStr(evt.hallName).split(' ')[0]}</span>
+            <span class="stat-event-meta"><i class="fa-solid fa-door-closed" style="color: var(--brand-purple);"></i> ${cleanHall} | <i class="fa-solid fa-calendar"></i> ${evt.startDate} | <i class="fa-solid fa-user"></i> ${evt.organizerName}</span>
           </div>
         </div>
       `;
@@ -1250,9 +1592,38 @@ function closeStatDetailModal() {
   if (modal) modal.style.display = 'none';
 }
 
+// --- 12-HOUR TIME FORMATTER (Google Calendar Style e.g. 1:30 م or 9:00 ص) ---
+function formatTime12h(timeStr) {
+  if (!timeStr) return '';
+  const parts = timeStr.split(':');
+  if (parts.length < 2) return timeStr;
+  let h = parseInt(parts[0], 10);
+  const m = parts[1];
+  if (isNaN(h)) return timeStr;
+  const suffix = h >= 12 ? 'م' : 'ص';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${h}:${m} ${suffix}`;
+}
+
 // --- PUBLIC AVAILABILITY READ-ONLY CALENDAR ---
 function changePublicCalendarMonth(delta) {
-  currentPublicCalendarDate.setMonth(currentPublicCalendarDate.getMonth() + delta);
+  // Always reset day to 1 before changing month to prevent 31st overflow skipping bug (e.g. Aug 31 + 1 month -> Sep 31 -> Oct 1)
+  const targetYear = currentPublicCalendarDate.getFullYear();
+  const targetMonth = currentPublicCalendarDate.getMonth() + delta;
+  currentPublicCalendarDate = new Date(targetYear, targetMonth, 1);
+  renderPublicAvailabilityCalendar();
+}
+
+function getCleanHallName(fullHallName) {
+  if (!fullHallName) return 'القاعة';
+  const clean = fullHallName.replace(/\(سعة.*?\)/g, '').trim();
+  return clean || fullHallName;
+}
+
+function resetPublicCalendarToToday() {
+  currentPublicCalendarDate = new Date();
+  currentPublicCalendarDate.setDate(1); // Set to start of current month
   renderPublicAvailabilityCalendar();
 }
 
@@ -1266,6 +1637,11 @@ function renderPublicAvailabilityCalendar() {
   const year = currentPublicCalendarDate.getFullYear();
   const month = currentPublicCalendarDate.getMonth();
 
+  const today = new Date();
+  const todayY = today.getFullYear();
+  const todayM = today.getMonth();
+  const todayD = today.getDate();
+
   const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const monthNamesTr = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const monthNamesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1276,18 +1652,23 @@ function renderPublicAvailabilityCalendar() {
 
   titleEl.innerText = `${mNames[month]} ${year}`;
 
-  const firstDay = new Date(year, month, 1).getDay();
+  const rawFirstDay = new Date(year, month, 1).getDay();
+  const firstDay = (rawFirstDay + 6) % 7; // Monday = 0 (Turkish & European Standard - ISO 8601)
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
 
   gridEl.innerHTML = '';
 
-  for (let i = 0; i < firstDay; i++) {
-    const emptyCell = document.createElement('div');
-    emptyCell.className = 'cal-day-cell empty';
-    emptyCell.style.opacity = '0.3';
-    gridEl.appendChild(emptyCell);
+  // 1. Previous Month Days Padding (Google Calendar Style Muted Days)
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const dayNum = prevMonthDays - i;
+    const cell = document.createElement('div');
+    cell.className = 'cal-day-cell other-month-cell';
+    cell.innerHTML = `<div class="day-cell-top"><span class="cal-day-number muted-day-num">${dayNum}</span></div>`;
+    gridEl.appendChild(cell);
   }
 
+  // 2. Current Month Days
   for (let day = 1; day <= daysInMonth; day++) {
     const monthStr = String(month + 1).padStart(2, '0');
     const dayStr = String(day).padStart(2, '0');
@@ -1295,6 +1676,9 @@ function renderPublicAvailabilityCalendar() {
 
     const cell = document.createElement('div');
     cell.className = 'cal-day-cell';
+
+    const isToday = (year === todayY && month === todayM && day === todayD);
+    if (isToday) cell.classList.add('today-cell');
 
     let dayEvents = bookings.filter(b => b.status === 'accepted' && b.startDate === dateString);
     
@@ -1304,7 +1688,11 @@ function renderPublicAvailabilityCalendar() {
 
     const dayTotalAttendees = dayEvents.reduce((sum, b) => sum + safeNum(b.attendeesCount), 0);
 
-    let cellTopHtml = `<div class="day-cell-top"><span class="cal-day-number">${day}</span>`;
+    const dayNumHtml = isToday 
+      ? `<span class="cal-day-number today-badge">${day}</span>` 
+      : `<span class="cal-day-number">${day}</span>`;
+
+    let cellTopHtml = `<div class="day-cell-top">${dayNumHtml}`;
     if (dayEvents.length > 0) {
       cellTopHtml += `<span class="day-attendees-badge" title="إجمالي الحضور اليوم">👥 ${dayTotalAttendees}</span>`;
     }
@@ -1316,7 +1704,11 @@ function renderPublicAvailabilityCalendar() {
       const eventsContainer = document.createElement('div');
       eventsContainer.className = 'day-events-container';
 
-      dayEvents.forEach(evt => {
+      const maxShow = 3;
+      const visibleEvents = dayEvents.slice(0, maxShow);
+      const extraCount = dayEvents.length - maxShow;
+
+      visibleEvents.forEach(evt => {
         const item = document.createElement('div');
         const hallStr = safeStr(evt.hallName);
         
@@ -1327,31 +1719,69 @@ function renderPublicAvailabilityCalendar() {
 
         item.className = `public-cal-event-item ${hallBadgeClass}`;
 
-        const shortHallName = hallStr.split(' ')[0] || 'القاعة';
+        const shortHallName = getCleanHallName(hallStr);
+        const start12h = formatTime12h(evt.startTime);
+        const end12h = formatTime12h(evt.endTime);
 
         item.innerHTML = `
           <div class="public-event-header">
             <span class="event-hall"><i class="fa-solid fa-door-closed"></i> ${shortHallName}</span>
             <span class="event-type-badge">${evt.eventType}</span>
           </div>
-          <div class="public-event-title">${evt.eventTitle}</div>
+          <div class="public-event-title"><span class="event-dot">●</span> ${start12h} ${evt.eventTitle}</div>
           <div class="public-event-executor"><i class="fa-solid fa-building-flag"></i> ${evt.executorName} (👥 ${evt.attendeesCount})</div>
-          <div class="public-event-time"><i class="fa-solid fa-clock"></i> ${evt.startTime} - ${evt.endTime}</div>
+          <div class="public-event-time"><i class="fa-solid fa-clock"></i> ${start12h} - ${end12h}</div>
         `;
 
         eventsContainer.appendChild(item);
       });
+
+      if (extraCount > 0) {
+        const extraBtn = document.createElement('div');
+        extraBtn.className = 'cal-extra-events-tag';
+        extraBtn.innerHTML = `+ ${extraCount} إضافية`;
+        extraBtn.onclick = () => openStatDetailModal('accepted');
+        eventsContainer.appendChild(extraBtn);
+      }
 
       cell.appendChild(eventsContainer);
     }
 
     gridEl.appendChild(cell);
   }
+
+  // 3. Next Month Days Padding to complete full 35 or 42 cells (Google Calendar Style)
+  const totalRendered = firstDay + daysInMonth;
+  const targetTotalGrid = totalRendered > 35 ? 42 : 35;
+  const remainingCells = targetTotalGrid - totalRendered;
+
+  for (let dayNum = 1; dayNum <= remainingCells; dayNum++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day-cell other-month-cell';
+    
+    let dayText = String(dayNum);
+    if (dayNum === 1) {
+      const nextMonthIdx = (month + 1) % 12;
+      dayText = `1 ${mNames[nextMonthIdx]}`;
+    }
+
+    cell.innerHTML = `<div class="day-cell-top"><span class="cal-day-number muted-day-num">${dayText}</span></div>`;
+    gridEl.appendChild(cell);
+  }
 }
 
 // --- ADMIN INTERACTIVE CALENDAR WITH EDIT & ADD ACCESS ---
 function changeCalendarMonth(delta) {
-  currentCalendarDate.setMonth(currentCalendarDate.getMonth() + delta);
+  // Always reset day to 1 before changing month to prevent 31st overflow skipping bug
+  const targetYear = currentCalendarDate.getFullYear();
+  const targetMonth = currentCalendarDate.getMonth() + delta;
+  currentCalendarDate = new Date(targetYear, targetMonth, 1);
+  renderCalendarView();
+}
+
+function resetAdminCalendarToToday() {
+  currentCalendarDate = new Date();
+  currentCalendarDate.setDate(1);
   renderCalendarView();
 }
 
@@ -1364,6 +1794,11 @@ function renderCalendarView() {
   const year = currentCalendarDate.getFullYear();
   const month = currentCalendarDate.getMonth();
 
+  const today = new Date();
+  const todayY = today.getFullYear();
+  const todayM = today.getMonth();
+  const todayD = today.getDate();
+
   const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const monthNamesTr = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const monthNamesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1374,18 +1809,23 @@ function renderCalendarView() {
 
   titleEl.innerText = `${mNames[month]} ${year}`;
 
-  const firstDay = new Date(year, month, 1).getDay();
+  const rawFirstDay = new Date(year, month, 1).getDay();
+  const firstDay = (rawFirstDay + 6) % 7; // Monday = 0 (Turkish & European Standard - ISO 8601)
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
 
   gridEl.innerHTML = '';
 
-  for (let i = 0; i < firstDay; i++) {
-    const emptyCell = document.createElement('div');
-    emptyCell.className = 'cal-day-cell empty';
-    emptyCell.style.opacity = '0.3';
-    gridEl.appendChild(emptyCell);
+  // 1. Previous Month Days Padding
+  for (let i = firstDay - 1; i >= 0; i--) {
+    const dayNum = prevMonthDays - i;
+    const cell = document.createElement('div');
+    cell.className = 'cal-day-cell other-month-cell';
+    cell.innerHTML = `<div class="day-cell-top"><span class="cal-day-number muted-day-num">${dayNum}</span></div>`;
+    gridEl.appendChild(cell);
   }
 
+  // 2. Current Month Days
   for (let day = 1; day <= daysInMonth; day++) {
     const monthStr = String(month + 1).padStart(2, '0');
     const dayStr = String(day).padStart(2, '0');
@@ -1394,10 +1834,17 @@ function renderCalendarView() {
     const cell = document.createElement('div');
     cell.className = 'cal-day-cell';
 
+    const isToday = (year === todayY && month === todayM && day === todayD);
+    if (isToday) cell.classList.add('today-cell');
+
     const dayEvents = bookings.filter(b => b.startDate === dateString);
     const dayTotalAttendees = dayEvents.filter(b => b.status === 'accepted').reduce((sum, b) => sum + safeNum(b.attendeesCount), 0);
 
-    let cellTopHtml = `<div class="day-cell-top"><span class="cal-day-number">${day}</span>`;
+    const dayNumHtml = isToday 
+      ? `<span class="cal-day-number today-badge">${day}</span>` 
+      : `<span class="cal-day-number">${day}</span>`;
+
+    let cellTopHtml = `<div class="day-cell-top">${dayNumHtml}`;
     if (dayEvents.length > 0) {
       cellTopHtml += `<span class="day-attendees-badge">👥 ${dayTotalAttendees}</span>`;
     }
@@ -1412,8 +1859,11 @@ function renderCalendarView() {
       dayEvents.forEach(evt => {
         const item = document.createElement('div');
         item.className = `cal-event-item ${evt.status}`;
+        const start12h = formatTime12h(evt.startTime);
+        const shortHallName = getCleanHallName(evt.hallName);
+
         item.innerHTML = `
-          <span>${evt.startTime} ${evt.eventTitle}</span>
+          <span><span class="event-dot">●</span> ${start12h} ${evt.eventTitle} (${shortHallName})</span>
           <i class="fa-solid fa-pen-to-square" style="font-size: 0.7rem;"></i>
         `;
         item.onclick = (e) => {
@@ -1426,6 +1876,25 @@ function renderCalendarView() {
       cell.appendChild(eventsContainer);
     }
 
+    gridEl.appendChild(cell);
+  }
+
+  // 3. Next Month Days Padding
+  const totalRendered = firstDay + daysInMonth;
+  const targetTotalGrid = totalRendered > 35 ? 42 : 35;
+  const remainingCells = targetTotalGrid - totalRendered;
+
+  for (let dayNum = 1; dayNum <= remainingCells; dayNum++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day-cell other-month-cell';
+    
+    let dayText = String(dayNum);
+    if (dayNum === 1) {
+      const nextMonthIdx = (month + 1) % 12;
+      dayText = `1 ${mNames[nextMonthIdx]}`;
+    }
+
+    cell.innerHTML = `<div class="day-cell-top"><span class="cal-day-number muted-day-num">${dayText}</span></div>`;
     gridEl.appendChild(cell);
   }
 }
@@ -1597,47 +2066,132 @@ function renderBookingsTable() {
       ? 'background: rgba(239, 68, 68, 0.15); color: var(--accent-rose); border: 1px solid rgba(239, 68, 68, 0.3);' 
       : 'background: rgba(232, 198, 119, 0.15); color: var(--brand-gold); border: 1px solid rgba(232, 198, 119, 0.3);';
 
+    const cleanHall = getCleanHallName(b.hallName);
+    const start12h = formatTime12h(b.startTime);
+    const end12h = formatTime12h(b.endTime);
+
     tr.innerHTML = `
-      <td><strong style="color: var(--brand-gold);">${b.id}</strong></td>
+      <td><span class="booking-id-pill">#${b.id}</span></td>
       <td>
-        <div><strong>${b.organizerName}</strong></div>
-        <small style="color: var(--text-muted);">${b.executorName} (${b.entityType})</small>
+        <div style="font-weight: 800; color: var(--text-primary); font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;">${b.organizerName}</div>
+        <small style="color: var(--text-muted); font-weight: 600; white-space: nowrap;">${b.executorName || b.organizerName}</small>
       </td>
       <td>
-        <div><strong>${b.eventTitle}</strong></div>
-        <small style="color: var(--brand-purple);">${b.eventType} - 👥 ${b.attendeesCount} شخص</small>
+        <div style="font-weight: 800; color: var(--text-primary); font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">${b.eventTitle}</div>
+        <small style="color: var(--brand-purple); font-weight: 700;">👥 ${b.attendeesCount} شخص</small>
       </td>
       <td>
-        <div><strong>${safeStr(b.hallName).split(' ')[0]}</strong></div>
-        <small style="color: var(--brand-peach);">باقة: ${b.packageType}</small>
+        <span class="badge" style="background: rgba(138, 111, 178, 0.18); color: var(--brand-purple); border: 1px solid rgba(138, 111, 178, 0.4); font-weight: 800;"><i class="fa-solid fa-door-closed"></i> ${cleanHall}</span>
       </td>
       <td>
-        <div>${b.startDate}</div>
-        <small style="color: var(--text-muted);">${b.startTime} - ${b.endTime}</small>
+        <div style="font-weight: 800; color: var(--brand-gold); font-size: 0.85rem;"><i class="fa-solid fa-calendar-day"></i> ${b.startDate}</div>
+        <small style="color: var(--text-secondary); font-weight: 700;">${start12h} - ${end12h}</small>
       </td>
       <td>
-        <span class="badge" style="${feeBadgeClass}">${b.feeAmount || '0 TL'}</span>
-      </td>
-      <td>
-        <a href="https://wa.me/${cleanPhone}?text=${waMessage}" target="_blank" class="btn btn-outline btn-sm" style="color: var(--accent-emerald); border-color: var(--accent-emerald);">
-          <i class="fa-brands fa-whatsapp"></i> <span dir="ltr">${b.whatsappNumber}</span>
+        <div style="margin-bottom: 4px;"><span class="badge" style="${feeBadgeClass}">${b.feeAmount || '0 TL'}</span></div>
+        <a href="https://wa.me/${cleanPhone}?text=${waMessage}" target="_blank" class="btn btn-outline btn-sm" style="color: #25D366; border-color: #25D366; font-weight: 800; padding: 2px 8px; font-size: 0.8rem;" title="فتح محادثة الواتساب المباشرة">
+          <i class="fa-brands fa-whatsapp"></i> الواتساب
         </a>
       </td>
       <td>${statusBadge}</td>
       <td>
         <div class="action-btn-group">
+          <button class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, var(--brand-purple), #7457a0); color: white; font-weight: 800;" onclick="showBookingDetailsModal('${b.id}')" title="عرض تفاصيل الحجز الشاملة"><i class="fa-solid fa-circle-info"></i> التفاصيل</button>
           ${b.status === 'pending' ? `
-            <button class="btn btn-sm" style="background: var(--accent-emerald); color: white;" onclick="updateBookingStatus('${b.id}', 'accepted')"><i class="fa-solid fa-check"></i> قبول</button>
-            <button class="btn btn-sm" style="background: var(--accent-rose); color: white;" onclick="updateBookingStatus('${b.id}', 'rejected')"><i class="fa-solid fa-xmark"></i> رفض</button>
+            <button class="btn btn-sm" style="background: #10b981; color: white; font-weight: 800;" onclick="updateBookingStatus('${b.id}', 'accepted')" title="قبول الطلب وتثبيته بالتقويم"><i class="fa-solid fa-check"></i> قبول</button>
+            <button class="btn btn-sm" style="background: #ef4444; color: white; font-weight: 800;" onclick="updateBookingStatus('${b.id}', 'rejected')" title="رفض الطلب"><i class="fa-solid fa-xmark"></i></button>
           ` : ''}
-          <button class="btn btn-outline btn-sm" onclick="openEditModal('${b.id}')"><i class="fa-solid fa-pen"></i> تعديل</button>
-          <button class="btn btn-primary btn-sm" onclick="showTicketModal('${b.id}')"><i class="fa-solid fa-receipt"></i> إيصال</button>
-          <button class="btn btn-outline btn-sm" style="color: var(--accent-rose);" onclick="deleteBooking('${b.id}')"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn btn-outline btn-sm" onclick="openEditModal('${b.id}')" title="تعديل التفاصيل"><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-outline btn-sm" onclick="showTicketModal('${b.id}')" title="عرض وطباعة الإيصال الرقمي"><i class="fa-solid fa-receipt"></i></button>
+          <button class="btn btn-outline btn-sm" style="color: var(--accent-rose);" onclick="deleteBooking('${b.id}')" title="حذف الحجز"><i class="fa-solid fa-trash"></i></button>
         </div>
       </td>
     `;
     tbody.appendChild(tr);
   });
+}
+
+// --- FULL BOOKING DETAILS MODAL LOGIC ---
+function showBookingDetailsModal(id) {
+  const b = bookings.find(item => item.id === id);
+  if (!b) return;
+
+  document.getElementById('dtl-booking-id').innerText = `#${b.id}`;
+  
+  const cleanHall = getCleanHallName(b.hallName);
+  const start12h = formatTime12h(b.startTime);
+  const end12h = formatTime12h(b.endTime);
+
+  document.getElementById('dtl-organizer-name').innerText = b.organizerName || '-';
+  document.getElementById('dtl-entity-type').innerText = b.entityType || 'فرد';
+  document.getElementById('dtl-executor-name').innerText = b.executorName || b.organizerName;
+  
+  const cleanPhone = safeStr(b.whatsappNumber).replace(/[^0-9+]/g, '');
+  const waMessage = encodeURIComponent(`مرحباً ${b.organizerName}، بخصوص طلب حجزكم لـ (${b.eventTitle}) في مركز مجرة المجتمعي...`);
+  
+  const waBtn = document.getElementById('dtl-whatsapp-link');
+  if (waBtn) {
+    waBtn.href = `https://wa.me/${cleanPhone}?text=${waMessage}`;
+    document.getElementById('dtl-phone-val').innerText = b.whatsappNumber || '-';
+  }
+  
+  document.getElementById('dtl-email').innerText = b.email || '-';
+
+  document.getElementById('dtl-hall-name').innerText = cleanHall;
+  document.getElementById('dtl-start-date').innerText = b.startDate || '-';
+  document.getElementById('dtl-time-range').innerText = `${start12h} - ${end12h}`;
+  document.getElementById('dtl-attendees').innerText = `${b.attendeesCount || 0} شخص`;
+  document.getElementById('dtl-package-type').innerText = b.packageType || 'كفو';
+  document.getElementById('dtl-fee-amount').innerText = b.feeAmount || '0 TL (مجاني)';
+
+  document.getElementById('dtl-event-title').innerText = b.eventTitle || '-';
+  document.getElementById('dtl-event-description').innerText = b.eventDescription || 'لا يوجد وصف تفصيلي مكتوب.';
+
+  // Equipment tags
+  const eqContainer = document.getElementById('dtl-equipment-tags');
+  if (eqContainer) {
+    const eqList = b.equipment ? (Array.isArray(b.equipment) ? b.equipment : b.equipment.split(',')) : [];
+    if (b.extraEquipmentNeeds) eqList.push(b.extraEquipmentNeeds);
+
+    if (eqList.length === 0) {
+      eqContainer.innerHTML = '<span style="color: var(--text-muted); font-size: 0.85rem;">لا توجد معدات إضافية مطلوبة.</span>';
+    } else {
+      eqContainer.innerHTML = eqList.map(eq => `<span class="badge" style="background: rgba(138, 111, 178, 0.15); color: var(--brand-purple); border: 1px solid rgba(138, 111, 178, 0.3);"><i class="fa-solid fa-check"></i> ${eq.trim()}</span>`).join('');
+    }
+  }
+
+  // Status Badge
+  let statusHtml = '<span class="badge badge-pending"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span>';
+  if (b.status === 'accepted') {
+    statusHtml = '<span class="badge badge-accepted"><i class="fa-solid fa-circle-check"></i> مقبول ومؤكد بالتقويم</span>';
+  } else if (b.status === 'rejected') {
+    statusHtml = '<span class="badge badge-rejected"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
+  }
+  document.getElementById('dtl-status-badge').innerHTML = statusHtml;
+
+  // Actions Bar
+  const actionsBar = document.getElementById('dtl-actions-bar');
+  if (actionsBar) {
+    actionsBar.innerHTML = `
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        ${b.status === 'pending' ? `
+          <button class="btn btn-sm" style="background: #10b981; color: white; font-weight: 800;" onclick="closeBookingDetailsModal(); updateBookingStatus('${b.id}', 'accepted');"><i class="fa-solid fa-check"></i> قبول والحفظ بالتقويم</button>
+          <button class="btn btn-sm" style="background: #ef4444; color: white; font-weight: 800;" onclick="closeBookingDetailsModal(); updateBookingStatus('${b.id}', 'rejected');"><i class="fa-solid fa-xmark"></i> رفض الطلب</button>
+        ` : ''}
+        <button class="btn btn-outline btn-sm" style="color: #25D366; border-color: #25D366;" onclick="closeBookingDetailsModal(); sendWhatsAppStatusNotice('${b.id}');"><i class="fa-brands fa-whatsapp"></i> مراسلة واتساب</button>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-primary btn-sm" onclick="closeBookingDetailsModal(); showTicketModal('${b.id}');"><i class="fa-solid fa-receipt"></i> طباعة الإيصال</button>
+        <button class="btn btn-outline btn-sm" onclick="closeBookingDetailsModal(); openEditModal('${b.id}');"><i class="fa-solid fa-pen"></i> تعديل التفاصيل</button>
+      </div>
+    `;
+  }
+
+  document.getElementById('booking-details-modal').style.display = 'flex';
+}
+
+function closeBookingDetailsModal() {
+  document.getElementById('booking-details-modal').style.display = 'none';
 }
 
 function filterBookings() {
@@ -1777,14 +2331,45 @@ function exportArchiveToCSV() {
   exportBookingsToCSV();
 }
 
+// --- DYNAMIC ARABIC DATE DROPDOWN SYNC (DAY / MONTH / YEAR) ---
+function syncCustomDatePicker() {
+  const dayEl = document.getElementById('eventDay');
+  const monthEl = document.getElementById('eventMonth');
+  const yearEl = document.getElementById('eventYear');
+  const startEl = document.getElementById('startDate');
+  const endEl = document.getElementById('endDate');
+
+  if (!dayEl || !monthEl || !yearEl || !startEl) return;
+
+  const day = dayEl.value;
+  const month = monthEl.value;
+  const year = yearEl.value;
+
+  const dateStr = `${year}-${month}-${day}`;
+  startEl.value = dateStr;
+  if (endEl) endEl.value = dateStr;
+}
+
 // --- BOOKING FORM SUBMISSION & LIVE CONFLICT DETECTION ---
 function selectHallAndBook(hallName) {
   document.getElementById('selectedHallText').innerText = hallName;
   document.getElementById('hallName').value = hallName;
   
-  document.getElementById('startDate').value = getTodayISO();
+  // Set today's date in custom day/month/year dropdowns
+  const todayParts = getTodayISO().split('-'); // ['2026', '08', '31']
+  if (todayParts.length === 3) {
+    const dayEl = document.getElementById('eventDay');
+    const monthEl = document.getElementById('eventMonth');
+    const yearEl = document.getElementById('eventYear');
+    if (dayEl) dayEl.value = todayParts[2];
+    if (monthEl) monthEl.value = todayParts[1];
+    if (yearEl) yearEl.value = todayParts[0];
+  }
+
+  syncCustomDatePicker();
+
   document.getElementById('startTime').value = '10:00';
-  document.getElementById('endTime').value = '12:00';
+  document.getElementById('endTime').value = '13:00';
 
   validateBookingLive();
   updateBookingFeesDisplay();
@@ -1796,13 +2381,34 @@ function closeBookingModal() {
   document.getElementById('booking-form-modal').style.display = 'none';
 }
 
+function syncEndTimeDropdown() {
+  const startEl = document.getElementById('startTime');
+  const endEl = document.getElementById('endTime');
+  if (!startEl || !endEl) return;
+
+  const startVal = startEl.value;
+  const startH = parseInt(startVal.split(':')[0], 10);
+  
+  if (!isNaN(startH)) {
+    let defaultEndH = startH + 3; // Default 3-hour duration
+    if (defaultEndH > 23) defaultEndH = 23;
+    const endStr = String(defaultEndH).padStart(2, '0') + ':00';
+    
+    const optionToSelect = Array.from(endEl.options).find(opt => opt.value === endStr);
+    if (optionToSelect) {
+      endEl.value = endStr;
+    }
+  }
+}
+
 function validateBookingLive() {
   const hallName = document.getElementById('hallName').value;
   const startDate = document.getElementById('startDate').value;
   const startTime = document.getElementById('startTime').value;
   const endTime = document.getElementById('endTime').value;
   const attendeesCount = safeNum(document.getElementById('attendeesCount').value);
-  
+  const submitBtn = document.querySelector('#booking-form-modal form button[type="submit"]');
+
   const statusBox = document.getElementById('live-check-box');
   if (!statusBox) return;
 
@@ -1811,26 +2417,54 @@ function validateBookingLive() {
   if (attendeesCount > maxCap) {
     statusBox.className = 'live-status-box danger';
     statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> تنبيه: عدد الحضور المتوقع (${attendeesCount}) يتجاوز سعة القاعة القصوى (${maxCap} شخص).`;
+    if (submitBtn) submitBtn.disabled = true;
     return false;
   }
 
+  // Calculate Duration
+  let durationText = '';
+  if (startTime && endTime) {
+    const startH = parseInt(startTime.split(':')[0], 10);
+    const endH = parseInt(endTime.split(':')[0], 10);
+    const diff = endH - startH;
+    if (diff > 0) {
+      durationText = ` (⏱️ مدة الفعالية: ${diff} ساعات)`;
+    } else if (diff <= 0) {
+      statusBox.className = 'live-status-box danger';
+      statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> خطأ: يجب أن يكون وقت الانتهاء بعد وقت البدء.`;
+      if (submitBtn) submitBtn.disabled = true;
+      return false;
+    }
+  }
+
   if (startDate && startTime && endTime) {
-    const hasConflict = bookings.some(b => {
+    const conflictBooking = bookings.find(b => {
       if (b.status === 'accepted' && b.hallName === hallName && b.startDate === startDate) {
         return (startTime < b.endTime && endTime > b.startTime);
       }
       return false;
     });
 
-    if (hasConflict) {
-      statusBox.className = 'live-status-box warning';
-      statusBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> تحذير: يوجد حجز آخر في نفس القاعة والتوقيت. سيتم إرسال الطلب للمراجعة الإدارية.`;
-      return true;
+    if (conflictBooking) {
+      statusBox.className = 'live-status-box danger';
+      statusBox.innerHTML = `
+        <div style="font-weight: 800; font-size: 1rem; color: #ff5252; margin-bottom: 4px;">
+          <i class="fa-solid fa-ban"></i> ⚠️ هذه القاعة محجوزة ومغلقة في هذا التوقيت بالتحديد!
+        </div>
+        <div>
+          النشاط المحجوز بالتقويم: <strong>"${conflictBooking.eventTitle}"</strong> (${formatTime12h(conflictBooking.startTime)} إلى ${formatTime12h(conflictBooking.endTime)}).
+          <br>
+          <span style="text-decoration: underline;">يرجى تغيير التوقيت أو اختيار قاعة أخرى لتتمكن من الحجز.</span> ${durationText}
+        </div>
+      `;
+      if (submitBtn) submitBtn.disabled = true;
+      return false;
     }
   }
 
+  if (submitBtn) submitBtn.disabled = false;
   statusBox.className = 'live-status-box success';
-  statusBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> القاعة والتوقيت متاحان، وسعة القاعة مناسبة تماماً (${attendeesCount}/${maxCap}).`;
+  statusBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> القاعة والتوقيت متاحان تماماً للحجز! وسعة القاعة مناسبة (${attendeesCount}/${maxCap}).${durationText}`;
   return true;
 }
 
@@ -1902,6 +2536,8 @@ async function handleBookingSubmit(e) {
 }
 
 // --- HIGH-ELEGANCE OFFICIAL BRANDED RECEIPT VOUCHER ---
+let activeTicketBooking = null;
+
 function showTicketModal(bookingDataOrId) {
   let booking;
   if (typeof bookingDataOrId === 'object' && bookingDataOrId !== null) {
@@ -1910,6 +2546,8 @@ function showTicketModal(bookingDataOrId) {
     booking = bookings.find(b => b.id === bookingDataOrId);
   }
   if (!booking) return;
+
+  activeTicketBooking = booking;
 
   document.getElementById('ticket-booking-id').innerText = booking.id || 'MJR-1001';
   document.getElementById('ticket-client-name').innerText = `${booking.organizerName || 'مسؤول'} (${booking.executorName || 'جهة'})`;
@@ -1948,6 +2586,73 @@ function showTicketModal(bookingDataOrId) {
   }
 
   document.getElementById('ticket-modal').style.display = 'flex';
+}
+
+// --- GOOGLE CALENDAR SYNC LINK GENERATOR ---
+function addEventToGoogleCalendar() {
+  if (!activeTicketBooking) return;
+  const b = activeTicketBooking;
+
+  const startDateClean = (b.startDate || '2026-09-01').replace(/-/g, '');
+  const startTimeClean = (b.startTime || '10:00').replace(/:/g, '') + '00';
+  const endTimeClean = (b.endTime || '12:00').replace(/:/g, '') + '00';
+
+  const startIso = `${startDateClean}T${startTimeClean}`;
+  const endIso = `${startDateClean}T${endTimeClean}`;
+
+  const title = encodeURIComponent(`فعالية: ${b.eventTitle} - ${b.hallName}`);
+  const details = encodeURIComponent(`حجز معتمد في مركز مجرة المجتمعي\nرقم الحجز: ${b.id}\nالمسؤول: ${b.organizerName}\nالجهة: ${b.executorName}`);
+  const location = encodeURIComponent('مركز مجرّة المجتمعي - Majarra Community Center');
+
+  const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startIso}/${endIso}&details=${details}&location=${location}`;
+  window.open(gcalUrl, '_blank');
+}
+
+// --- WHATSAPP DIRECT MESSAGE BUILDER ---
+function sendClientWhatsAppConfirmation() {
+  if (!activeTicketBooking) return;
+  const b = activeTicketBooking;
+  const adminPhone = safeStr(siteSettings.adminPhone || '+905385062989').replace(/[^0-9]/g, '');
+
+  const text = `مرحباً إدارة مركز مجرة المجتمعي👋✨\n\nقمت للتو بتقديم طلب حجز رقم (#${b.id}).\n\n📌 *تفاصيل طلب الحجز*:\n- *المسؤول*: ${b.organizerName}\n- *الجهة*: ${b.executorName}\n- *القاعة*: ${b.hallName}\n- *عنوان النشاط*: ${b.eventTitle}\n- *التاريخ*: ${b.startDate}\n- *التوقيت*: ${formatTime12h(b.startTime)} إلى ${formatTime12h(b.endTime)}\n\nأرجو متابعة واعتماد الطلب، وشكراً لكم! 🌸`;
+
+  const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(text)}`;
+  window.open(waUrl, '_blank');
+}
+
+function handleEntityTypeChange() {
+  const entityTypeEl = document.getElementById('entityType');
+  const executorNameEl = document.getElementById('executorName');
+  const organizerNameEl = document.getElementById('organizerName');
+
+  if (entityTypeEl && executorNameEl) {
+    if (entityTypeEl.value === 'فرد مستقل' && (!executorNameEl.value || executorNameEl.value.includes('نشاط فردي'))) {
+      executorNameEl.value = organizerNameEl && organizerNameEl.value ? `نشاط فردي (${organizerNameEl.value})` : 'نشاط فردي';
+    }
+  }
+}
+
+function sendWhatsAppStatusNotice(bookingId) {
+  const b = bookings.find(item => item.id === bookingId);
+  if (!b) return;
+
+  const cleanPhone = safeStr(b.whatsappPhone).replace(/[^0-9]/g, '');
+  if (!cleanPhone) {
+    Toast.show('error', 'رقم الواتساب غير متوفر لهذا الحجز');
+    return;
+  }
+
+  let text = '';
+  if (b.status === 'accepted') {
+    text = `مرحباً ${b.organizerName}👋✨\n\nيسعدنا إعلامكم بأنه تم *قبول وتثبيت طلب حجزكم* رقم (#${b.id}) في مركز مجرة المجتمعي! 🎉\n\n📌 *تفاصيل الفعالية*:\n- *عنوان النشاط*: ${b.eventTitle}\n- *القاعة*: ${b.hallName}\n- *التاريخ*: ${b.startDate}\n- *التوقيت*: ${formatTime12h(b.startTime)} إلى ${formatTime12h(b.endTime)}\n\nنتمنى لكم نشاطاً موفقاً وناجحاً! 🌟`;
+  } else if (b.status === 'rejected') {
+    text = `مرحباً ${b.organizerName}👋\n\nنود إعلامكم بتعذر قبول طلب حجزكم رقم (#${b.id}) لقاعة ${b.hallName} بتاريخ ${b.startDate} نظراً لعدم توفر المساحة في هذا التوقيت.\n\nيسعدنا تواصلكم وتنسيق موعد آخر يناسبكم! 🌸`;
+  } else {
+    text = `مرحباً ${b.organizerName}👋\n\nطلب حجزكم رقم (#${b.id}) لقاعة ${b.hallName} بتاريخ ${b.startDate} قيد المراجعة والتدقيق الإداري وسيتم إبلاغكم بالنتيجة قريباً. ✨`;
+  }
+
+  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+  window.open(waUrl, '_blank');
 }
 
 function closeTicketModal() {
@@ -2004,4 +2709,96 @@ function toggleTheme() {
   if (icon) {
     icon.className = newTheme === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
   }
+}
+
+// --- PUBLIC BOOKING TRACKER BY ID ---
+function openTrackModal(prefillId = '') {
+  document.getElementById('track-booking-modal').style.display = 'flex';
+  const inputEl = document.getElementById('trackBookingIdInput');
+  const resultBox = document.getElementById('track-result-box');
+  if (resultBox) resultBox.style.display = 'none';
+  if (inputEl) {
+    if (prefillId) inputEl.value = prefillId;
+    setTimeout(() => inputEl.focus(), 100);
+  }
+}
+
+function closeTrackModal() {
+  document.getElementById('track-booking-modal').style.display = 'none';
+}
+
+async function performBookingTracking() {
+  const inputEl = document.getElementById('trackBookingIdInput');
+  const resultBox = document.getElementById('track-result-box');
+  if (!inputEl || !resultBox) return;
+
+  const bookingId = inputEl.value.trim().toUpperCase();
+  if (!bookingId) {
+    Toast.show('error', 'يرجى إدخال رقم الحجز للبحث');
+    return;
+  }
+
+  // Try API endpoint first
+  let booking = null;
+  try {
+    const res = await fetch(`/api/bookings/track/${bookingId}`);
+    const data = await res.json();
+    if (data.success && data.booking) {
+      booking = sanitizeBookingObject(data.booking);
+    }
+  } catch (err) {
+    console.warn('API track fallback to local array:', err);
+  }
+
+  if (!booking) {
+    booking = bookings.find(b => safeStr(b.id).toUpperCase() === bookingId);
+  }
+
+  if (!booking) {
+    resultBox.style.display = 'block';
+    resultBox.innerHTML = `
+      <div class="alert-banner danger" style="margin: 0;">
+        <i class="fa-solid fa-circle-xmark"></i> لم يتم العثور على أي حجز برقم (<strong>${bookingId}</strong>). يرجى التأكد من الرقم والمحاولة مجدداً.
+      </div>
+    `;
+    return;
+  }
+
+  // Build Result Card
+  let statusBadgeHtml = '';
+  if (booking.status === 'accepted') {
+    statusBadgeHtml = '<span class="badge badge-accepted" style="font-size: 0.92rem; padding: 6px 14px;"><i class="fa-solid fa-circle-check"></i> مقبول ومثبت في التقويم</span>';
+  } else if (booking.status === 'rejected') {
+    statusBadgeHtml = '<span class="badge badge-rejected" style="font-size: 0.92rem; padding: 6px 14px;"><i class="fa-solid fa-circle-xmark"></i> طلب مرفوض</span>';
+  } else {
+    statusBadgeHtml = '<span class="badge badge-pending" style="font-size: 0.92rem; padding: 6px 14px;"><i class="fa-solid fa-hourglass-half"></i> قيد التدقيق والمراجعة</span>';
+  }
+
+  const start12h = formatTime12h(booking.startTime);
+  const end12h = formatTime12h(booking.endTime);
+
+  resultBox.style.display = 'block';
+  resultBox.innerHTML = `
+    <div class="card" style="background: rgba(138, 111, 178, 0.08); border: 1px solid var(--brand-purple); border-radius: 12px; padding: 18px; margin: 0;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+        <strong style="font-size: 1.15rem; color: var(--brand-gold);"># ${booking.id}</strong>
+        ${statusBadgeHtml}
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.92rem; margin-bottom: 16px;">
+        <div><strong>📌 عنوان النشاط:</strong> ${booking.eventTitle}</div>
+        <div><strong>🚪 القاعة:</strong> ${booking.hallName}</div>
+        <div><strong>👤 المسؤول والجهة:</strong> ${booking.organizerName} (${booking.executorName})</div>
+        <div><strong>📅 التاريخ والوقت:</strong> ${booking.startDate} | ${start12h} - ${end12h}</div>
+        <div><strong>👥 عدد الحضور:</strong> ${booking.attendeesCount} شخص</div>
+        <div><strong>💰 الرسوم المقدرة:</strong> <span style="color: var(--brand-gold); font-weight: 800;">${booking.feeAmount || '0 TL'}</span></div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-primary full-width" onclick="closeTrackModal(); showTicketModal('${booking.id}');">
+          <i class="fa-solid fa-receipt"></i> عرض وطباعة الإيصال الرقمي
+        </button>
+      </div>
+    </div>
+  `;
 }

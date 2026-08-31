@@ -86,6 +86,20 @@ async function initDatabase() {
       )
     `);
 
+    // Migration safety for missing columns in existing DB files
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN instagramLink TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN facebookLink TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN linkedinLink TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN equipment TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN extraEquipmentNeeds TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN isSponsored TEXT DEFAULT 'لا'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN isPaidEvent TEXT DEFAULT 'لا'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN packageType TEXT DEFAULT 'كفو'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN additionalService TEXT DEFAULT 'بدون خدمات إضافية'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN feeAmount TEXT DEFAULT '0 TL (نشاط مجاني)'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN attachmentUrl TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN adminNotes TEXT`); } catch(e){}
+
     // Create Indexes for Super Fast Calendar & Filter Performance
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(startDate)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status)`);
@@ -104,15 +118,18 @@ async function initDatabase() {
     `);
 
     // Auto-seed Default Superadmin User
-    const defaultEmail = 'admin@majarra.org';
-    const userRow = await dbGet(`SELECT id FROM admin_users WHERE email = ?`, [defaultEmail]);
+    const defaultEmail = 'nur.beik1237@gmail.com';
+    const userRow = await dbGet(`SELECT id FROM admin_users WHERE email = ? OR email = 'admin@majarra.org'`, [defaultEmail]);
     if (!userRow) {
       const hashedPassword = bcrypt.hashSync('Admin@2026', 10);
       await dbRun(
         `INSERT INTO admin_users (name, email, password, role) VALUES (?, ?, ?, ?)`,
         ['مدير النظام', defaultEmail, hashedPassword, 'superadmin']
       );
-      console.log('👑 Default superadmin user created (admin@majarra.org / Admin@2026)');
+      console.log('👑 Default superadmin user created (nur.beik1237@gmail.com / Admin@2026)');
+    } else {
+      await dbRun(`UPDATE admin_users SET email = ? WHERE id = ? OR email = 'admin@majarra.org'`, [defaultEmail, userRow.id]);
+      console.log('👑 Updated superadmin user email to nur.beik1237@gmail.com');
     }
 
     // 3. Settings Table

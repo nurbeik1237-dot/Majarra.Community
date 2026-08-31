@@ -9,6 +9,7 @@
 
 const { dbAll, dbGet, dbRun } = require('../config/database');
 const { sendNotificationEmail } = require('../services/emailService');
+const { sendInstantPushAlerts } = require('../services/telegramService');
 
 // GET /api/public/calendar-events - Get accepted bookings for live public calendar
 exports.getPublicCalendarEvents = async (req, res, next) => {
@@ -228,25 +229,66 @@ exports.submitBooking = async (req, res, next) => {
       createdAt: new Date().toISOString()
     };
 
-    // Send confirmation email to client
-    if (b.email) {
+    // 1. Send confirmation email to client
+    if (b.email && b.email.includes('@')) {
       sendNotificationEmail(
         b.email,
-        `تأكيد استلام طلب الحجز: ${bookingId} | مركز مجرة`,
-        `<h3>مرحباً ${b.organizerName}،</h3>
-         <p>تم استلام طلب حجز <strong>${b.hallName}</strong> لنشاط <strong>"${b.eventTitle}"</strong> بتاريخ <strong>${b.startDate}</strong> بنجاح.</p>
-         <p>رقم الحجز الموحد الخاص بك: <strong>${bookingId}</strong></p>
-         <p>حالة الطلب الحالية: <strong>قيد المراجعة والتدقيق</strong> من قِبل إدارة المركز.</p>`
+        `🎉 تم استلام طلب حجزكم (#${bookingId}) بنجاح | مركز مجرة المجتمعي`,
+        `
+        <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; background-color: #0f0a1c; color: #ffffff; padding: 25px; border-radius: 12px;">
+          <h2 style="color: #d4af37; border-bottom: 2px solid #8a6fb2; padding-bottom: 10px;">مركز مجرّة المجتمعي - تأكيد استلام الطلب</h2>
+          <p>مرحباً <strong>${b.organizerName}</strong>،</p>
+          <p>تم استلام طلب حجزكم بنجاح وهو الآن قيد التدقيق والمراجعة الإدارية.</p>
+          
+          <div style="background: rgba(138, 111, 178, 0.15); border: 1px solid #8a6fb2; padding: 15px; border-radius: 8px; margin: 15px 0;">
+            <p style="margin: 5px 0;"><strong>رقم الحجز:</strong> <span style="color: #d4af37; font-weight: bold;">#${bookingId}</span></p>
+            <p style="margin: 5px 0;"><strong>القاعة:</strong> ${b.hallName}</p>
+            <p style="margin: 5px 0;"><strong>عنوان النشاط:</strong> ${b.eventTitle}</p>
+            <p style="margin: 5px 0;"><strong>التاريخ والوقت:</strong> ${b.startDate} | ${b.startTime} - ${b.endTime}</p>
+            <p style="margin: 5px 0;"><strong>الرسوم المقدرة:</strong> ${feeText}</p>
+          </div>
+
+          <p>يمكنك الاستعلام عن حالة طلبك في أي وقت برقم الحجز <strong>(#${bookingId})</strong> عبر موقعنا الإلكتروني.</p>
+          <p style="color: #a095c2; font-size: 0.85rem; margin-top: 20px;">مركز مجرّة المجتمعي — Majarra Community Center</p>
+        </div>
+        `
       );
     }
 
-    // Send notification email to center admin
+    // 2. Send Executive Alert Email to Booking Staff & Super Admin (nur.beik1237@gmail.com)
+    const adminNotificationEmail = process.env.ADMIN_EMAIL || 'nur.beik1237@gmail.com';
+    const cleanWaPhone = (b.whatsappNumber || '').replace(/[^0-9]/g, '');
+    
     sendNotificationEmail(
-      process.env.EMAIL_USER || 'center.majarra@gmail.com',
-      `🔔 طلب حجز جديد وارد: ${bookingId}`,
-      `<p>وصل طلب حجز جديد من: <strong>${b.organizerName} (${b.executorName})</strong></p>
-       <p>القاعة: ${b.hallName} | التاريخ: ${b.startDate} (${b.startTime} - ${b.endTime})</p>`
+      adminNotificationEmail,
+      `🚨 إشعار حجز جديد بانتظار التدقيق الإداري: #${bookingId} (${b.hallName})`,
+      `
+      <div style="font-family: Arial, sans-serif; direction: rtl; text-align: right; background-color: #0f0a1c; color: #ffffff; padding: 25px; border-radius: 12px; border: 2px solid #d4af37;">
+        <h2 style="color: #d4af37; margin-top: 0;">⚡ إشعار حجز جديد وارد (موظف الحجوزات والمدير العام)</h2>
+        <p>وصل طلب حجز جديد بانتظار التدقيق والمراجعة واتخاذ الإجراء:</p>
+        
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; color: #ffffff;">
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">رقم الحجز:</td><td style="padding: 8px;">#${bookingId}</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">المسؤول المباشر:</td><td style="padding: 8px;">${b.organizerName}</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">رقم الواتساب:</td><td style="padding: 8px;" dir="ltr"><a href="https://wa.me/${cleanWaPhone}" style="color: #25D366; font-weight: bold; text-decoration: none;">${b.whatsappNumber} 💬 (مراسلة فورا)</a></td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">الجهة المنفذة:</td><td style="padding: 8px;">${b.executorName || b.organizerName} (${b.entityType || 'فرد'})</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">القاعة المطلوبة:</td><td style="padding: 8px;">${b.hallName}</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">عنوان النشاط:</td><td style="padding: 8px;">${b.eventTitle}</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">التاريخ والتوقيت:</td><td style="padding: 8px;">${b.startDate} (${b.startTime} إلى ${b.endTime})</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">عدد الحضور:</td><td style="padding: 8px;">${b.attendeesCount} شخص</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">نوع النشاط:</td><td style="padding: 8px;">${b.eventType || 'فعالية'} | باقة: ${b.packageType || 'كفو'}</td></tr>
+          <tr style="border-bottom: 1px solid #332454;"><td style="padding: 8px; font-weight: bold; color: #d4af37;">الرسوم المقدرة:</td><td style="padding: 8px; color: #d4af37; font-weight: bold;">${feeText}</td></tr>
+        </table>
+
+        <div style="margin-top: 20px; text-align: center;">
+          <a href="https://majarra-community-center.loca.lt" style="background: #8a6fb2; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">الانتقال للوحة الإدارة والموافقة/الرفض</a>
+        </div>
+      </div>
+      `
     );
+
+    // 3. Dispatch Instant Mobile & Desktop Push Notifications (24/7 Service)
+    sendInstantPushAlerts(createdBooking).catch(err => console.warn('Instant Push alert error:', err));
 
     res.status(201).json({
       success: true,

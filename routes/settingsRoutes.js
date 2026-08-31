@@ -14,5 +14,7 @@ router.get('/', settingsController.getSettings);
 router.put('/halls', settingsController.updateHallsConfig);
 router.put('/pins', settingsController.updatePins);
 router.put('/phone', settingsController.updatePhone);
+router.put('/email', settingsController.updateEmail);
+router.put('/instagram', settingsController.updateInstagram);
 
 module.exports = router;

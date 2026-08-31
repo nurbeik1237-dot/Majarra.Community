@@ -5,11 +5,13 @@
 const bcrypt = require('bcryptjs');
 const { dbGet, dbRun } = require('../config/database');
 
-// GET /api/admin/settings - Fetch system settings (Halls config & phone)
+// GET /api/admin/settings - Fetch system settings (Halls config, phone, email, & instagram)
 exports.getSettings = async (req, res, next) => {
   try {
     const hallsRow = await dbGet(`SELECT value FROM settings WHERE key = 'halls_config'`);
     const phoneRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_phone'`);
+    const emailRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_email'`);
+    const instaRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_instagram'`);
 
     let hallsConfig = {};
     if (hallsRow && hallsRow.value) {
@@ -20,7 +22,9 @@ exports.getSettings = async (req, res, next) => {
       success: true,
       settings: {
         halls: hallsConfig,
-        adminPhone: phoneRow ? phoneRow.value : '+90 538 506 29 89'
+        adminPhone: phoneRow ? phoneRow.value : '+90 538 506 29 89',
+        adminEmail: emailRow ? emailRow.value : 'nur.beik1237@gmail.com',
+        adminInstagram: instaRow ? instaRow.value : 'https://www.instagram.com/majarracommunity/'
       }
     });
   } catch (err) {
@@ -95,6 +99,46 @@ exports.updatePhone = async (req, res, next) => {
     res.json({
       success: true,
       message: 'تم حفظ وتحديث رقم الواتساب المعتمد بنجاح'
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/email - Update Official Center Email
+exports.updateEmail = async (req, res, next) => {
+  try {
+    const { adminEmail } = req.body;
+
+    if (!adminEmail || !adminEmail.includes('@')) {
+      return res.status(400).json({ success: false, message: 'بريد إلكتروني غير صالح' });
+    }
+
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_email', ?)`, [adminEmail]);
+
+    res.json({
+      success: true,
+      message: 'تم حفظ وتحديث البريد الإلكتروني المعتمد للمركز بنجاح'
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/instagram - Update Official Instagram Profile Link
+exports.updateInstagram = async (req, res, next) => {
+  try {
+    const { adminInstagram } = req.body;
+
+    if (!adminInstagram) {
+      return res.status(400).json({ success: false, message: 'رابط الإنستغرام مطلوب' });
+    }
+
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_instagram', ?)`, [adminInstagram]);
+
+    res.json({
+      success: true,
+      message: 'تم حفظ وتحديث رابط إنستغرام المعتمد بنجاح'
     });
   } catch (err) {
     next(err);

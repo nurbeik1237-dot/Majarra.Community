@@ -7,7 +7,7 @@ const nodemailer = require('nodemailer');
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: process.env.EMAIL_USER || 'center.majarra@gmail.com',
+    user: process.env.EMAIL_USER || 'nur.beik1237@gmail.com',
     pass: process.env.EMAIL_PASS || 'your_app_password_here'
   }
 });
@@ -16,7 +16,7 @@ async function sendNotificationEmail(to, subject, htmlContent) {
   if (!to) return;
   try {
     await transporter.sendMail({
-      from: `"مركز مجرة المجتمعي" <${process.env.EMAIL_USER || 'center.majarra@gmail.com'}>`,
+      from: `"مركز مجرة المجتمعي" <${process.env.EMAIL_USER || 'nur.beik1237@gmail.com'}>`,
       to,
       subject,
       html: htmlContent
