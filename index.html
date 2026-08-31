@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>مركز مجرة المجتمعي | نظام حجز القاعات والفعاليات</title>
+  
+  <!-- Google Fonts: Tajwal & IBM Plex Sans Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Tajwal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Header Section with Official Majarra Brand Logo & Palette -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <!-- Exact Official Majarra Logo Image from Brand Guidelines -->
+        <div class="logo-wrapper">
+          <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرة المجتمعي" class="brand-logo-img">
+        </div>
+
+        <div class="brand-text">
+          <h1>مركز مجـرّة المجتمعـي <span>| Majarra</span></h1>
+          <p>بوابة حجز القاعات والفعاليات والمساحات الإبداعية</p>
+          <div class="official-contact-pill">
+            <i class="fa-brands fa-whatsapp"></i> الرقم المعتمد: <strong id="header-phone-display" dir="ltr">+90 538 506 29 89</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Language Switcher Dropdown -->
+        <div class="lang-switcher-wrapper">
+          <button id="lang-toggle-btn" class="btn btn-outline lang-btn" onclick="toggleLangDropdown(event)" title="تغيير اللغة / Change Language / Dil Değiştir">
+            <i class="fa-solid fa-globe"></i> <span id="current-lang-text">العربية</span> <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem;"></i>
+          </button>
+          <div class="lang-dropdown" id="lang-dropdown-menu">
+            <button class="lang-option active" id="lang-opt-ar" onclick="selectLanguage('ar')">
+              <span>🇸🇦 العربية</span> <i class="fa-solid fa-check check-icon"></i>
+            </button>
+            <button class="lang-option" id="lang-opt-tr" onclick="selectLanguage('tr')">
+              <span>🇹🇷 Türkçe</span> <i class="fa-solid fa-check check-icon"></i>
+            </button>
+            <button class="lang-option" id="lang-opt-en" onclick="selectLanguage('en')">
+              <span>🇬🇧 English</span> <i class="fa-solid fa-check check-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Theme Switcher -->
+        <button id="theme-toggle" class="icon-btn" title="تبديل المظهر (ليلي / نهار)" aria-label="تبديل المظهر" onclick="toggleTheme()">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+        <!-- Demo Data Loader -->
+        <button id="load-demo-btn" class="btn btn-outline" title="تحميل بيانات تجريبية" onclick="loadDemoData()">
+          <i class="fa-solid fa-database"></i> <span id="lbl-load-demo">بيانات تجريبية</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs (Unified Mobile-Optimized Navigation Bar) -->
+  <nav class="nav-bar">
+    <div class="nav-container">
+      <button class="nav-tab active" id="tabHallsBtn" data-tab="halls" onclick="switchTab('halls')">
+        <i class="fa-solid fa-building"></i> استكشاف القاعات والتوفر
+      </button>
+
+      <!-- ADMIN TAB (Hidden for visitors, only appears when logged in as Admin) -->
+      <button class="nav-tab admin-only-tab" id="tabAdminBtn" data-tab="admin" onclick="switchTab('admin')" style="display: none;">
+        <i class="fa-solid fa-user-shield"></i> لوحة الإدارة والتحكم
+        <span class="badge-count" id="pending-badge-count">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="main-container">
+
+    <!-- MAIN UNIFIED VISITOR SECTION: CALENDAR FIRST, THEN HALL CARDS -->
+    <section id="halls-section" class="tab-content active">
+      
+      <!-- 1. PUBLIC READ-ONLY AVAILABILITY CALENDAR AT THE TOP -->
+      <div class="section-header">
+        <h2 data-i18n="calHeading"><i class="fa-solid fa-calendar-days"></i> جدول توفر القاعات المباشر</h2>
+        <p data-i18n="calSub">يمكنك الاطلاع على الأوقات والقاعات المتاحة والمشغولة قبل حجز القاعة (للعرض فقط)</p>
+      </div>
+
+      <!-- Public Calendar Toolbar -->
+      <div class="toolbar-card" style="margin-bottom: 16px;">
+        <div class="toolbar-filters" style="width: 100%; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <label for="public-hall-filter" data-i18n="filterLabel"><i class="fa-solid fa-filter"></i> القاعة:</label>
+            <select id="public-hall-filter" onchange="renderPublicAvailabilityCalendar()">
+              <option value="all" data-i18n="allHalls">كل القاعات</option>
+              <option value="قاعة أفــُـق (سعة القاعة 20)" data-i18n="hallOfoq">قاعة أفــُـق</option>
+              <option value="قاعة ديـــوان (سعة القاعة 30)" data-i18n="hallDiwan">قاعة ديـــوان</option>
+              <option value="قاعة ســديم (سعة القاعة 16-18)" data-i18n="hallSadeem">قاعة ســديم</option>
+              <option value="المركز كلياً" data-i18n="hallFull">المركز كلياً</option>
+            </select>
+          </div>
+          <div class="calendar-legend">
+            <span class="legend-item busy"><i class="fa-solid fa-circle"></i> <span data-i18n="busyLegend">مـحجـوزة</span></span>
+            <span class="legend-item free"><i class="fa-solid fa-circle"></i> <span data-i18n="freeLegend">متاحـة</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PUBLIC READ-ONLY CALENDAR GRID WITH MOBILE SCROLL WRAPPER -->
+      <div class="card calendar-card" style="margin-bottom: 40px;">
+        <div class="calendar-header">
+          <button class="btn btn-outline btn-sm" onclick="changePublicCalendarMonth(-1)" id="btn-pub-prev" data-i18n="prevMonth"><i class="fa-solid fa-chevron-right"></i> الشهر السابق</button>
+          <h3 id="public-calendar-month-title">سبتمبر 2026</h3>
+          <button class="btn btn-outline btn-sm" onclick="changePublicCalendarMonth(1)" id="btn-pub-next" data-i18n="nextMonth">الشهر التالي <i class="fa-solid fa-chevron-left"></i></button>
+        </div>
+
+        <div class="mobile-scroll-hint" data-i18n="mobileScrollHint">
+          <i class="fa-solid fa-arrows-left-right"></i> اسحب أفقياً للتنقل بين الأيام على التلفون
+        </div>
+
+        <div class="calendar-responsive-wrapper">
+          <div class="calendar-grid-header">
+            <div data-i18n="sun">الأحد</div>
+            <div data-i18n="mon">الإثنين</div>
+            <div data-i18n="tue">الثلاثاء</div>
+            <div data-i18n="wed">الأربعاء</div>
+            <div data-i18n="thu">الخميس</div>
+            <div data-i18n="fri">الجمعة</div>
+            <div data-i18n="sat">السبت</div>
+          </div>
+          <div id="public-calendar-grid-days" class="calendar-grid-days">
+            <!-- Rendered via JavaScript (Read-Only) -->
+          </div>
+        </div>
+      </div>
+
+
+      <!-- 2. HALL CARDS FOR BOOKING -->
+      <div class="section-header">
+        <h2 data-i18n="hallsSectionHeading"><i class="fa-solid fa-wand-magic-sparkles"></i> قاعات ومساحات مركز مجرّة</h2>
+        <p data-i18n="hallsSectionSub">اختر القاعة المناسبة لاحتياجك واضغط على زر الحجز لتعبئة الطلب فوراً</p>
+      </div>
+
+      <div class="halls-grid" id="halls-cards-grid">
+        <!-- Hall 1: Ofoq -->
+        <div class="hall-card">
+          <div class="hall-image-wrapper">
+            <img src="assets/workshop.jpg" alt="قاعة أفــُـق" class="hall-image" loading="lazy">
+            <span class="hall-capacity-tag"><i class="fa-solid fa-users"></i> <span id="hall-ofoq-cap-tag">سعة 20 شخص</span></span>
+          </div>
+          <div class="hall-body">
+            <h3 id="hall-ofoq-title">قاعة أفــُـق</h3>
+            <p class="hall-description" id="hall-ofoq-desc">مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.</p>
+            <div class="hall-footer">
+              <button class="btn btn-primary full-width" onclick="selectHallAndBook('قاعة أفــُـق (سعة القاعة 20)')">
+                <i class="fa-solid fa-calendar-check"></i> <span data-i18n="bookOfoqNow">احجز قاعة أفــُـق الآن</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hall 2: Diwan -->
+        <div class="hall-card">
+          <div class="hall-image-wrapper">
+            <img src="assets/grand.jpg" alt="قاعة ديـــوان" class="hall-image" loading="lazy">
+            <span class="hall-capacity-tag"><i class="fa-solid fa-users"></i> <span id="hall-diwan-cap-tag">سعة 30 شخص</span></span>
+          </div>
+          <div class="hall-body">
+            <h3 id="hall-diwan-title">قاعة ديـــوان</h3>
+            <p class="hall-description" id="hall-diwan-desc">قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.</p>
+            <div class="hall-footer">
+              <button class="btn btn-primary full-width" onclick="selectHallAndBook('قاعة ديـــوان (سعة القاعة 30)')">
+                <i class="fa-solid fa-calendar-check"></i> <span data-i18n="bookDiwanNow">احجز قاعة ديـــوان الآن</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hall 3: Sadeem -->
+        <div class="hall-card">
+          <div class="hall-image-wrapper">
+            <img src="assets/meeting.jpg" alt="قاعة ســديم" class="hall-image" loading="lazy">
+            <span class="hall-capacity-tag"><i class="fa-solid fa-users"></i> <span id="hall-sadeem-cap-tag">سعة 16 - 18 شخص</span></span>
+          </div>
+          <div class="hall-body">
+            <h3 id="hall-sadeem-title">قاعة ســديم</h3>
+            <p class="hall-description" id="hall-sadeem-desc">قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.</p>
+            <div class="hall-footer">
+              <button class="btn btn-primary full-width" onclick="selectHallAndBook('قاعة ســديم (سعة القاعة 16-18)')">
+                <i class="fa-solid fa-calendar-check"></i> <span data-i18n="bookSadeemNow">احجز قاعة ســديم الآن</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- SECTION 2: ADMIN DASHBOARD & CALENDAR MANAGEMENT & ARCHIVE & SETTINGS -->
+    <section id="admin-section" class="tab-content">
+      
+      <!-- DASHBOARD INTERFACE (Shown when PIN is authenticated) -->
+      <div id="admin-dashboard-section" style="display: none;">
+        
+        <div class="admin-dashboard-header">
+          <div>
+            <h2><i class="fa-solid fa-sliders"></i> لوحة الإدارة والتحكم الكامل</h2>
+            <p style="color: var(--text-secondary); font-size: 0.88rem;">
+              رقم التأكيد المعتمد: <strong id="admin-phone-display" dir="ltr">+90 538 506 29 89</strong>
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openManualCalendarModal()">
+              <i class="fa-solid fa-plus"></i> حجز يدوي
+            </button>
+            <button class="btn btn-outline btn-sm" style="color: var(--accent-rose); border-color: var(--accent-rose);" onclick="adminLogout()">
+              <i class="fa-solid fa-right-from-bracket"></i> خروج
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub Tabs: Requests Table vs Interactive Calendar vs Dedicated Archive vs System Settings (Super Admin Protected) -->
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" id="subTabRequests" onclick="switchAdminSubTab('requests')">
+            <i class="fa-solid fa-list-check"></i> الحجوزات الواردة
+          </button>
+          <button class="sub-tab-btn" id="subTabCalendar" onclick="switchAdminSubTab('calendar')">
+            <i class="fa-solid fa-calendar-days"></i> التقويم والتعديل
+          </button>
+          <button class="sub-tab-btn" id="subTabArchive" onclick="switchAdminSubTab('archive')">
+            <i class="fa-solid fa-box-archive"></i> أرشيف السجلات
+          </button>
+          <button class="sub-tab-btn" id="subTabSettings" onclick="switchAdminSubTab('settings')" style="background: rgba(232, 198, 119, 0.15); color: var(--brand-gold); border-color: rgba(232, 198, 119, 0.3);">
+            <i class="fa-solid fa-user-lock"></i> إعدادات القاعات (المدير العام)
+          </button>
+        </div>
+
+        <!-- Interactive Clickable Stat Cards -->
+        <div class="stats-grid">
+          
+          <div class="stat-card clickable-stat-card" onclick="openStatDetailModal('total')">
+            <div class="stat-icon primary"><i class="fa-solid fa-calendar-check"></i></div>
+            <div class="stat-data">
+              <span class="stat-value" id="stat-total">0</span>
+              <span class="stat-label">إجمالي الطلبات</span>
+            </div>
+          </div>
+
+          <div class="stat-card clickable-stat-card" onclick="openStatDetailModal('pending')">
+            <div class="stat-icon warning"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div class="stat-data">
+              <span class="stat-value" id="stat-pending">0</span>
+              <span class="stat-label">قيد المراجعة</span>
+            </div>
+          </div>
+
+          <div class="stat-card clickable-stat-card" onclick="openStatDetailModal('accepted')">
+            <div class="stat-icon success"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-data">
+              <span class="stat-value" id="stat-accepted">0</span>
+              <span class="stat-label">مقبول بالتقويم</span>
+            </div>
+          </div>
+
+          <div class="stat-card clickable-stat-card" onclick="openStatDetailModal('attendees')">
+            <div class="stat-icon accent"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-data">
+              <span class="stat-value" id="stat-attendees">0</span>
+              <span class="stat-label">إجمالي الحضور</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 1. REQUESTS TABLE VIEW -->
+        <div id="admin-requests-view">
+          <!-- Controls & Filter Toolbar -->
+          <div class="toolbar-card">
+            <div class="toolbar-search">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="admin-search-input" placeholder="بحث باسم المسؤول، الجهة، أو رقم الحجز..." oninput="filterBookings()">
+            </div>
+
+            <div class="toolbar-filters">
+              <select id="status-filter" onchange="filterBookings()">
+                <option value="all">كل الحالات</option>
+                <option value="pending">قيد المراجعة</option>
+                <option value="accepted">مقبول ومؤكد</option>
+                <option value="rejected">مرفوض</option>
+              </select>
+
+              <select id="hall-filter" onchange="filterBookings()">
+                <option value="all">كل القاعات</option>
+                <option value="قاعة أفــُـق (سعة القاعة 20)">قاعة أفــُـق</option>
+                <option value="قاعة ديـــوان (سعة القاعة 30)">قاعة ديـــوان</option>
+                <option value="قاعة ســديم (سعة القاعة 16-18)">قاعة ســديم</option>
+                <option value="المركز كلياً">المركز كلياً</option>
+              </select>
+
+              <button class="btn btn-outline btn-sm" onclick="exportBookingsToCSV()">
+                <i class="fa-solid fa-file-csv"></i> تصدير CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>رقم الحجز</th>
+                    <th>المسؤول والجهة</th>
+                    <th>النشاط ونوعه</th>
+                    <th>القاعة والباقة</th>
+                    <th>التاريخ والتوقيت</th>
+                    <th>الرسوم (TL)</th>
+                    <th>الهاتف</th>
+                    <th>الحالة</th>
+                    <th>الإجراء والتعديل</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingsTableBody">
+                  <!-- Rendered via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. CALENDAR VIEW WITH FULL EDIT ACCESS -->
+        <div id="admin-calendar-view" style="display: none;">
+          <div class="card calendar-card">
+            <div class="calendar-header">
+              <button class="btn btn-outline btn-sm" onclick="changeCalendarMonth(-1)"><i class="fa-solid fa-chevron-right"></i> الشهر السابق</button>
+              <h3 id="calendar-month-title">سبتمبر 2026</h3>
+              <button class="btn btn-outline btn-sm" onclick="changeCalendarMonth(1)">الشهر التالي <i class="fa-solid fa-chevron-left"></i></button>
+            </div>
+            
+            <div class="mobile-scroll-hint">
+              <i class="fa-solid fa-arrows-left-right"></i> اسحب أفقياً للتنقل بين الأيام على التلفون
+            </div>
+
+            <div class="calendar-responsive-wrapper">
+              <div class="calendar-grid-header">
+                <div>الأحد</div>
+                <div>الإثنين</div>
+                <div>الثلاثاء</div>
+                <div>الأربعاء</div>
+                <div>الخميس</div>
+                <div>الجمعة</div>
+                <div>السبت</div>
+              </div>
+              <div id="calendar-grid-days" class="calendar-grid-days">
+                <!-- Rendered via JavaScript -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. DEDICATED ARCHIVE VIEW -->
+        <div id="admin-archive-view" style="display: none;">
+          <div class="card" style="margin-bottom: 20px; border-right: 4px solid var(--accent-gold);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+              <div>
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary);"><i class="fa-solid fa-box-archive" style="color: var(--accent-gold);"></i> أرشيف الحجوزات والفعاليات التاريخية</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">سجل مؤرشف دائم لكافة الحجوزات والفعاليات السابقة مع خيارات التصفية والتصدير.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="exportArchiveToCSV()">
+                <i class="fa-solid fa-file-excel"></i> تصدير الأرشيف CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Archive Toolbar Filters -->
+          <div class="toolbar-card">
+            <div class="toolbar-search">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="archive-search-input" placeholder="بحث باسم المسؤول، رقم الحجز، أو الجهة..." oninput="renderArchiveView()">
+            </div>
+
+            <div class="toolbar-filters">
+              <select id="archive-year-filter" onchange="renderArchiveView()">
+                <option value="all">كل الأعوام</option>
+                <option value="2026">عام 2026</option>
+                <option value="2025">عام 2025</option>
+              </select>
+
+              <select id="archive-month-filter" onchange="renderArchiveView()">
+                <option value="all">كل الأشهر</option>
+                <option value="01">يناير (01)</option>
+                <option value="02">فبراير (02)</option>
+                <option value="03">مارس (03)</option>
+                <option value="04">أبريل (04)</option>
+                <option value="05">مايو (05)</option>
+                <option value="06">يونيو (06)</option>
+                <option value="07">يوليو (07)</option>
+                <option value="08">أغسطس (08)</option>
+                <option value="09">سبتمبر (09)</option>
+                <option value="10">أكتوبر (10)</option>
+                <option value="11">نوفمبر (11)</option>
+                <option value="12">ديسمبر (12)</option>
+              </select>
+
+              <select id="archive-status-filter" onchange="renderArchiveView()">
+                <option value="all">كل الحالات</option>
+                <option value="accepted">المقبولة</option>
+                <option value="pending">قيد المراجعة</option>
+                <option value="rejected">المرفوضة</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Archive Data Table -->
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>رقم الأرشيف</th>
+                    <th>الشخص المسؤول والجهة</th>
+                    <th>عنوان النشاط</th>
+                    <th>القاعة والباقة</th>
+                    <th>تاريخ وتوقيت الفعالية</th>
+                    <th>الرسوم (TL)</th>
+                    <th>حالة الأرشيف</th>
+                    <th>الإجراءات والتصدير</th>
+                  </tr>
+                </thead>
+                <tbody id="archiveTableBody">
+                  <!-- Rendered via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. FULL CONTROL SYSTEM SETTINGS VIEW (PROTECTED FOR SUPER ADMIN ONLY) -->
+        <div id="admin-settings-view" style="display: none;">
+          
+          <div class="alert-banner info" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <span><i class="fa-solid fa-user-shield"></i> مرحباً بك في لوحة الإعدادات العليا للمدير العام (Super Admin)</span>
+            <button class="btn btn-outline btn-sm" style="color: var(--accent-rose);" onclick="superAdminLogout()"><i class="fa-solid fa-lock"></i> قفل الإعدادات</button>
+          </div>
+
+          <!-- Section A: Halls & Capacities Management -->
+          <div class="card" style="margin-bottom: 24px; border-right: 4px solid var(--brand-purple);">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-sliders" style="color: var(--brand-purple);"></i> تعديل القاعات والسعات الاستيعابية للموقع</h2>
+              <p>تتيح لك هذه اللوحة التحكم الكامل بأسماء القاعات، السعات القصوى، والشروحات المعروضة للجمهور مباشرة.</p>
+            </div>
+
+            <form id="settingsHallsForm" onsubmit="saveHallSettings(event)" style="padding: 10px 0;">
+              
+              <!-- Hall 1 Config -->
+              <div class="form-section-title"><i class="fa-solid fa-door-open"></i> 1. قاعة أفــُـق</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfg-ofoq-name">اسم القاعة *</label>
+                  <input type="text" id="cfg-ofoq-name" value="قاعة أفــُـق" required>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-ofoq-cap">السعة القصوى (عدد الأشخاص) *</label>
+                  <input type="number" id="cfg-ofoq-cap" value="20" min="1" required>
+                </div>
+                <div class="form-group full-width">
+                  <label for="cfg-ofoq-desc">الوصف المعروض للمستخدمين *</label>
+                  <input type="text" id="cfg-ofoq-desc" value="مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية." required>
+                </div>
+              </div>
+
+              <!-- Hall 2 Config -->
+              <div class="form-section-title"><i class="fa-solid fa-door-open"></i> 2. قاعة ديـــوان</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfg-diwan-name">اسم القاعة *</label>
+                  <input type="text" id="cfg-diwan-name" value="قاعة ديـــوان" required>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-diwan-cap">السعة القصوى (عدد الأشخاص) *</label>
+                  <input type="number" id="cfg-diwan-cap" value="30" min="1" required>
+                </div>
+                <div class="form-group full-width">
+                  <label for="cfg-diwan-desc">الوصف المعروض للمستخدمين *</label>
+                  <input type="text" id="cfg-diwan-desc" value="قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى." required>
+                </div>
+              </div>
+
+              <!-- Hall 3 Config -->
+              <div class="form-section-title"><i class="fa-solid fa-door-open"></i> 3. قاعة ســديم</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="cfg-sadeem-name">اسم القاعة *</label>
+                  <input type="text" id="cfg-sadeem-name" value="قاعة ســديم" required>
+                </div>
+                <div class="form-group">
+                  <label for="cfg-sadeem-cap">السعة القصوى (عدد الأشخاص) *</label>
+                  <input type="number" id="cfg-sadeem-cap" value="18" min="1" required>
+                </div>
+                <div class="form-group full-width">
+                  <label for="cfg-sadeem-desc">الوصف المعروض للمستخدمين *</label>
+                  <input type="text" id="cfg-sadeem-desc" value="قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى." required>
+                </div>
+              </div>
+
+              <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ إعدادات وسعات القاعات للموقع</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Section B: Admin & Super Admin PIN Passwords Change -->
+          <div class="card" style="margin-bottom: 24px; border-right: 4px solid var(--brand-gold);">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-key" style="color: var(--brand-gold);"></i> إدارة رموز الدخول (رمز الموظفين ورمز المدير العام)</h2>
+              <p>يمكنك تغيير الرمز السري الخاص بكادر الإدارة (الموظفين) والرمز السري الرئيسي الخاص بالمدير العام.</p>
+            </div>
+
+            <form id="changePinForm" onsubmit="saveAdminPin(event)" style="padding: 10px 0;">
+              
+              <div class="form-section-title"><i class="fa-solid fa-user-gear"></i> 1. رمز دخول كادر الموظفين (Staff PIN)</div>
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label for="cfg-staff-pin">الرمز السري الخاص بالموظفين *</label>
+                  <input type="password" id="cfg-staff-pin" placeholder="أدخل رمز الموظفين الجديد" required minlength="4">
+                </div>
+              </div>
+
+              <div class="form-section-title"><i class="fa-solid fa-user-lock"></i> 2. رمز المدير العام الرئيسي (Super Admin Master PIN)</div>
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label for="cfg-master-pin">رمز المدير العام الماستر للإعدادات *</label>
+                  <input type="password" id="cfg-master-pin" placeholder="أدخل رمز المدير العام الجديد" required minlength="4">
+                </div>
+              </div>
+
+              <div style="margin-top: 16px;">
+                <button type="submit" class="btn btn-primary" style="background: var(--brand-gold); color: #0f172a;"><i class="fa-solid fa-shield-check"></i> حفظ الرموز السرية الجديدة</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Section C: Admin WhatsApp Contact Phone -->
+          <div class="card" style="margin-bottom: 24px; border-right: 4px solid var(--accent-emerald);">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-phone" style="color: var(--accent-emerald);"></i> رقم الواتساب المعتمد للمركز</h2>
+              <p>هذا الرقم يظهر للجمهور في الترويسة وجميع الإيصالات الرقمية الصادرة.</p>
+            </div>
+
+            <form id="changePhoneForm" onsubmit="saveAdminPhone(event)" style="padding: 10px 0;">
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label for="cfg-admin-phone">رقم الواتساب المعتمد *</label>
+                  <input type="text" id="cfg-admin-phone" value="+90 538 506 29 89" required dir="ltr">
+                </div>
+              </div>
+              <div style="margin-top: 16px;">
+                <button type="submit" class="btn btn-primary" style="background: var(--accent-emerald); color: white;"><i class="fa-solid fa-floppy-disk"></i> حفظ رقم الواتساب المعتمد</button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL: SUPER ADMIN MASTER PIN AUTHENTICATION -->
+  <div id="super-admin-auth-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box auth-box" style="border: 2px solid var(--brand-gold);">
+      <button class="modal-close-btn" onclick="closeSuperAdminAuthModal()">&times;</button>
+      <div class="auth-icon" style="background: rgba(232, 198, 119, 0.15); border-color: rgba(232, 198, 119, 0.3); color: var(--brand-gold);"><i class="fa-solid fa-user-lock"></i></div>
+      <h3>🔐 دخول المدير العام (Super Admin)</h3>
+      <p class="auth-desc">هذا التبويب خاص بالمدير العام فقط. أدخل الرمز السري الرئيسي</p>
+      <div class="form-group">
+        <input type="password" id="superAdminPin" placeholder="أدخل كلمة السر" class="auth-input">
+      </div>
+      <button class="btn btn-primary full-width" style="background: var(--brand-gold); color: #0f172a;" onclick="authenticateSuperAdmin()">
+        <i class="fa-solid fa-key"></i> فتح إعدادات الموقع
+      </button>
+      <p id="superAuthError" class="auth-error" style="display: none;">
+        <i class="fa-solid fa-circle-exclamation"></i> الرمز السري الخاص بالمدير العام غير صحيح
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: INTERACTIVE STAT DETAIL BREAKDOWN DIALOG -->
+  <div id="stat-detail-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box" style="max-width: 780px;">
+      <button class="modal-close-btn" onclick="closeStatDetailModal()">&times;</button>
+      
+      <div class="card-header" style="padding: 20px 20px 10px;">
+        <h2 id="stat-modal-title"><i class="fa-solid fa-chart-pie"></i> تفاصيل الحضور اليومي والفعاليات</h2>
+        <p id="stat-modal-subtitle">عرض تفصيلي مووزع حسب الأيام والفعاليات</p>
+      </div>
+
+      <div id="stat-modal-body" style="padding: 0 20px 20px;">
+        <!-- Populated via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BOOKING FORM DIALOG -->
+  <div id="booking-form-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box booking-modal-box">
+      <button class="modal-close-btn" onclick="closeBookingModal()">&times;</button>
+      
+      <div class="card-header" style="padding: 20px 20px 0;">
+        <h2><i class="fa-solid fa-file-pen"></i> طلب حجز قاعة بمركز مجرّة</h2>
+        <p>يرجى تعبئة كافة الحقول المطلوبة وسيتم مراجعة الطلب والتواصل معكم فوراً</p>
+      </div>
+
+      <!-- Alert Notification Box -->
+      <div id="alert-box" class="alert-banner" style="display: none; margin: 16px 20px;"></div>
+
+      <form id="bookingForm" onsubmit="handleBookingSubmit(event)" style="padding: 0 20px 20px;">
+        
+        <!-- GROUP 1: RESPONSIBLE PERSON & ENTITY INFO -->
+        <div class="form-section-title"><i class="fa-solid fa-id-card"></i> 1. الشخص المسؤول والجهة المنفذة</div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="organizerName"><i class="fa-solid fa-user"></i> الاسم الكامل للمسؤول *</label>
+            <input type="text" id="organizerName" placeholder="الاسم والكنية الكاملة" required>
+          </div>
+
+          <div class="form-group">
+            <label for="whatsappNumber"><i class="fa-brands fa-whatsapp"></i> رقم الهاتف (واتساب) *</label>
+            <input type="tel" id="whatsappNumber" placeholder="مثال: +905380000000" required>
+          </div>
+
+          <div class="form-group">
+            <label for="email"><i class="fa-solid fa-envelope"></i> البريد الإلكتروني *</label>
+            <input type="email" id="email" placeholder="example@domain.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="entityType"><i class="fa-solid fa-users-gear"></i> نوع الجهة *</label>
+            <select id="entityType" required>
+              <option value="">-- اختر نوع الجهة --</option>
+              <option value="فرد مستقل">فرد مستقل</option>
+              <option value="فريق تطوعي">فريق تطوعي</option>
+              <option value="منظمة غير ربحية">منظمة غير ربحية</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="executorName"><i class="fa-solid fa-building-flag"></i> الجهة المنفذة *</label>
+            <input type="text" id="executorName" placeholder="اسم الفريق / المبادرة / الجهة" required>
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 2: EVENT DETAILS & HALL SELECTION -->
+        <div class="form-section-title"><i class="fa-solid fa-shapes"></i> 2. تفاصيل النشاط والقاعة المختارة</div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="eventType"><i class="fa-solid fa-list-check"></i> نوع النشاط *</label>
+            <select id="eventType" required>
+              <option value="">-- اختر نوع النشاط --</option>
+              <option value="اجتماع">اجتماع</option>
+              <option value="تدريب">تدريب</option>
+              <option value="ورشة عمل">ورشة عمل</option>
+              <option value="فعالية">فعالية</option>
+              <option value="معرض">معرض</option>
+              <option value="نادي ثقافي">نادي ثقافي</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+
+          <!-- FIXED PRE-SELECTED HALL DISPLAY BOX -->
+          <div class="form-group">
+            <label><i class="fa-solid fa-door-open"></i> القاعة المختارة *</label>
+            <div class="selected-hall-box">
+              <i class="fa-solid fa-building-circle-check hall-box-icon"></i>
+              <span id="selectedHallText" class="selected-hall-title">قاعة أفــُـق (سعة القاعة 20)</span>
+              <input type="hidden" id="hallName" required value="قاعة أفــُـق (سعة القاعة 20)">
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="eventTitle"><i class="fa-solid fa-heading"></i> عنوان النشاط *</label>
+            <input type="text" id="eventTitle" placeholder="عنوان النشاط المخطط له" required>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="eventDescription"><i class="fa-solid fa-align-left"></i> وصف النشاط *</label>
+            <textarea id="eventDescription" rows="3" placeholder="اشرح هدف وأجندة النشاط بالتفصيل..." required></textarea>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="attendeesCount"><i class="fa-solid fa-users"></i> عدد الحضور المتوقع *</label>
+            <input type="number" id="attendeesCount" min="1" placeholder="مثال: 20" required oninput="validateBookingLive()">
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 3: DATES & TIME SLOTS -->
+        <div class="form-section-title"><i class="fa-solid fa-calendar-days"></i> 3. التاريخ والتوقيت الزمنـي</div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="startDate"><i class="fa-solid fa-calendar-plus"></i> تاريخ البدء *</label>
+            <input type="date" id="startDate" required onchange="validateBookingLive()">
+          </div>
+
+          <div class="form-group">
+            <label for="endDate"><i class="fa-solid fa-calendar-minus"></i> تاريخ الإنتهاء (اختياري)</label>
+            <input type="date" id="endDate" placeholder="اتركه فارغاً إذا كان يوماً واحداً">
+          </div>
+
+          <div class="form-group">
+            <label for="startTime"><i class="fa-solid fa-clock"></i> وقت البدء *</label>
+            <input type="time" id="startTime" required onchange="validateBookingLive()">
+          </div>
+
+          <div class="form-group">
+            <label for="endTime"><i class="fa-solid fa-clock-rotate-left"></i> وقت الانتهاء *</label>
+            <input type="time" id="endTime" required onchange="validateBookingLive()">
+          </div>
+
+          <!-- Live Status & Conflict Indicator -->
+          <div class="form-group full-width">
+            <div id="live-check-box" class="live-status-box info">
+              <i class="fa-solid fa-circle-info"></i> قم باختيار التاريخ والوقت لفحص التوفر وتطابق السعة تلقائياً.
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 4: SOCIAL MEDIA LINKS -->
+        <div class="form-section-title"><i class="fa-solid fa-share-nodes"></i> 4. روابط التواصل الاجتماعي للجهة</div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="instagramLink"><i class="fa-brands fa-instagram"></i> انستغرام</label>
+            <input type="url" id="instagramLink" placeholder="https://instagram.com/yourpage">
+          </div>
+
+          <div class="form-group">
+            <label for="facebookLink"><i class="fa-brands fa-facebook"></i> فيسبوك</label>
+            <input type="url" id="facebookLink" placeholder="https://facebook.com/yourpage">
+          </div>
+
+          <div class="form-group full-width">
+            <label for="linkedinLink"><i class="fa-brands fa-linkedin"></i> لينكدإن</label>
+            <input type="url" id="linkedinLink" placeholder="https://linkedin.com/in/yourpage">
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 5: EQUIPMENT, PACKAGES & SERVICES -->
+        <div class="form-section-title"><i class="fa-solid fa-box-open"></i> 5. احتياجات القاعة والباقات</div>
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label><i class="fa-solid fa-toolbox"></i> احتياجات القاعة الأساسية</label>
+            <div class="checkbox-grid">
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="كراسي">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-chair"></i> كراسي</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="طاولات">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-table"></i> طاولات</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="بروجكتر">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-video"></i> بروجكتر</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="قرطاسية">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-box-archive"></i> قرطاسية</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="لوح كتابة">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-pen-board"></i> لوح كتابة</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="وصلات كهرباء">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-plug"></i> وصلات كهرباء</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="extraEquipmentNeeds"><i class="fa-solid fa-comment-dots"></i> احتياجات أخرى غير مذكورة</label>
+            <input type="text" id="extraEquipmentNeeds" placeholder="اذكر أي تجهيزات أخرى...">
+          </div>
+
+          <div class="form-group">
+            <label><i class="fa-solid fa-hand-holding-dollar"></i> هل النشاط مدعوم؟ *</label>
+            <div class="radio-group">
+              <label class="radio-card">
+                <input type="radio" name="isSponsored" value="نعم" required>
+                <span class="radio-pill"><i class="fa-solid fa-circle-dot"></i> نعم</span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="isSponsored" value="لا" required checked>
+                <span class="radio-pill"><i class="fa-solid fa-circle-dot"></i> لا</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label><i class="fa-solid fa-ticket"></i> هل النشاط مأجور؟ *</label>
+            <div class="radio-group">
+              <label class="radio-card">
+                <input type="radio" name="isPaidEvent" value="نعم" required onchange="updateBookingFeesDisplay()">
+                <span class="radio-pill"><i class="fa-solid fa-circle-dot"></i> نعم</span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="isPaidEvent" value="لا" required checked onchange="updateBookingFeesDisplay()">
+                <span class="radio-pill"><i class="fa-solid fa-circle-dot"></i> لا</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="packageType"><i class="fa-solid fa-cubes"></i> الباقة المختارة *</label>
+            <select id="packageType" required>
+              <option value="">-- اختر الباقة --</option>
+              <option value="كفو">كفو</option>
+              <option value="على عيني">على عيني</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="additionalService"><i class="fa-solid fa-utensils"></i> الخدمات الإضافية</label>
+            <select id="additionalService">
+              <option value="بدون خدمات إضافية">بدون خدمات إضافية</option>
+              <option value="صندوق قرطاسية متكامل">صندوق قرطاسية متكامل</option>
+              <option value="بوفيه اكسترا | مشروبات ساخنة + باردة">بوفيه اكسترا | مشروبات ساخنة + باردة</option>
+              <option value="بوفيه اوبها | بوفيه إكسترا + سناكس">بوفيه اوبها | بوفيه إكسترا + سناكس</option>
+              <option value="بوفيه على عيني | بوفيه أوبها + سناكس لوكس">بوفيه على عيني | بوفيه أوبها + سناكس لوكس</option>
+            </select>
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 6: TERMS & CONDITIONS -->
+        <div class="form-section-title"><i class="fa-solid fa-file-contract"></i> 6. الموافقة على الشروط والأحكام</div>
+        <div class="terms-grid">
+
+          <label class="terms-check-item">
+            <input type="checkbox" name="terms" value="term1" required>
+            <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+            <span>1- يجب تقديم طلب الحجز قبل موعد النشاط بـ 10 أيام على الأقل. *</span>
+          </label>
+
+          <label class="terms-check-item">
+            <input type="checkbox" name="terms" value="term2" required>
+            <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+            <span>2- يحق للفرد أو الجهة الواحدة حجز القاعة 3 مرات كحد أقصى خلال الشهر الواحد. *</span>
+          </label>
+
+          <label class="terms-check-item">
+            <input type="checkbox" name="terms" value="term3" required>
+            <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+            <span>3- في حال توفر القاعات وعدم وجود حجوزات، يمكن استخدام القاعة مرة أخرى وفق التنسيق مع إدارة المركز. *</span>
+          </label>
+
+          <label class="terms-check-item">
+            <input type="checkbox" name="terms" value="term4" required>
+            <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+            <span>4- يتم فتح حجوزات الشهر الجديد قبل 10 أيام من انتهاء الشهر الحالي. *</span>
+          </label>
+
+          <label class="terms-check-item">
+            <input type="checkbox" name="terms" value="term5" required>
+            <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+            <span>5- يجب على الجهة المنفذة ذكر اسم المركز كمكان مستضيف. *</span>
+          </label>
+
+          <label class="terms-check-item">
+            <input type="checkbox" name="terms" value="term6" required>
+            <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+            <span>6- يطلب من الجهة المنفذة إرسال صور ومقاطع فيديو لإدارة المركز. *</span>
+          </label>
+
+        </div>
+
+        <!-- DYNAMIC BOOKING FEES SUMMARY BOX IN TURKISH LIRA (TL) -->
+        <div id="booking-fees-box" class="fees-summary-card">
+          <div class="fees-header">
+            <span class="fees-title"><i class="fa-solid fa-turkish-lira-sign"></i> رسوم طلب الحجز المقدرة:</span>
+            <span id="fees-amount-display" class="fees-amount-badge">0 TL (نشاط مجاني)</span>
+          </div>
+          <small class="fees-note" id="fees-note-text">* كافة التعاملات والرسوم تحسب بالليرة التركية (TL). الأنشطة غير المأجورة مجانية بالكامل (0 TL).</small>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg full-width">
+            <i class="fa-solid fa-paper-plane"></i> إرسال طلب الحجز للتدقيق
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN PIN AUTHENTICATION (Opened via Secret Shortcut / Footer Link) -->
+  <div id="admin-auth-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box auth-box">
+      <button class="modal-close-btn" onclick="closeAdminAuthModal()">&times;</button>
+      <div class="auth-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <h3>🔒 دخول الكادر الإداري</h3>
+      <p class="auth-desc">الرجاء إدخال الرمز السري للوصول للطلبات والتحكم بالتقويم</p>
+      <div class="form-group">
+        <input type="password" id="adminPin" placeholder="أدخل كلمة السر" class="auth-input">
+      </div>
+      <button class="btn btn-primary full-width" onclick="authenticateAdmin()">
+        <i class="fa-solid fa-key"></i> تسجيل الدخول
+      </button>
+      <p id="authError" class="auth-error" style="display: none;">
+        <i class="fa-solid fa-circle-exclamation"></i> الرمز السري غير صحيح
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: MANUAL ADD / EDIT EVENT IN CALENDAR -->
+  <div id="edit-event-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box">
+      <button class="modal-close-btn" onclick="closeEditModal()">&times;</button>
+      <div class="card-header">
+        <h2 id="edit-modal-title"><i class="fa-solid fa-calendar-pen"></i> تعديل حجز في التقويم</h2>
+        <p>يمكنك تغيير تاريخ الحجز، القاعة، التوقيت، أو الحالة والرسوم مباشرة</p>
+      </div>
+      <form id="editEventForm" onsubmit="saveEditEvent(event)" style="padding: 20px;">
+        <input type="hidden" id="editBookingId">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="editTitle">عنوان النشاط *</label>
+            <input type="text" id="editTitle" required>
+          </div>
+          <div class="form-group">
+            <label for="editOrganizer">المسؤول عن النشاط *</label>
+            <input type="text" id="editOrganizer" required>
+          </div>
+          <div class="form-group">
+            <label for="editExecutor">الجهة المنفذة *</label>
+            <input type="text" id="editExecutor" required>
+          </div>
+          <div class="form-group">
+            <label for="editHall">القاعة *</label>
+            <select id="editHall" required>
+              <option value="قاعة أفــُـق (سعة القاعة 20)">قاعة أفــُـق (سعة القاعة 20)</option>
+              <option value="قاعة ديـــوان (سعة القاعة 30)">قاعة ديـــوان (سعة القاعة 30)</option>
+              <option value="قاعة ســديم (سعة القاعة 16-18)">قاعة ســديم (سعة القاعة 16-18)</option>
+              <option value="المركز كلياً">المركز كلياً</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editStatus">حالة الحجز بالتقويم *</label>
+            <select id="editStatus" required>
+              <option value="accepted">مقبول ومؤكد بالتقويم</option>
+              <option value="pending">قيد المراجعة</option>
+              <option value="rejected">مرفوض</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editStartDate">تاريخ البدء *</label>
+            <input type="date" id="editStartDate" required>
+          </div>
+          <div class="form-group">
+            <label for="editAttendees">عدد الحضور *</label>
+            <input type="number" id="editAttendees" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="editFeeAmount">الرسوم المستحقة (بالليرة التركية TL) *</label>
+            <input type="text" id="editFeeAmount" placeholder="مثال: 0 TL أو 500 TL" required>
+          </div>
+          <div class="form-group">
+            <label for="editStartTime">وقت البدء *</label>
+            <input type="time" id="editStartTime" required>
+          </div>
+          <div class="form-group">
+            <label for="editEndTime">وقت الانتهاء *</label>
+            <input type="time" id="editEndTime" required>
+          </div>
+        </div>
+        <div class="modal-actions" style="padding-top: 16px; margin-top: 16px;">
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ التغيرات بالتقويم</button>
+          <button type="button" class="btn btn-outline" onclick="closeEditModal()">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: HIGH-ELEGANCE OFFICIAL BRANDED TICKET / RECEIPT VOUCHER -->
+  <div id="ticket-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box ticket-modal-box">
+      <button class="modal-close-btn" onclick="closeTicketModal()">&times;</button>
+      
+      <div id="ticket-printable-area" class="ticket-container">
+        
+        <!-- Official Brand Top Line -->
+        <div class="ticket-brand-bar"></div>
+
+        <!-- Ticket Header: Official Logo + Title + Verified Status Badge -->
+        <div class="ticket-header">
+          <div class="ticket-brand-identity">
+            <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرة المجتمعي" class="ticket-logo-img">
+            <div>
+              <h2 class="ticket-brand-name">مركز مجـرّة المجتمعـي</h2>
+              <span class="ticket-brand-sub">Majarra Community Center — إيصال حجز معتمد</span>
+            </div>
+          </div>
+          <div class="ticket-status-badge" id="ticket-status-badge"><i class="fa-solid fa-circle-check"></i> مؤكد بالتقويم</div>
+        </div>
+
+        <div class="ticket-divider"></div>
+
+        <!-- Receipt Main Card -->
+        <div class="ticket-voucher-card">
+          
+          <div class="ticket-code-header">
+            <span class="ticket-code-label"><i class="fa-solid fa-hashtag"></i> رقم الحجز الموحد</span>
+            <span class="ticket-code-val" id="ticket-booking-id">MJR-1001</span>
+          </div>
+
+          <div class="ticket-details-grid">
+            
+            <div class="ticket-detail-item">
+              <span class="detail-label"><i class="fa-solid fa-user-tie"></i> المسؤول والجهة المنفذة</span>
+              <span class="detail-value" id="ticket-client-name">مجد العلي (مبادرة مسار)</span>
+            </div>
+
+            <div class="ticket-detail-item">
+              <span class="detail-label"><i class="fa-solid fa-bookmark"></i> عنوان النشاط</span>
+              <span class="detail-value" id="ticket-event-title">تدريب صناعة المحتوى البصري</span>
+            </div>
+
+            <div class="ticket-detail-item">
+              <span class="detail-label"><i class="fa-solid fa-door-open"></i> القاعة المحجوزة</span>
+              <span class="detail-value" id="ticket-hall-name">قاعة أفــُـق (سعة 20)</span>
+            </div>
+
+            <div class="ticket-detail-item">
+              <span class="detail-label"><i class="fa-solid fa-clock"></i> التاريخ والتوقيت</span>
+              <span class="detail-value" id="ticket-date-time">2026-08-31 | 10:00 - 14:00</span>
+            </div>
+
+            <div class="ticket-detail-item">
+              <span class="detail-label"><i class="fa-solid fa-cubes"></i> الباقة والخدمات</span>
+              <span class="detail-value" id="ticket-package-info">باقة كفو | بوفيه اكسترا</span>
+            </div>
+
+            <div class="ticket-detail-item">
+              <span class="detail-label"><i class="fa-solid fa-users"></i> إجمالي الحضور المتوقع</span>
+              <span class="detail-value" id="ticket-attendees">18 شخص</span>
+            </div>
+
+            <div class="ticket-detail-item" style="grid-column: span 2; background: rgba(232, 198, 119, 0.08); border-radius: 8px; padding: 10px 14px; margin-top: 4px;">
+              <span class="detail-label" style="color: var(--brand-gold);"><i class="fa-solid fa-turkish-lira-sign"></i> رسوم طلب الحجز</span>
+              <span class="detail-value" id="ticket-fee-amount" style="color: var(--brand-gold); font-weight: 800; font-size: 1.05rem;">0 TL (نشاط مجاني)</span>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Clean Official Footer -->
+        <div class="ticket-footer-bar">
+          <div class="ticket-seal-box">
+            <i class="fa-solid fa-certificate ticket-seal-icon"></i>
+            <div>
+              <strong>إيصال الكتروني معتمد</strong>
+              <small>إدارة مركز مجرة المجتمعي</small>
+            </div>
+          </div>
+          <div class="ticket-contact-info">
+            <p><i class="fa-solid fa-location-dot"></i> يرجى الحضور قبل الموعد بـ 15 دقيقة للتجهيز</p>
+            <p><i class="fa-brands fa-whatsapp"></i> رقم التأكيد المعتمد: <strong id="ticket-phone-display" dir="ltr" style="font-family: inherit;">+90 538 506 29 89</strong></p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-actions noprint">
+        <button class="btn btn-primary" onclick="printTicket()"><i class="fa-solid fa-print"></i> طباعة الإيصال / حفظ PDF</button>
+        <button class="btn btn-outline" onclick="closeTicketModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-container">
+      <p>© 2026 مركز مجرّة المجتمعي (Majarra Community Center) — جميع الحقوق محفوظة.</p>
+      <p class="footer-sub">
+        رقم التواصل المعتمد للتأكيد: <strong id="footer-phone-display" dir="ltr">+90 538 506 29 89</strong>
+        <span class="secret-admin-trigger" onclick="openAdminModal()" title="تسجيل دخول الكادر الإداري"> • 🔒 دخول الإدارة</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- App JavaScript Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
