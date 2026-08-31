@@ -1,8 +1,13 @@
 /* ==========================================================================
    MAJARRA COMMUNITY CENTER - ADMIN BOOKINGS CONTROLLER
+   - Fetch All & Filter Bookings
+   - Update Booking Status & Edit Details with Automatic Email Notifications
+   - Manual Booking Additions & Deletion
+   - Stats & Analytics Dashboard
    ========================================================================== */
 
 const { dbAll, dbGet, dbRun } = require('../config/database');
+const { sendNotificationEmail } = require('../services/emailService');
 
 // Helper to safely parse JSON equipment array
 function parseEquipment(eq) {
@@ -50,6 +55,7 @@ exports.getAllBookings = async (req, res, next) => {
     res.json({
       success: true,
       count: formattedBookings.length,
+      data: formattedBookings,
       bookings: formattedBookings
     });
   } catch (err) {
@@ -82,11 +88,11 @@ exports.getBookingById = async (req, res, next) => {
   }
 };
 
-// PUT /api/admin/bookings/:id/status - Approve or Reject booking
+// PUT /api/admin/bookings/:id/status - Approve or Reject booking with email notification
 exports.updateBookingStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, adminNotes } = req.body;
 
     if (!['accepted', 'pending', 'rejected'].includes(status)) {
       return res.status(400).json({
@@ -95,10 +101,25 @@ exports.updateBookingStatus = async (req, res, next) => {
       });
     }
 
-    const result = await dbRun(`UPDATE bookings SET status = ? WHERE id = ?`, [status, id]);
-
-    if (result.changes === 0) {
+    const currentBooking = await dbGet(`SELECT * FROM bookings WHERE id = ?`, [id]);
+    if (!currentBooking) {
       return res.status(404).json({ success: false, message: 'الحجز غير موجود' });
+    }
+
+    await dbRun(`UPDATE bookings SET status = ?, adminNotes = COALESCE(?, adminNotes) WHERE id = ?`, [status, adminNotes, id]);
+
+    // Send email notification to client if status changed
+    if (status !== currentBooking.status && currentBooking.email) {
+      const isAccepted = status === 'accepted';
+      const statusText = isAccepted ? 'تم قبول وتأكيد حجزك رسمياً ✅' : 'نعتذر، لم يتم قبول طلب الحجز ❌';
+      
+      sendNotificationEmail(
+        currentBooking.email,
+        `تحديث بشأن طلب الحجز ${id} | مركز مجرة`,
+        `<h3>مرحباً ${currentBooking.organizerName}،</h3>
+         <p>نود إعلامك بأنه تم تحديث حالة طلب الحجز الخاص بك (<strong>${id}</strong>) لنشاط <strong>"${currentBooking.eventTitle}"</strong> إلى: <strong>${statusText}</strong>.</p>
+         ${adminNotes ? `<p>ملاحظات الإدارة: ${adminNotes}</p>` : ''}`
+      );
     }
 
     res.json({
@@ -116,6 +137,11 @@ exports.updateBookingDetails = async (req, res, next) => {
     const { id } = req.params;
     const b = req.body;
 
+    const currentBooking = await dbGet(`SELECT * FROM bookings WHERE id = ?`, [id]);
+    if (!currentBooking) {
+      return res.status(404).json({ success: false, message: 'الحجز غير موجود' });
+    }
+
     const sql = `
       UPDATE bookings 
       SET status = COALESCE(?, status),
@@ -128,7 +154,8 @@ exports.updateBookingDetails = async (req, res, next) => {
           feeAmount = COALESCE(?, feeAmount),
           eventTitle = COALESCE(?, eventTitle),
           organizerName = COALESCE(?, organizerName),
-          executorName = COALESCE(?, executorName)
+          executorName = COALESCE(?, executorName),
+          adminNotes = COALESCE(?, adminNotes)
       WHERE id = ?
     `;
 
@@ -144,13 +171,24 @@ exports.updateBookingDetails = async (req, res, next) => {
       b.eventTitle,
       b.organizerName,
       b.executorName,
+      b.adminNotes,
       id
     ];
 
-    const result = await dbRun(sql, params);
+    await dbRun(sql, params);
 
-    if (result.changes === 0) {
-      return res.status(404).json({ success: false, message: 'الحجز غير موجود' });
+    // Notify client if status changed via full edit
+    if (b.status && b.status !== currentBooking.status && currentBooking.email) {
+      const isAccepted = b.status === 'accepted';
+      const statusText = isAccepted ? 'تم قبول وتأكيد حجزك رسمياً ✅' : 'نعتذر، لم يتم قبول طلب الحجز ❌';
+      
+      sendNotificationEmail(
+        currentBooking.email,
+        `تحديث بشأن طلب الحجز ${id} | مركز مجرة`,
+        `<h3>مرحباً ${currentBooking.organizerName}،</h3>
+         <p>نود إعلامك بأنه تم تحديث حالة طلب الحجز الخاص بك (<strong>${id}</strong>) إلى: <strong>${statusText}</strong>.</p>
+         ${b.adminNotes ? `<p>ملاحظات الإدارة: ${b.adminNotes}</p>` : ''}`
+      );
     }
 
     res.json({

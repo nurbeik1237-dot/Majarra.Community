@@ -2,7 +2,8 @@
    MAJARRA COMMUNITY CENTER - PROFESSIONAL DATABASE MODULE (SQLite3 Async)
    - Async Promises Wrappers (dbQuery, dbGet, dbRun)
    - Automatic Table Schema Initialization & Indexes
-   - Pre-populated Demo Seeders with Same-Day Events (2026-09-02)
+   - Bookings, Admin Users, Settings, & Attachments Support
+   - Pre-populated Demo Seeders & Superadmin User (admin@majarra.org)
    ========================================================================== */
 
 const sqlite3 = require('sqlite3').verbose();
@@ -68,6 +69,9 @@ async function initDatabase() {
         endDate TEXT,
         startTime TEXT NOT NULL,
         endTime TEXT NOT NULL,
+        instagramLink TEXT,
+        facebookLink TEXT,
+        linkedinLink TEXT,
         equipment TEXT,
         extraEquipmentNeeds TEXT,
         isSponsored TEXT DEFAULT 'لا',
@@ -75,7 +79,9 @@ async function initDatabase() {
         packageType TEXT DEFAULT 'كفو',
         additionalService TEXT DEFAULT 'بدون خدمات إضافية',
         feeAmount TEXT DEFAULT '0 TL (نشاط مجاني)',
+        attachmentUrl TEXT,
         status TEXT DEFAULT 'pending',
+        adminNotes TEXT,
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `);
@@ -85,7 +91,31 @@ async function initDatabase() {
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_hall ON bookings(hallName)`);
 
-    // 2. Settings Table
+    // 2. Admin Users Table
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS admin_users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role TEXT DEFAULT 'admin',
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Auto-seed Default Superadmin User
+    const defaultEmail = 'admin@majarra.org';
+    const userRow = await dbGet(`SELECT id FROM admin_users WHERE email = ?`, [defaultEmail]);
+    if (!userRow) {
+      const hashedPassword = bcrypt.hashSync('Admin@2026', 10);
+      await dbRun(
+        `INSERT INTO admin_users (name, email, password, role) VALUES (?, ?, ?, ?)`,
+        ['مدير النظام', defaultEmail, hashedPassword, 'superadmin']
+      );
+      console.log('👑 Default superadmin user created (admin@majarra.org / Admin@2026)');
+    }
+
+    // 3. Settings Table
     await dbRun(`
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
