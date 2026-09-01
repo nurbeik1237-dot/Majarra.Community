@@ -97,10 +97,10 @@ app.use(notFoundHandler);
 app.use(globalErrorHandler);
 
 // Start Express Production Server
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`===========================================================`);
   console.log(`🚀 MAJARRA ENTERPRISE BACKEND SERVER IS RUNNING!`);
-  console.log(`📡 URL: http://localhost:${PORT}`);
+  console.log(`📡 URL: http://0.0.0.0:${PORT}`);
   console.log(`🔒 Security Headers, Nodemailer Email Service & Uploads Enabled`);
   console.log(`===========================================================`);
 });

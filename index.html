@@ -24,7 +24,7 @@
       <div class="brand">
         <!-- Exact Official Majarra Logo Image from Brand Guidelines -->
         <div class="logo-wrapper">
-          <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرة المجتمعي" class="brand-logo-img">
+          <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرة المجتمعي" class="brand-logo-img" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\' width=\'54\' height=\'54\'><circle cx=\'50\' cy=\'50\' r=\'46\' fill=\'%238a6fb2\' opacity=\'0.3\'/><path d=\'M50 15 L58 38 L83 38 L63 53 L70 78 L50 62 L30 78 L37 53 L17 38 L42 38 Z\' fill=\'%23e8c677\'/></svg>';">
         </div>
 
         <div class="brand-text">
@@ -113,18 +113,32 @@
 
       <!-- PUBLIC READ-ONLY CALENDAR GRID WITH MOBILE SCROLL WRAPPER -->
       <div class="card calendar-card" style="margin-bottom: 40px;">
-        <div class="calendar-header" style="gap: 8px;">
-          <button class="btn btn-outline btn-sm" onclick="changePublicCalendarMonth(-1)" id="btn-pub-prev" data-i18n="prevMonth"><i class="fa-solid fa-chevron-right"></i> الشهر السابق</button>
-          <button class="btn btn-outline btn-sm" onclick="resetPublicCalendarToToday()" title="الانتقال للشهر الحالي فوراً"><i class="fa-solid fa-calendar-day"></i> الشهر الحالي</button>
-          <h3 id="public-calendar-month-title">سبتمبر 2026</h3>
-          <button class="btn btn-outline btn-sm" onclick="changePublicCalendarMonth(1)" id="btn-pub-next" data-i18n="nextMonth">الشهر التالي <i class="fa-solid fa-chevron-left"></i></button>
+        <div class="calendar-header" style="gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center;">
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <button class="btn btn-outline btn-sm" onclick="changePublicCalendarMonth(-1)" id="btn-pub-prev" data-i18n="prevMonth"><i class="fa-solid fa-chevron-right"></i> الشهر السابق</button>
+            <button class="btn btn-outline btn-sm" onclick="resetPublicCalendarToToday()" title="الانتقال للشهر الحالي فوراً"><i class="fa-solid fa-calendar-day"></i> الشهر الحالي</button>
+            <button class="btn btn-outline btn-sm" onclick="changePublicCalendarMonth(1)" id="btn-pub-next" data-i18n="nextMonth">الشهر التالي <i class="fa-solid fa-chevron-left"></i></button>
+          </div>
+
+          <h3 id="public-calendar-month-title" style="margin: 0; font-weight: 800;">سبتمبر 2026</h3>
+
+          <!-- View Mode Switcher for Mobile & Desktop -->
+          <div class="cal-view-switcher" style="display: flex; gap: 4px; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 8px; border: 1px solid var(--border-color);">
+            <button id="btn-view-grid" class="btn btn-sm active" onclick="setPublicCalendarViewMode('grid')" style="padding: 6px 12px; font-size: 0.82rem; font-weight: 700;">
+              <i class="fa-solid fa-calendar-days"></i> الشبكة
+            </button>
+            <button id="btn-view-agenda" class="btn btn-sm" onclick="setPublicCalendarViewMode('agenda')" style="padding: 6px 12px; font-size: 0.82rem; font-weight: 700; background: transparent; color: var(--text-secondary);">
+              <i class="fa-solid fa-list-ul"></i> أجندة الفعاليات
+            </button>
+          </div>
         </div>
 
-        <div class="mobile-scroll-hint" data-i18n="mobileScrollHint">
-          <i class="fa-solid fa-arrows-left-right"></i> اسحب أفقياً للتنقل بين الأيام على التلفون
+        <div class="mobile-scroll-hint" id="public-mobile-hint" data-i18n="mobileScrollHint">
+          <i class="fa-solid fa-arrows-left-right"></i> اسحب أفقياً لتصفح كامل أيام الأسبوع على التلفون
         </div>
 
-        <div class="calendar-responsive-wrapper">
+        <!-- Monthly Grid View Container -->
+        <div id="public-calendar-grid-container" class="calendar-responsive-wrapper">
           <div class="calendar-grid-header">
             <div data-i18n="mon">الإثنين</div>
             <div data-i18n="tue">الثلاثاء</div>
@@ -136,6 +150,13 @@
           </div>
           <div id="public-calendar-grid-days" class="calendar-grid-days">
             <!-- Rendered via JavaScript (Read-Only) -->
+          </div>
+        </div>
+
+        <!-- Mobile Agenda List View Container -->
+        <div id="public-calendar-agenda-container" style="display: none; padding-top: 14px;">
+          <div id="public-calendar-agenda-list" class="agenda-list">
+            <!-- Rendered via JavaScript Agenda Mode -->
           </div>
         </div>
 
@@ -165,7 +186,7 @@
         <!-- Hall 1: Ofoq -->
         <div class="hall-card">
           <div class="hall-image-wrapper">
-            <img id="hall-ofoq-img" src="assets/workshop.jpg" alt="قاعة أفــُـق" class="hall-image" loading="lazy">
+            <img id="hall-ofoq-img" src="assets/workshop.jpg" alt="قاعة أفــُـق" class="hall-image" loading="lazy" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\' viewBox=\'0 0 600 400\'><rect width=\'100%\' height=\'100%\' fill=\'%23171e2e\'/><circle cx=\'300\' cy=\'180\' r=\'100\' fill=\'%238a6fb2\' opacity=\'0.3\'/><text x=\'50%\' y=\'45%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%238a6fb2\' font-size=\'64\'>🏛️</text><text x=\'50%\' y=\'70%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23f8fafc\' font-family=\'sans-serif\' font-weight=\'bold\' font-size=\'32\'>قاعة أفــُـق</text></svg>';">
             <span class="hall-capacity-tag"><i class="fa-solid fa-users"></i> <span id="hall-ofoq-cap-tag">سعة 20 شخص</span></span>
           </div>
           <div class="hall-body">
@@ -182,7 +203,7 @@
         <!-- Hall 2: Diwan -->
         <div class="hall-card">
           <div class="hall-image-wrapper">
-            <img id="hall-diwan-img" src="assets/grand.jpg" alt="قاعة ديـــوان" class="hall-image" loading="lazy">
+            <img id="hall-diwan-img" src="assets/grand.jpg" alt="قاعة ديـــوان" class="hall-image" loading="lazy" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\' viewBox=\'0 0 600 400\'><rect width=\'100%\' height=\'100%\' fill=\'%23171e2e\'/><circle cx=\'300\' cy=\'180\' r=\'100\' fill=\'%23e8c677\' opacity=\'0.3\'/><text x=\'50%\' y=\'45%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23e8c677\' font-size=\'64\'>👑</text><text x=\'50%\' y=\'70%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23f8fafc\' font-family=\'sans-serif\' font-weight=\'bold\' font-size=\'32\'>قاعة ديـــوان</text></svg>';">
             <span class="hall-capacity-tag"><i class="fa-solid fa-users"></i> <span id="hall-diwan-cap-tag">سعة 30 شخص</span></span>
           </div>
           <div class="hall-body">
@@ -199,7 +220,7 @@
         <!-- Hall 3: Sadeem -->
         <div class="hall-card">
           <div class="hall-image-wrapper">
-            <img id="hall-sadeem-img" src="assets/meeting.jpg" alt="قاعة ســديم" class="hall-image" loading="lazy">
+            <img id="hall-sadeem-img" src="assets/meeting.jpg" alt="قاعة ســديم" class="hall-image" loading="lazy" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\' viewBox=\'0 0 600 400\'><rect width=\'100%\' height=\'100%\' fill=\'%23171e2e\'/><circle cx=\'300\' cy=\'180\' r=\'100\' fill=\'%2310b981\' opacity=\'0.3\'/><text x=\'50%\' y=\'45%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%2310b981\' font-size=\'64\'>💻</text><text x=\'50%\' y=\'70%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23f8fafc\' font-family=\'sans-serif\' font-weight=\'bold\' font-size=\'32\'>قاعة ســديم</text></svg>';">
             <span class="hall-capacity-tag"><i class="fa-solid fa-users"></i> <span id="hall-sadeem-cap-tag">سعة 16 - 18 شخص</span></span>
           </div>
           <div class="hall-body">

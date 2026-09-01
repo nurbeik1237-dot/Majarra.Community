@@ -1621,13 +1621,126 @@ function getCleanHallName(fullHallName) {
   return clean || fullHallName;
 }
 
-function resetPublicCalendarToToday() {
-  currentPublicCalendarDate = new Date();
-  currentPublicCalendarDate.setDate(1); // Set to start of current month
-  renderPublicAvailabilityCalendar();
+let publicCalendarViewMode = 'grid'; // 'grid' or 'agenda'
+
+function setPublicCalendarViewMode(mode) {
+  publicCalendarViewMode = mode;
+  const gridContainer = document.getElementById('public-calendar-grid-container');
+  const agendaContainer = document.getElementById('public-calendar-agenda-container');
+  const btnGrid = document.getElementById('btn-view-grid');
+  const btnAgenda = document.getElementById('btn-view-agenda');
+  const mobileHint = document.getElementById('public-mobile-hint');
+
+  if (mode === 'agenda') {
+    if (gridContainer) gridContainer.style.display = 'none';
+    if (agendaContainer) agendaContainer.style.display = 'block';
+    if (mobileHint) mobileHint.style.display = 'none';
+
+    if (btnGrid) {
+      btnGrid.classList.remove('active');
+      btnGrid.style.background = 'transparent';
+      btnGrid.style.color = 'var(--text-secondary)';
+    }
+    if (btnAgenda) {
+      btnAgenda.classList.add('active');
+      btnAgenda.style.background = 'var(--brand-purple)';
+      btnAgenda.style.color = '#ffffff';
+    }
+    renderPublicCalendarAgendaList();
+  } else {
+    if (gridContainer) gridContainer.style.display = 'block';
+    if (agendaContainer) agendaContainer.style.display = 'none';
+    if (mobileHint) mobileHint.style.display = 'block';
+
+    if (btnGrid) {
+      btnGrid.classList.add('active');
+      btnGrid.style.background = 'var(--brand-purple)';
+      btnGrid.style.color = '#ffffff';
+    }
+    if (btnAgenda) {
+      btnAgenda.classList.remove('active');
+      btnAgenda.style.background = 'transparent';
+      btnAgenda.style.color = 'var(--text-secondary)';
+    }
+    renderPublicAvailabilityCalendar();
+  }
+}
+
+function renderPublicCalendarAgendaList() {
+  const container = document.getElementById('public-calendar-agenda-list');
+  const titleEl = document.getElementById('public-calendar-month-title');
+  const hallFilter = document.getElementById('public-hall-filter') ? document.getElementById('public-hall-filter').value : 'all';
+
+  if (!container) return;
+
+  const year = currentPublicCalendarDate.getFullYear();
+  const month = currentPublicCalendarDate.getMonth();
+
+  const monthStr = String(month + 1).padStart(2, '0');
+  const targetPrefix = `${year}-${monthStr}`;
+
+  let monthBookings = bookings.filter(b => b.status === 'accepted' && b.startDate && b.startDate.startsWith(targetPrefix));
+
+  if (hallFilter !== 'all') {
+    monthBookings = monthBookings.filter(b => b.hallName === hallFilter);
+  }
+
+  // Sort by start date then start time
+  monthBookings.sort((a, b) => (a.startDate + a.startTime).localeCompare(b.startDate + b.startTime));
+
+  if (monthBookings.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 36px 16px; background: rgba(0,0,0,0.15); border-radius: 12px; border: 1px dashed var(--border-color); color: var(--text-secondary);">
+        <i class="fa-solid fa-calendar-xmark" style="font-size: 2.2rem; color: var(--brand-purple); margin-bottom: 10px;"></i>
+        <h4 style="font-size: 1.05rem; margin-bottom: 6px;">لا توجد حجوزات مؤكدة في هذا الشهر</h4>
+        <p style="font-size: 0.85rem;">جميع الأيام والقاعات متاحة بالكامل للحجز!</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  monthBookings.forEach(evt => {
+    const shortHall = getCleanHallName(evt.hallName);
+    const start12h = formatTime12h(evt.startTime);
+    const end12h = formatTime12h(evt.endTime);
+
+    let hallClass = 'hall-ofoq-badge';
+    if (evt.hallName.includes('ديـــوان')) hallClass = 'hall-diwan-badge';
+    else if (evt.hallName.includes('ســديم')) hallClass = 'hall-sadeem-badge';
+    else if (evt.hallName.includes('المركز كلياً')) hallClass = 'hall-full-badge';
+
+    html += `
+      <div class="agenda-card-item" style="background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.2);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+          <span style="font-weight: 800; font-size: 0.95rem; color: var(--brand-gold);">
+            <i class="fa-solid fa-calendar-day"></i> ${evt.startDate}
+          </span>
+          <span class="event-hall ${hallClass}" style="padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 0.8rem;">
+            <i class="fa-solid fa-door-closed"></i> ${shortHall}
+          </span>
+        </div>
+        <div style="font-weight: 800; font-size: 1.05rem; color: var(--text-primary);">
+          <span style="color: var(--brand-purple);">●</span> ${evt.eventTitle}
+        </div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--text-secondary);">
+          <span><i class="fa-solid fa-building-flag" style="color: var(--brand-purple);"></i> ${evt.executorName}</span>
+          <span><i class="fa-solid fa-users" style="color: var(--brand-gold);"></i> 👥 ${evt.attendeesCount} شخص</span>
+          <span><i class="fa-solid fa-clock" style="color: var(--accent-emerald);"></i> ${start12h} - ${end12h}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
 }
 
 function renderPublicAvailabilityCalendar() {
+  if (publicCalendarViewMode === 'agenda') {
+    renderPublicCalendarAgendaList();
+    return;
+  }
+
   const gridEl = document.getElementById('public-calendar-grid-days');
   const titleEl = document.getElementById('public-calendar-month-title');
   const hallFilter = document.getElementById('public-hall-filter') ? document.getElementById('public-hall-filter').value : 'all';
