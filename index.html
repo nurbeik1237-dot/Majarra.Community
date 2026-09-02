@@ -1205,132 +1205,86 @@
     <div class="modal-box ticket-modal-box">
       <button class="modal-close-btn" onclick="closeTicketModal()">&times;</button>
       
-      <div id="ticket-printable-area" class="ticket-container official-gov-voucher">
+      <div id="ticket-printable-area" class="ticket-container clean-white-voucher">
         
-        <!-- Royal Double Frame -->
-        <div class="gov-voucher-frame">
+        <!-- Clean Brand Header Bar -->
+        <div class="clean-voucher-header">
+          <div class="clean-header-brand">
+            <img src="assets/majarra_official_icon.png" alt="شعار مجرة" class="clean-header-logo" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%238a6fb2\'/><path d=\'M50 15 L60 40 L85 50 L60 60 L50 85 L40 60 L15 50 L40 40 Z\' fill=\'%23ffffff\'/></svg>'">
+            <div>
+              <h2 class="clean-brand-name">مركز مجـرّة المجتمعـي</h2>
+              <span class="clean-brand-sub">Majarra Community Center — إيصال حجز معتمد</span>
+            </div>
+          </div>
+
+          <div class="clean-header-status" id="ticket-status-badge">
+            <i class="fa-solid fa-circle-check"></i> مؤكد ومقبول بالتقويم
+          </div>
+        </div>
+
+        <!-- Booking Ref ID Strip -->
+        <div class="clean-ref-bar">
+          <div class="clean-ref-item">
+            <span class="clean-ref-label">رقم الحجز الموحد (Booking Ref)</span>
+            <span class="clean-ref-val" id="ticket-booking-id">#MJR-3087</span>
+          </div>
+          <div class="clean-ref-item" style="text-align: left;">
+            <span class="clean-ref-label">تاريخ طلب الحجز</span>
+            <strong id="ticket-issue-date" style="color: #0f172a; font-size: 0.95rem;">2026-09-02</strong>
+          </div>
+        </div>
+
+        <!-- Main Clean Details Grid -->
+        <div class="clean-details-grid">
           
-          <!-- Corner Ornaments -->
-          <div class="gov-corner corner-tl">❖</div>
-          <div class="gov-corner corner-tr">❖</div>
-          <div class="gov-corner corner-bl">❖</div>
-          <div class="gov-corner corner-br">❖</div>
-
-          <!-- Official Top Government Header -->
-          <div class="gov-voucher-header">
-            
-            <!-- Right: Logo Emblem -->
-            <div class="gov-header-emblem">
-              <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرة" class="gov-header-logo-img" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%231b162b\' stroke=\'%23e8c677\' stroke-width=\'3\'/><path d=\'M50 15 L60 40 L85 50 L60 60 L50 85 L40 60 L15 50 L40 40 Z\' fill=\'%23e8c677\'/></svg>'">
-            </div>
-
-            <!-- Center Titles -->
-            <div class="gov-header-titles">
-              <div class="gov-sub-dept">مَرُكـزُ مَجَـرّة المـُجـتَمَـعِـيِّ — الـإِدَارَةُ العـَامَّـة</div>
-              <h1 class="gov-main-title">إِيْصَالُ حَجْزٍ وَإِشْعَارُ اعْتِمَادٍ رَسْمِيّ</h1>
-              <div class="gov-latin-subtitle">MAJARRA COMMUNITY CENTER — OFFICIAL CERTIFICATE</div>
-            </div>
-
-            <!-- Left: Security Seal & Status Badge -->
-            <div class="gov-header-seal-badge">
-              <div class="gov-security-badge" id="ticket-status-badge">
-                <i class="fa-solid fa-stamp"></i> مُعْتَمَدٌ وَمَخْتُومٌ
-              </div>
-              <div class="gov-doc-ref-date">
-                <small>التاريخ الأصلي:</small>
-                <strong id="ticket-issue-date">2026-09-02</strong>
-              </div>
-            </div>
-
+          <div class="clean-detail-card">
+            <span class="clean-detail-label"><i class="fa-solid fa-user-tie"></i> المسؤول والجهة المنفذة</span>
+            <span class="clean-detail-val" id="ticket-client-name">سارة الخالد (فريق غرس التطوعي)</span>
           </div>
 
-          <!-- Ribbon Bar -->
-          <div class="gov-gold-ribbon">
-            <span>مُسَجَّلٌ فِي السِّجِلِّ المَرْكَزِيِّ لِلْفَعَالِيَاتِ وِالمِسَاحَاتِ الإِبْدَاعِيَّة — MAJARRA REGISTERED</span>
+          <div class="clean-detail-card">
+            <span class="clean-detail-label"><i class="fa-solid fa-bookmark"></i> عنوان النشاط والفعالية</span>
+            <span class="clean-detail-val" id="ticket-event-title">ورشة إدارة الأنشطة</span>
           </div>
 
-          <!-- Voucher Content -->
-          <div class="gov-voucher-body">
-
-            <!-- Barcode & Ref ID Strip -->
-            <div class="gov-barcode-strip">
-              <div class="gov-code-box">
-                <span class="gov-code-title"><i class="fa-solid fa-barcode"></i> رَقْمُ الحَجْزِ المـُوَحَّـد (BOOKING REF):</span>
-                <span class="gov-code-value" id="ticket-booking-id">MJR-1001</span>
-              </div>
-              <div class="gov-barcode-visual">
-                ||||| | |||| |||| ||||| ||| |||| | ||| ||||||
-              </div>
-            </div>
-
-            <!-- Formal Certificate Table -->
-            <table class="gov-official-table">
-              <tbody>
-                <tr>
-                  <td class="gov-col-label"><i class="fa-solid fa-user-shield"></i> المـَسْؤُولُ وَالجِهَةُ المـُنَفِّذَة:</td>
-                  <td class="gov-col-val" id="ticket-client-name">مجد العلي (مبادرة مسار)</td>
-                </tr>
-                <tr>
-                  <td class="gov-col-label"><i class="fa-solid fa-heading"></i> عُنْوَانُ النَّشَاطِ وَالـفَعَالِيَّة:</td>
-                  <td class="gov-col-val" id="ticket-event-title"><span class="gov-event-badge">تدريب صناعة المحتوى البصري</span></td>
-                </tr>
-                <tr>
-                  <td class="gov-col-label"><i class="fa-solid fa-building-columns"></i> القَاعَةُ المـُعْتَمَدَة:</td>
-                  <td class="gov-col-val" id="ticket-hall-name"><strong style="color: var(--brand-gold);">قاعة أفــُـق</strong> (سعة 20 شخص)</td>
-                </tr>
-                <tr>
-                  <td class="gov-col-label"><i class="fa-solid fa-calendar-check"></i> التَّارِيخُ وَالتَّؤْقِيتُ المـُعْتَمَد:</td>
-                  <td class="gov-col-val" id="ticket-date-time"><strong style="color: #10b981;">2026-09-03</strong> | 09:00 ص - 01:00 م</td>
-                </tr>
-                <tr>
-                  <td class="gov-col-label"><i class="fa-solid fa-box-open"></i> البَاقَةُ وَالـخَدَمَاتُ المـُدْرَجَة:</td>
-                  <td class="gov-col-val" id="ticket-package-info">باقة كفو | ضيافة بوفيه مأكولات ومشروبات</td>
-                </tr>
-                <tr>
-                  <td class="gov-col-label"><i class="fa-solid fa-users-gear"></i> إِجْمَالِيُّ الحُضُورِ المـُتَوَقَّع:</td>
-                  <td class="gov-col-val" id="ticket-attendees">18 شخص</td>
-                </tr>
-                <tr class="gov-row-highlight">
-                  <td class="gov-col-label"><i class="fa-solid fa-receipt"></i> حَالَةُ وَرُسُومُ الحَجْزِ المـَالِيَّة:</td>
-                  <td class="gov-col-val" id="ticket-fee-amount" style="font-weight: 900; font-size: 1.05rem; color: var(--brand-gold);">0 TL (نشاط مجاني معتمد)</td>
-                </tr>
-              </tbody>
-            </table>
-
+          <div class="clean-detail-card">
+            <span class="clean-detail-label"><i class="fa-solid fa-door-closed"></i> القاعة المحجوزة</span>
+            <span class="clean-detail-val" id="ticket-hall-name">قاعة ديوان (سعة 30)</span>
           </div>
 
-          <!-- Official Stamp & Signatures Footer -->
-          <div class="gov-voucher-footer">
-            
-            <!-- Right: Stamp -->
-            <div class="gov-official-stamp">
-              <div class="gov-stamp-circle">
-                <i class="fa-solid fa-award"></i>
-                <span>مَرْكَزُ مَجَرَّﺓ</span>
-                <small>إِيصَالٌ مُعْتَمَدٌ</small>
-              </div>
-              <div class="gov-stamp-text">
-                <strong>الخَتْمُ الرَّقْمِيُّ المـُعْتَمَد</strong>
-                <small>إدارة الموارد والفعاليات</small>
-              </div>
-            </div>
+          <div class="clean-detail-card">
+            <span class="clean-detail-label"><i class="fa-solid fa-clock"></i> التاريخ والتوقيت المعتمد</span>
+            <span class="clean-detail-val" id="ticket-date-time">2026-09-14 | 15:00 - 18:00</span>
+          </div>
 
-            <!-- Center: Contact Note -->
-            <div class="gov-security-note">
-              <p><i class="fa-solid fa-circle-info"></i> يُرجى الحضور قبل الموعد بـ 15 دقيقة للتجهيز.</p>
-              <p><i class="fa-brands fa-whatsapp"></i> الواتساب: <strong id="ticket-phone-display" dir="ltr">+90 538 506 29 89</strong> | <i class="fa-solid fa-envelope"></i> البريد: <strong id="ticket-email-display" dir="ltr">nur.beik1237@gmail.com</strong></p>
-            </div>
+          <div class="clean-detail-card">
+            <span class="clean-detail-label"><i class="fa-solid fa-box-open"></i> الباقة والخدمات المدرجة</span>
+            <span class="clean-detail-val" id="ticket-package-info">باقة احترافية | بدون خدمات إضافية</span>
+          </div>
 
-            <!-- Left: Signature -->
-            <div class="gov-signature-box">
-              <small>توقيع مدير الإدارة:</small>
-              <div class="gov-signature-line">نور بيك (Nur Beik)</div>
-              <small>التوقيع الإلكتروني الموثق ✍️</small>
-            </div>
+          <div class="clean-detail-card">
+            <span class="clean-detail-label"><i class="fa-solid fa-users"></i> إجمالي الحضور المتوقع</span>
+            <span class="clean-detail-val" id="ticket-attendees">20 شخص</span>
+          </div>
 
+          <div class="clean-detail-card clean-fee-card" style="grid-column: span 2;">
+            <span class="clean-detail-label" style="color: #1e40af;"><i class="fa-solid fa-receipt"></i> رسوم طلب الحجز المالية</span>
+            <span class="clean-detail-val clean-fee-val" id="ticket-fee-amount">0 TL (نشاط مجاني معتمد)</span>
           </div>
 
         </div>
+
+        <!-- Clean Footer Note & Contact -->
+        <div class="clean-voucher-footer">
+          <div class="clean-footer-text">
+            <p><i class="fa-solid fa-location-dot"></i> يرجى الحضور قبل الموعد بـ 15 دقيقة للتجهيز وإتمام الترتيبات.</p>
+            <p><i class="fa-brands fa-whatsapp"></i> الواتساب المعتمد: <strong id="ticket-phone-display" dir="ltr">+90 538 506 29 89</strong> | البريد: <strong id="ticket-email-display" dir="ltr">nur.beik1237@gmail.com</strong></p>
+          </div>
+          <div class="clean-stamp-badge">
+            <i class="fa-solid fa-certificate"></i> إيصال الكتروني معتمد
+          </div>
+        </div>
+
       </div>
 
       <div class="modal-actions noprint" style="flex-wrap: wrap; gap: 10px;">

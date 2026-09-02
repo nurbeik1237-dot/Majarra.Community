@@ -1420,272 +1420,190 @@ input:focus, select:focus, textarea:focus {
 /* ==========================================================================
    HIGH-ELEGANCE OFFICIAL GOVERNMENT / CORPORATE CERTIFICATE VOUCHER
    ========================================================================== */
-.official-gov-voucher {
-  padding: 20px;
-  background: #110d1f;
-  color: #f8fafc;
-  font-family: 'Outfit', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  border-radius: 16px;
+/* ==========================================================================
+   CLEAN WHITE MINIMALIST RECEIPT VOUCHER (خلفية بيضاء راقية بدون عجة ألوان)
+   ========================================================================== */
+.clean-white-voucher {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  padding: 26px !important;
+  border-radius: 16px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06) !important;
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif !important;
 }
 
-.gov-voucher-frame {
-  border: 3px double var(--brand-gold);
-  border-radius: 12px;
-  padding: 24px 20px;
-  position: relative;
-  background: radial-gradient(circle at 50% 30%, rgba(35, 26, 56, 0.98), rgba(17, 13, 31, 0.99));
-  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(232, 198, 119, 0.15);
-}
-
-.gov-corner {
-  position: absolute;
-  color: var(--brand-gold);
-  font-size: 1.2rem;
-  line-height: 1;
-}
-.corner-tl { top: 6px; right: 10px; }
-.corner-tr { top: 6px; left: 10px; }
-.corner-bl { bottom: 6px; right: 10px; }
-.corner-br { bottom: 6px; left: 10px; }
-
-.gov-voucher-header {
+.clean-voucher-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
-  border-bottom: 2px solid rgba(232, 198, 119, 0.3);
+  gap: 16px;
+  border-bottom: 2px solid #f1f5f9;
   padding-bottom: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
-.gov-header-emblem {
-  flex-shrink: 0;
-}
-
-.gov-header-logo-img {
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
-  filter: drop-shadow(0 0 8px rgba(232, 198, 119, 0.5));
-}
-
-.gov-header-titles {
-  text-align: center;
-  flex-grow: 1;
-}
-
-.gov-sub-dept {
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--brand-gold);
-  letter-spacing: 0.5px;
-  margin-bottom: 4px;
-}
-
-.gov-main-title {
-  font-size: 1.4rem;
-  font-weight: 900;
-  color: #ffffff;
-  margin: 2px 0;
-  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
-  letter-spacing: 0.5px;
-}
-
-.gov-latin-subtitle {
-  font-size: 0.72rem;
-  color: var(--brand-purple);
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.gov-header-seal-badge {
+.clean-header-brand {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
 }
 
-.gov-security-badge {
-  background: rgba(16, 185, 129, 0.18);
-  color: #10b981;
-  border: 1px solid #10b981;
+.clean-header-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.clean-brand-name {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #1e1b4b;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.clean-brand-sub {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 600;
+  display: block;
+  margin-top: 2px;
+}
+
+.clean-header-status {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
   padding: 6px 14px;
   border-radius: 20px;
   font-weight: 800;
   font-size: 0.85rem;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+  flex-shrink: 0;
 }
 
-.gov-doc-ref-date {
+.clean-ref-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+
+.clean-ref-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.clean-ref-label {
   font-size: 0.75rem;
-  color: var(--text-muted);
-  text-align: left;
+  color: #64748b;
+  font-weight: 600;
 }
 
-.gov-gold-ribbon {
-  background: linear-gradient(90deg, transparent, rgba(232, 198, 119, 0.15), var(--brand-gold), rgba(232, 198, 119, 0.15), transparent);
-  color: #110d1f;
-  text-align: center;
-  padding: 4px 12px;
+.clean-ref-val {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #4338ca;
+  font-family: inherit;
+}
+
+.clean-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.clean-detail-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clean-detail-label {
   font-size: 0.78rem;
-  font-weight: 900;
-  border-radius: 4px;
-  margin-bottom: 18px;
-  text-transform: uppercase;
-}
-
-.gov-barcode-strip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px dashed rgba(232, 198, 119, 0.4);
-  padding: 8px 16px;
-  border-radius: 8px;
-  margin-bottom: 18px;
-}
-
-.gov-code-title {
-  font-size: 0.82rem;
-  color: var(--brand-gold);
-  font-weight: 800;
-}
-
-.gov-code-value {
-  font-size: 1.35rem;
-  font-weight: 900;
-  color: #ffffff;
-  letter-spacing: 2px;
-  font-family: 'Courier New', Courier, monospace;
-}
-
-.gov-barcode-visual {
-  font-family: 'Courier New', Courier, monospace;
-  letter-spacing: -2px;
-  font-size: 1.2rem;
-  color: rgba(232, 198, 119, 0.7);
-  font-weight: 900;
-  user-select: none;
-}
-
-.gov-official-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 20px;
-}
-
-.gov-official-table td {
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.9rem;
-}
-
-.gov-col-label {
-  width: 34%;
-  color: var(--brand-gold);
-  font-weight: 800;
-  background: rgba(232, 198, 119, 0.06);
-}
-
-.gov-col-val {
-  width: 66%;
-  color: #f8fafc;
   font-weight: 700;
+  color: #64748b;
 }
 
-.gov-row-highlight td {
-  background: rgba(232, 198, 119, 0.12);
-  border-top: 2px solid var(--brand-gold);
-  border-bottom: 2px solid var(--brand-gold);
+.clean-detail-val {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0f172a;
 }
 
-.gov-event-badge {
-  background: rgba(138, 111, 178, 0.25);
-  color: #ffffff;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--brand-purple);
+.clean-fee-card {
+  background: #eff6ff;
+  border-color: #bfdbfe;
 }
 
-.gov-voucher-footer {
+.clean-fee-val {
+  color: #1e40af;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.clean-voucher-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
-  border-top: 2px double rgba(232, 198, 119, 0.4);
-  padding-top: 16px;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 14px;
   margin-top: 10px;
 }
 
-.gov-official-stamp {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.clean-footer-text p {
+  margin: 3px 0;
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 600;
 }
 
-.gov-stamp-circle {
-  width: 60px;
-  height: 60px;
-  border: 2px dashed var(--brand-gold);
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  color: var(--brand-gold);
-  font-size: 0.65rem;
-  font-weight: 900;
-  text-align: center;
-  background: rgba(232, 198, 119, 0.08);
-  box-shadow: inset 0 0 10px rgba(232, 198, 119, 0.2);
+.clean-footer-text strong {
+  color: #0f172a;
 }
 
-.gov-stamp-circle i {
-  font-size: 1.1rem;
-  margin-bottom: 2px;
-}
-
-.gov-stamp-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.gov-stamp-text strong {
+.clean-stamp-badge {
+  background: #faf5ff;
+  color: #6b21a8;
+  border: 1px solid #e9d5ff;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 800;
   font-size: 0.82rem;
-  color: #ffffff;
-}
-
-.gov-stamp-text small {
-  font-size: 0.72rem;
-  color: var(--brand-purple);
-}
-
-.gov-security-note {
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.gov-signature-box {
-  text-align: left;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.gov-signature-line {
-  font-family: 'Brush Script MT', cursive, sans-serif;
-  font-size: 1.3rem;
-  color: var(--brand-gold);
-  font-weight: bold;
-  border-bottom: 1px solid var(--brand-gold);
-  padding: 2px 8px;
-  margin: 2px 0;
+@media (max-width: 600px) {
+  .clean-details-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .clean-detail-card {
+    grid-column: span 1 !important;
+  }
+  .clean-voucher-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .clean-voucher-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
 }
 
 .ticket-code-header {
