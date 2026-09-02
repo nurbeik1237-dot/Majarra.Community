@@ -1214,29 +1214,51 @@ async function checkRealtimeNewBookings() {
   }
 }
 
-// Poll for real-time new booking notifications every 10 seconds
-setInterval(checkRealtimeNewBookings, 10000);
+function sendDirectNtfyAlert(b) {
+  try {
+    const topic = 'majarra-center-booking-nurbeik1237';
+    const title = encodeURIComponent(`🚨 طلب حجز جديد! (#${b.id || ''})`);
+    const body = `👤 المسؤول: ${b.organizerName || 'غير معروف'}\n📱 الواتساب: ${b.whatsappNumber || ''}\n🏛️ القاعة: ${b.hallName || ''}\n📅 التاريخ: ${b.startDate || ''} (${b.startTime || ''} - ${b.endTime || ''})\n🎯 الفعالية: ${b.eventTitle || ''}`;
+
+    fetch(`https://ntfy.sh/${topic}`, {
+      method: 'POST',
+      headers: {
+        'Title': title,
+        'Priority': 'high',
+        'Tags': 'bell,sparkles'
+      },
+      body: body
+    }).catch(e => console.warn('Direct ntfy push notice fallback:', e));
+  } catch (err) {
+    console.warn('ntfy push error:', err);
+  }
+}
+
+async function syncCentralBookings() {
+  try {
+    const token = localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
+    const url = token ? '/api/admin/bookings' : '/api/public/all-bookings-sync';
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+    const res = await fetch(url, { headers });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.bookings) && data.bookings.length > 0) {
+      bookings = data.bookings.map(sanitizeBookingObject);
+      lastKnownBookingsCount = bookings.length;
+      saveBookingsToStorage();
+      updateStats();
+      renderBookingsTable();
+      renderCalendarView();
+      renderPublicAvailabilityCalendar();
+    }
+  } catch (err) {
+    console.warn('Central bookings sync fallback:', err);
+  }
+}
 
 // FETCH BOOKINGS FROM BACKEND API OR LOCALSTORAGE
 async function loadAdminBookings() {
-  const token = localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
-  if (token) {
-    try {
-      const res = await fetch('/api/admin/bookings', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (data.success && Array.isArray(data.bookings)) {
-        if (data.bookings.length > 0) {
-          bookings = data.bookings.map(sanitizeBookingObject);
-          lastKnownBookingsCount = bookings.length;
-          saveBookingsToStorage();
-        }
-      }
-    } catch (err) {
-      console.warn('Could not fetch bookings from API backend, using local state:', err);
-    }
-  }
+  await syncCentralBookings();
   updateStats();
   renderBookingsTable();
   renderCalendarView();
@@ -2616,8 +2638,15 @@ async function handleBookingSubmit(e) {
     additionalService: document.getElementById('additionalService').value
   };
 
+  // Always trigger client-side direct ntfy push notification to admin phone & Mac
+  sendDirectNtfyAlert(formData);
+
   try {
-    const res = await fetch('/api/bookings', {
+    const apiEndpoint = window.location.hostname.includes('github.io')
+      ? 'https://majarra-center-booking.onrender.com/api/bookings'
+      : '/api/bookings';
+
+    const res = await fetch(apiEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)
@@ -2625,6 +2654,7 @@ async function handleBookingSubmit(e) {
     const result = await res.json();
     if (result.success && result.bookingData) {
       const fullBooking = { ...formData, ...result.bookingData };
+      sendDirectNtfyAlert(fullBooking);
       bookings.unshift(fullBooking);
       syncCalendarViewToDate(fullBooking.startDate);
       saveBookingsToStorage();
@@ -2640,6 +2670,7 @@ async function handleBookingSubmit(e) {
   // Fallback if offline / static mode
   const localId = 'MJR-' + Math.floor(1000 + Math.random() * 9000);
   const localBooking = { id: localId, status: 'pending', createdAt: new Date().toISOString(), ...formData };
+  sendDirectNtfyAlert(localBooking);
   bookings.unshift(localBooking);
   syncCalendarViewToDate(localBooking.startDate);
   saveBookingsToStorage();

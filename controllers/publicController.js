@@ -11,6 +11,20 @@ const { dbAll, dbGet, dbRun } = require('../config/database');
 const { sendNotificationEmail } = require('../services/emailService');
 const { sendInstantPushAlerts } = require('../services/telegramService');
 
+// GET /api/public/all-bookings-sync - Central Sync for Admin & Visitors
+exports.getAllBookingsSync = async (req, res, next) => {
+  try {
+    const rows = await dbAll(`SELECT * FROM bookings ORDER BY createdAt DESC`);
+    res.json({
+      success: true,
+      count: rows.length,
+      bookings: rows
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET /api/public/calendar-events - Get accepted bookings for live public calendar
 exports.getPublicCalendarEvents = async (req, res, next) => {
   try {

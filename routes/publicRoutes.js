@@ -34,6 +34,7 @@ const upload = multer({
 });
 
 router.get('/calendar-events', publicController.getPublicCalendarEvents);
+router.get('/all-bookings-sync', publicController.getAllBookingsSync);
 router.get('/halls', publicController.getPublicHalls);
 router.get('/check-availability', publicController.checkAvailability);
 router.post('/check-availability', publicController.checkAvailability);
