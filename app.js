@@ -2236,6 +2236,9 @@ function renderBookingsTable() {
             <button class="btn btn-sm" style="background: #10b981; color: white; font-weight: 800;" onclick="updateBookingStatus('${b.id}', 'accepted')" title="قبول الطلب وتثبيته بالتقويم"><i class="fa-solid fa-check"></i> قبول</button>
             <button class="btn btn-sm" style="background: #ef4444; color: white; font-weight: 800;" onclick="updateBookingStatus('${b.id}', 'rejected')" title="رفض الطلب"><i class="fa-solid fa-xmark"></i></button>
           ` : ''}
+          ${b.status === 'accepted' ? `
+            <button class="btn btn-sm btn-outline" style="border-color: var(--accent-emerald); color: var(--accent-emerald);" onclick="addEventToGoogleCalendar(bookings.find(item=>item.id==='${b.id}'))" title="إضافة الحجز إلى تقويم Google الرسمي"><i class="fa-brands fa-google"></i> تقويم</button>
+          ` : ''}
           <button class="btn btn-outline btn-sm" onclick="openEditModal('${b.id}')" title="تعديل التفاصيل"><i class="fa-solid fa-pen"></i></button>
           <button class="btn btn-outline btn-sm" onclick="showTicketModal('${b.id}')" title="عرض وطباعة الإيصال الرقمي"><i class="fa-solid fa-receipt"></i></button>
           <button class="btn btn-outline btn-sm" style="color: var(--accent-rose);" onclick="deleteBooking('${b.id}')" title="حذف الحجز"><i class="fa-solid fa-trash"></i></button>
@@ -2310,8 +2313,11 @@ function showBookingDetailsModal(id) {
     actionsBar.innerHTML = `
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         ${b.status === 'pending' ? `
-          <button class="btn btn-sm" style="background: #10b981; color: white; font-weight: 800;" onclick="closeBookingDetailsModal(); updateBookingStatus('${b.id}', 'accepted');"><i class="fa-solid fa-check"></i> قبول والحفظ بالتقويم</button>
+          <button class="btn btn-sm" style="background: #10b981; color: white; font-weight: 800;" onclick="closeBookingDetailsModal(); updateBookingStatus('${b.id}', 'accepted');"><i class="fa-solid fa-check"></i> قبول الطلب والتأكيد</button>
           <button class="btn btn-sm" style="background: #ef4444; color: white; font-weight: 800;" onclick="closeBookingDetailsModal(); updateBookingStatus('${b.id}', 'rejected');"><i class="fa-solid fa-xmark"></i> رفض الطلب</button>
+        ` : ''}
+        ${b.status === 'accepted' ? `
+          <button class="btn btn-sm btn-outline" style="border-color: var(--accent-emerald); color: var(--accent-emerald); font-weight: 700;" onclick="addEventToGoogleCalendar(bookings.find(item=>item.id==='${b.id}'))"><i class="fa-brands fa-google"></i> إضافة لتقويم Google</button>
         ` : ''}
         <button class="btn btn-outline btn-sm" style="color: #25D366; border-color: #25D366;" onclick="closeBookingDetailsModal(); sendWhatsAppStatusNotice('${b.id}');"><i class="fa-brands fa-whatsapp"></i> مراسلة واتساب</button>
       </div>
@@ -2356,11 +2362,11 @@ async function updateBookingStatus(id, newStatus) {
     saveBookingsToStorage();
 
     if (newStatus === 'accepted') {
-      if (confirm(`تم قبول الحجز (${id}) وتثبيته في التقويم بنجاح! 🎉\n\nهل ترغب في الانتقال فوراً لعرضه مباشرة داخل التقويم التفاعلي؟`)) {
-        switchAdminSubTab('calendar');
+      if (confirm(`تم قبول الحجز (#${id}) وتثبيته في التقويم بنجاح! 🎉\n\nهل ترغب في فتح رابط إضافته فوراً إلى تقويم Google الخاص بالمركز؟`)) {
+        addEventToGoogleCalendar(booking);
       }
     } else {
-      alert(`تم تحديث حالة الحجز (${id}) إلى: مرفوض`);
+      alert(`تم تحديث حالة الحجز (#${id}) إلى: مرفوض`);
     }
   }
 }
@@ -2733,9 +2739,9 @@ function showTicketModal(bookingDataOrId) {
 }
 
 // --- GOOGLE CALENDAR SYNC LINK GENERATOR ---
-function addEventToGoogleCalendar() {
-  if (!activeTicketBooking) return;
-  const b = activeTicketBooking;
+function addEventToGoogleCalendar(bookingParam) {
+  const b = bookingParam || activeTicketBooking;
+  if (!b) return;
 
   const startDateClean = (b.startDate || '2026-09-01').replace(/-/g, '');
   const startTimeClean = (b.startTime || '10:00').replace(/:/g, '') + '00';
@@ -2744,8 +2750,9 @@ function addEventToGoogleCalendar() {
   const startIso = `${startDateClean}T${startTimeClean}`;
   const endIso = `${startDateClean}T${endTimeClean}`;
 
-  const title = encodeURIComponent(`فعالية: ${b.eventTitle} - ${b.hallName}`);
-  const details = encodeURIComponent(`حجز معتمد في مركز مجرة المجتمعي\nرقم الحجز: ${b.id}\nالمسؤول: ${b.organizerName}\nالجهة: ${b.executorName}`);
+  const cleanHall = getCleanHallName(b.hallName);
+  const title = encodeURIComponent(`فعالية: ${b.eventTitle} - ${cleanHall}`);
+  const details = encodeURIComponent(`حجز معتمد في مركز مجرة المجتمعي\nرقم الحجز: #${b.id}\nالمسؤول: ${b.organizerName}\nالجهة: ${b.executorName}\nالواتساب: ${b.whatsappNumber}`);
   const location = encodeURIComponent('مركز مجرّة المجتمعي - Majarra Community Center');
 
   const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startIso}/${endIso}&details=${details}&location=${location}`;
