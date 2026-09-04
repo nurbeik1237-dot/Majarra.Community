@@ -2362,7 +2362,14 @@ async function updateBookingStatus(id, newStatus) {
     saveBookingsToStorage();
 
     if (newStatus === 'accepted') {
-      if (confirm(`تم قبول الحجز (#${id}) وتثبيته في التقويم بنجاح! 🎉\n\nهل ترغب في فتح رابط إضافته فوراً إلى تقويم Google الخاص بالمركز؟`)) {
+      const cleanPhone = (booking.whatsappNumber || booking.phone || '').replace(/\D/g, '');
+      const clientUrl = `${window.location.origin}/?ref=${booking.id}`;
+      const waMsg = `مرحباً ${booking.organizerName || ''} 👋\n\nنحييكم من مركز مجرّة المجتمعي. تم قبول واكتمال حجزكم بنجاح! 🎉\n📌 الفعالية: ${booking.eventTitle || ''}\n🏛️ القاعة: ${booking.hallName || ''}\n📅 الموعد: ${booking.startDate || ''} | ${booking.startTime || ''}\n\n📄 يمكنك استعراض وتحميل إيصال الحجز المعتمد بصيغة A4 عبر الرابط:\n${clientUrl}`;
+      const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}`;
+
+      if (confirm(`تم قبول الحجز (#${id}) وتثبيته في التقويم بنجاح! 🎉\n\nهل ترغب في فتح رابط إرسال الإشعار والإيصال المعتمد فوراً عبر واتساب العميل؟`)) {
+        window.open(waLink, '_blank');
+      } else if (confirm(`هل ترغب في فتح رابط إضافته إلى تقويم Google الخاص بالمركز؟`)) {
         addEventToGoogleCalendar(booking);
       }
     } else {
@@ -2952,4 +2959,121 @@ async function performBookingTracking() {
       </div>
     </div>
   `;
+}
+
+/* ==========================================================================
+   ENTERPRISE FEATURE UPGRADES: PDF EXPORT, WHATSAPP ALERTS, FEEDBACK & TIME LOCK
+   ========================================================================== */
+
+// 1. Direct 1-Click PDF Voucher Export via html2pdf.js
+function downloadTicketPDF() {
+  const element = document.getElementById('ticket-printable-area');
+  if (!element) return;
+
+  if (typeof html2pdf === 'undefined') {
+    alert('جارٍ تحضير الطباعة التلقائية للإيصال...');
+    window.print();
+    return;
+  }
+
+  const bookingId = document.getElementById('ticket-booking-id')?.innerText || 'Receipt';
+  const opt = {
+    margin:       0.2,
+    filename:     `Majarra_Voucher_${bookingId}.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2, useCORS: true },
+    jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+  };
+
+  html2pdf().set(opt).from(element).save();
+}
+
+// 2. Realtime Time Slot Conflict Checking on Booking Form
+function checkTimeSlotConflictsLive() {
+  const day = document.getElementById('eventDay')?.value || '01';
+  const month = document.getElementById('eventMonth')?.value || '09';
+  const year = document.getElementById('eventYear')?.value || '2026';
+  const selectedDate = `${year}-${month}-${day}`;
+  
+  const hallName = document.getElementById('hallName')?.value || '';
+
+  const banner = document.getElementById('time-slot-conflict-banner');
+  const bannerText = document.getElementById('time-slot-conflict-text');
+  if (!banner || !bannerText) return;
+
+  const dayBookings = bookings.filter(b => b.startDate === selectedDate && b.status !== 'rejected');
+  
+  if (dayBookings.length === 0) {
+    banner.style.display = 'none';
+    return;
+  }
+
+  const hallBookings = dayBookings.filter(b => safeStr(b.hallName).includes(safeStr(hallName).split(' ')[0]) || b.hallName === 'المركز كلياً');
+  
+  if (hallBookings.length > 0) {
+    const bookedTimesStr = hallBookings.map(b => `${b.startTime} - ${b.endTime}`).join(' ، ');
+    banner.style.display = 'block';
+    bannerText.innerHTML = `تنبيه توفر: القاعة لها حجوزات في هذا التاريخ بالأوقات (${bookedTimesStr}). يرجى التأكد من اختيار وقت غير متضارب.`;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+// 3. Post-Event Feedback & Rating System
+let selectedStarRating = 5;
+
+function openFeedbackModal() {
+  const modal = document.getElementById('feedback-modal');
+  if (modal) {
+    modal.style.display = 'flex';
+    setFeedbackRating(5);
+  }
+}
+
+function closeFeedbackModal() {
+  const modal = document.getElementById('feedback-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function setFeedbackRating(stars) {
+  selectedStarRating = stars;
+  const ratingInput = document.getElementById('fb-rating-val');
+  if (ratingInput) ratingInput.value = stars;
+
+  const starBtns = document.querySelectorAll('#star-rating-box .star-btn');
+  starBtns.forEach((star, idx) => {
+    if (idx < stars) {
+      star.style.color = 'var(--brand-gold)';
+      star.classList.remove('fa-regular');
+      star.classList.add('fa-solid');
+    } else {
+      star.style.color = '#94a3b8';
+      star.classList.remove('fa-solid');
+      star.classList.add('fa-regular');
+    }
+  });
+}
+
+function submitFeedback(e) {
+  e.preventDefault();
+  const bookingId = document.getElementById('fb-booking-id')?.value.trim();
+  const organizerName = document.getElementById('fb-organizer-name')?.value.trim();
+  const rating = selectedStarRating;
+  const comments = document.getElementById('fb-comments')?.value.trim() || 'بدون ملاحظات إضافية';
+
+  const feedbackObj = {
+    id: `FB-${Date.now()}`,
+    bookingId,
+    organizerName,
+    rating,
+    comments,
+    createdAt: new Date().toISOString()
+  };
+
+  const storedFeedback = JSON.parse(localStorage.getItem('majarra_feedbacks') || '[]');
+  storedFeedback.push(feedbackObj);
+  localStorage.setItem('majarra_feedbacks', JSON.stringify(storedFeedback));
+
+  closeFeedbackModal();
+  alert(`شغوفون برأيك! تم استلام تقييمك (${rating} نجوم) لـ مركز مجرّة المجتمعي بنجاح. شكراً لتواصلك ودعمك المستمر! 🌟`);
 }

@@ -87,7 +87,11 @@ app.get('/api/health', (req, res) => {
 // 9. Handle SPA Fallback Middleware
 app.use((req, res, next) => {
   if (req.method === 'GET' && !req.originalUrl.startsWith('/api/')) {
-    return res.sendFile(path.join(__dirname, 'index.html'));
+    return res.sendFile(path.join(__dirname, 'index.html'), (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).send('Not Found');
+      }
+    });
   }
   next();
 });

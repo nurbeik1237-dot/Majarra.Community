@@ -13,6 +13,9 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
+  <!-- html2pdf.js for Direct 1-Click A4 PDF Voucher Downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
   <!-- Custom Styles -->
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -69,6 +72,10 @@
     <div class="nav-container">
       <button class="nav-tab active" id="tabHallsBtn" data-tab="halls" onclick="switchTab('halls')">
         <i class="fa-solid fa-building"></i> استكشاف القاعات والتوفر
+      </button>
+
+      <button class="nav-tab" id="tabFeedbackBtn" onclick="openFeedbackModal()">
+        <i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> تقييم الفعالية والخدمة
       </button>
 
       <!-- ADMIN TAB (Hidden for visitors, only appears when logged in as Admin) -->
@@ -852,6 +859,11 @@
             </div>
             <input type="hidden" id="startDate">
             <input type="hidden" id="endDate">
+            
+            <!-- Realtime Time Slot Conflict Alert Banner -->
+            <div id="time-slot-conflict-banner" style="display: none; margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; font-size: 0.85rem; font-weight: 700;">
+              <i class="fa-solid fa-triangle-exclamation"></i> <span id="time-slot-conflict-text"></span>
+            </div>
           </div>
 
           <div class="form-group">
@@ -1294,9 +1306,59 @@
       </div>
 
       <div class="modal-actions noprint" style="flex-wrap: wrap; gap: 10px;">
-        <button class="btn btn-primary" onclick="printTicket()" style="font-weight: 800; font-size: 1.05rem; padding: 12px 24px;"><i class="fa-solid fa-print"></i> طباعة الإيصال / حفظ PDF</button>
+        <button class="btn btn-primary" onclick="downloadTicketPDF()" style="background: linear-gradient(135deg, #10b981, #059669); color: white; font-weight: 800; font-size: 1.05rem; padding: 12px 24px;"><i class="fa-solid fa-file-pdf"></i> تحميل الإيصال PDF مباشر (A4)</button>
+        <button class="btn btn-outline" onclick="printTicket()" style="font-weight: 700;"><i class="fa-solid fa-print"></i> طباعة الوثيقة</button>
         <button class="btn btn-outline" onclick="closeTicketModal()">إغلاق</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: POST-EVENT RATING & FEEDBACK -->
+  <div id="feedback-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-box" style="max-width: 540px; border-radius: 16px; border: 2px solid var(--brand-purple);">
+      <button class="modal-close-btn" onclick="closeFeedbackModal()">&times;</button>
+      
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div style="width: 60px; height: 60px; background: rgba(138, 111, 178, 0.15); border: 2px solid var(--brand-purple); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 1.8rem; color: var(--brand-gold);">
+          <i class="fa-solid fa-star"></i>
+        </div>
+        <h3 style="font-size: 1.3rem; font-weight: 900; color: var(--text-primary);">تقييم الفعالية وجودة الخدمة</h3>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">نسعد بسماع رأيك وتجربتك بعد استخدام قاعات وتجهيزات مركز مجرّة المجتمعي</p>
+      </div>
+
+      <form id="feedbackForm" onsubmit="submitFeedback(event)">
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="fb-booking-id">رقم الحجز الموحد (مثال: #MJR-1001) *</label>
+          <input type="text" id="fb-booking-id" placeholder="مثال: #MJR-1001" required dir="ltr" style="text-align: center; font-weight: 800; font-size: 1.1rem; color: var(--brand-purple);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="fb-organizer-name">اسم المسؤول أو الجهة المنفذة *</label>
+          <input type="text" id="fb-organizer-name" placeholder="أدخل اسمك أو اسم المبادرة..." required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px; text-align: center;">
+          <label style="display: block; margin-bottom: 8px;">درجة التقييم الإجمالية *</label>
+          <div style="display: flex; justify-content: center; gap: 12px; font-size: 2rem; color: var(--brand-gold); cursor: pointer;" id="star-rating-box">
+            <i class="fa-solid fa-star star-btn" onclick="setFeedbackRating(1)"></i>
+            <i class="fa-solid fa-star star-btn" onclick="setFeedbackRating(2)"></i>
+            <i class="fa-solid fa-star star-btn" onclick="setFeedbackRating(3)"></i>
+            <i class="fa-solid fa-star star-btn" onclick="setFeedbackRating(4)"></i>
+            <i class="fa-solid fa-star star-btn" onclick="setFeedbackRating(5)"></i>
+          </div>
+          <input type="hidden" id="fb-rating-val" value="5">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="fb-comments">ملاحظاتك ومقترحاتك لتطوير الخدمة (اختياري)</label>
+          <textarea id="fb-comments" rows="3" placeholder="اكتب انطباعك عن القاعة والنظافة والتجهيزات والتنظيم..."></textarea>
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeFeedbackModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, var(--brand-purple), #6b21a8); color: white; font-weight: 800;"><i class="fa-solid fa-paper-plane"></i> إرسال التقييم والمعاينة</button>
+        </div>
+      </form>
     </div>
   </div>
 
