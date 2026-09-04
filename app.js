@@ -3074,3 +3074,133 @@ function submitFeedback(e) {
   if (document.getElementById('fb-comments')) document.getElementById('fb-comments').value = '';
   alert(`شغوفون برأيك! تم استلام انطباعك وتقييمك (${rating} نجوم) لـ مركز مجرّة المجتمعي بنجاح. شكراً لتواصلك! 🌟`);
 }
+
+/* ==========================================================================
+   ENTERPRISE MOTION & VISUAL FX ENGINE INITIALIZATION
+   ========================================================================== */
+
+// 1. Cosmic Particles Canvas Particle Engine
+function initCosmicParticleEngine() {
+  const canvas = document.getElementById('cosmic-particles-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  const particles = [];
+  const particleCount = Math.min(Math.floor(width / 25), 45);
+
+  for (let i = 0; i < particleCount; i++) {
+    particles.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: Math.random() * 2 + 0.5,
+      color: Math.random() > 0.4 ? 'rgba(138, 111, 178, ' : 'rgba(232, 198, 119, ',
+      alpha: Math.random() * 0.5 + 0.1,
+      speedX: (Math.random() - 0.5) * 0.4,
+      speedY: (Math.random() - 0.5) * 0.4
+    });
+  }
+
+  function renderParticles() {
+    ctx.clearRect(0, 0, width, height);
+
+    particles.forEach(p => {
+      p.x += p.speedX;
+      p.y += p.speedY;
+
+      if (p.x < 0) p.x = width;
+      if (p.x > width) p.x = 0;
+      if (p.y < 0) p.y = height;
+      if (p.y > height) p.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `${p.color}${p.alpha})`;
+      ctx.fill();
+    });
+
+    requestAnimationFrame(renderParticles);
+  }
+
+  renderParticles();
+}
+
+// 2. 3D Tilt & Magnetic Motion on Cards
+function init3DTiltCards() {
+  const cards = document.querySelectorAll('.hall-card, .stat-card');
+  cards.forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+
+      const rotateX = ((y - centerY) / centerY) * -7;
+      const rotateY = ((x - centerX) / centerX) * 7;
+
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-6px)`;
+    });
+
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+    });
+  });
+}
+
+// 3. Scroll Reveal Motion Observer
+function initScrollRevealObserver() {
+  const elements = document.querySelectorAll('.card, .hall-card, .section-header, .toolbar-card');
+  elements.forEach(el => el.classList.add('reveal-on-scroll'));
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  elements.forEach(el => observer.observe(el));
+}
+
+// 4. Animated Number Counters Engine
+function animateNumberCounters() {
+  const statValues = document.querySelectorAll('.stat-value');
+  statValues.forEach(el => {
+    const target = parseInt(el.getAttribute('data-target') || el.innerText.replace(/\D/g, ''), 10);
+    if (isNaN(target) || target === 0) return;
+
+    let count = 0;
+    const duration = 1200;
+    const stepTime = 20;
+    const steps = duration / stepTime;
+    const increment = target / steps;
+
+    const timer = setInterval(() => {
+      count += increment;
+      if (count >= target) {
+        el.innerText = target;
+        clearInterval(timer);
+      } else {
+        el.innerText = Math.floor(count);
+      }
+    }, stepTime);
+  });
+}
+
+// Auto-run motion engines when DOM loads
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    initCosmicParticleEngine();
+    init3DTiltCards();
+    initScrollRevealObserver();
+  }, 300);
+});
