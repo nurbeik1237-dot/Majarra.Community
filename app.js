@@ -3056,15 +3056,11 @@ function setFeedbackRating(stars) {
 
 function submitFeedback(e) {
   e.preventDefault();
-  const bookingId = document.getElementById('fb-booking-id')?.value.trim();
-  const organizerName = document.getElementById('fb-organizer-name')?.value.trim();
   const rating = selectedStarRating;
   const comments = document.getElementById('fb-comments')?.value.trim() || 'بدون ملاحظات إضافية';
 
   const feedbackObj = {
     id: `FB-${Date.now()}`,
-    bookingId,
-    organizerName,
     rating,
     comments,
     createdAt: new Date().toISOString()
@@ -3075,5 +3071,6 @@ function submitFeedback(e) {
   localStorage.setItem('majarra_feedbacks', JSON.stringify(storedFeedback));
 
   closeFeedbackModal();
-  alert(`شغوفون برأيك! تم استلام تقييمك (${rating} نجوم) لـ مركز مجرّة المجتمعي بنجاح. شكراً لتواصلك ودعمك المستمر! 🌟`);
+  if (document.getElementById('fb-comments')) document.getElementById('fb-comments').value = '';
+  alert(`شغوفون برأيك! تم استلام انطباعك وتقييمك (${rating} نجوم) لـ مركز مجرّة المجتمعي بنجاح. شكراً لتواصلك! 🌟`);
 }
