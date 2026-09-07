@@ -148,13 +148,80 @@ async function initDatabase() {
     await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('master_pin', ?)`, [masterPinHash]);
     await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_phone', '+90 538 506 29 89')`);
 
+    // Bio Hub Profile & Links Tables
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS bio_profile (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT DEFAULT 'مركز مجرّة المجتمعي',
+        subtitle TEXT DEFAULT 'Majarra Community Center',
+        bioDesc TEXT DEFAULT 'مساحتك الملهِمة في إسطنبول لإقامة ورش العمل، المبادرات الشبابية، الاجتماعات، والفعاليات الثقافية والتعليمية 🚀',
+        locationTitle TEXT DEFAULT 'موقع مركز مجرة المجتمعي',
+        locationDesc TEXT DEFAULT '__ osmanlı iş merkez __ غازي مختار باشا أمام محطة الترام',
+        videoTitle TEXT DEFAULT 'From Idea to Reality | رحلة تحضير مركز مجرّة',
+        videoUrl TEXT DEFAULT 'https://www.youtube.com/embed/t0th_3N5yIw',
+        instagramUrl TEXT DEFAULT 'https://www.instagram.com/majarracommunity/',
+        whatsappUrl TEXT DEFAULT 'https://wa.me/905385062989',
+        emailUrl TEXT DEFAULT 'mailto:nur.beik1237@gmail.com'
+      )
+    `);
+
+    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN instagramUrl TEXT DEFAULT 'https://www.instagram.com/majarracommunity/'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN whatsappUrl TEXT DEFAULT 'https://wa.me/905385062989'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN emailUrl TEXT DEFAULT 'mailto:nur.beik1237@gmail.com'`); } catch(e){}
+
+    const bioProfileCount = await dbGet(`SELECT COUNT(*) as count FROM bio_profile`);
+    if (!bioProfileCount || bioProfileCount.count === 0) {
+      await dbRun(`INSERT INTO bio_profile (title, subtitle, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl) VALUES ('مركز مجرّة المجتمعي', 'Majarra Community Center', 'موقع مركز مجرة المجتمعي', '__ osmanlı iş merkez __ غازي مختار باشا أمام محطة الترام', 'From Idea to Reality | رحلة تحضير مركز مجرّة', 'https://www.youtube.com/embed/t0th_3N5yIw', 'https://www.instagram.com/majarracommunity/', 'https://wa.me/905385062989', 'mailto:nur.beik1237@gmail.com')`);
+    }
+
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS bio_links (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        url TEXT NOT NULL,
+        icon TEXT DEFAULT 'fa-link',
+        linkType TEXT DEFAULT 'link',
+        sortOrder INTEGER DEFAULT 0,
+        isActive INTEGER DEFAULT 1
+      )
+    `);
+
+    const bioLinksCount = await dbGet(`SELECT COUNT(*) as count FROM bio_links`);
+    if (!bioLinksCount || bioLinksCount.count === 0) {
+      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('الموقع على الخريطة', 'https://maps.app.goo.gl/Hc9bQVWzbWCV5G6L8', 'fa-map-location-dot', 'link', 1)`);
+      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة الانتساب الى مجتمع مجرة', '#form-membership', 'fa-user-plus', 'link', 2)`);
+      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('شارك فكرتك مع مركز مجرة', '#form-idea', 'fa-lightbulb', 'link', 3)`);
+      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة التسجيل في نادي روئية', '#form-ruya', 'fa-graduation-cap', 'link', 4)`);
+      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة حجز القاعات في مركز مجرة 🏛️', 'index.html', 'fa-calendar-check', 'link', 5)`);
+    }
+
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS bio_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        eventType TEXT DEFAULT '🎓 ورشة عمل تخصصية',
+        eventDate TEXT NOT NULL,
+        eventTime TEXT NOT NULL,
+        hallName TEXT DEFAULT 'قاعة أفــُـق',
+        registrationUrl TEXT DEFAULT '#',
+        sortOrder INTEGER DEFAULT 0,
+        isActive INTEGER DEFAULT 1
+      )
+    `);
+
+    const bioEventsCount = await dbGet(`SELECT COUNT(*) as count FROM bio_events`);
+    if (!bioEventsCount || bioEventsCount.count === 0) {
+      await dbRun(`INSERT INTO bio_events (title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder) VALUES ('ورشة مهارات العرض والإلقاء والتحدث الجماهيري', '🎓 ورشة عمل تخصصية', 'الخميس 10 سبتمبر', '10:00 ص - 01:00 ظ', 'قاعة أفــُـق', 'https://forms.google.com/example1', 1)`);
+      await dbRun(`INSERT INTO bio_events (title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder) VALUES ('ملتقى ريادة الأعمال والشركات الناشئة الشبابية', '💼 ملتقى مجتمعي', 'السبت 12 سبتمبر', '04:00 م - 07:00 م', 'قاعة ديـــوان', 'https://forms.google.com/example2', 2)`);
+    }
+
     // Seed Hall Configs in Database
     const defaultHalls = {
-      ofoq: { name: 'قاعة أفــُـق', cap: 20, desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.' },
-      diwan: { name: 'قاعة ديـــوان', cap: 30, desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.' },
-      sadeem: { name: 'قاعة ســديم', cap: 18, desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.' }
+      ofoq: { name: 'قاعة أفــُـق', cap: 20, hourlyRate: 150, status: 'active', desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.', image: 'assets/workshop.jpg' },
+      diwan: { name: 'قاعة ديـــوان', cap: 30, hourlyRate: 250, status: 'active', desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.', image: 'assets/grand.jpg' },
+      sadeem: { name: 'قاعة ســديم', cap: 18, hourlyRate: 150, status: 'active', desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.', image: 'assets/meeting.jpg' }
     };
-    await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('halls_config', ?)`, [JSON.stringify(defaultHalls)]);
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('halls_config', ?)`, [JSON.stringify(defaultHalls)]);
 
     // Check if bookings table is empty, if so populate initial demo seeders
     const countRow = await dbGet(`SELECT COUNT(*) as count FROM bookings`);
@@ -177,7 +244,7 @@ async function seedDemoBookings() {
       executorName: 'مبادرة مسار الإبداعية',
       eventType: 'ورشة عمل',
       hallName: 'قاعة أفــُـق (سعة القاعة 20)',
-      eventTitle: 'تدريب صناعة المحتوى البصري والذكاء الاصطناعي',
+      eventTitle: 'تدريب صناعة المحتوى البصري والتصميم الرقمي',
       eventDescription: 'ورشة عمل تفاعلية تهدف لتمكين الشباب في إنتاج المحتوى المرئي وصناعة الأفكار.',
       attendeesCount: 18,
       startDate: '2026-09-02',

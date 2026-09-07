@@ -80,6 +80,37 @@ exports.getPublicHalls = async (req, res, next) => {
   }
 };
 
+// GET /api/public/settings - Get all site settings & hall configs for client sync
+exports.getPublicSettings = async (req, res, next) => {
+  try {
+    const rows = await dbAll(`SELECT key, value FROM settings`);
+    const map = {};
+    (rows || []).forEach(r => {
+      try {
+        map[r.key] = JSON.parse(r.value);
+      } catch (e) {
+        map[r.key] = r.value;
+      }
+    });
+
+    res.json({
+      success: true,
+      halls: map.halls_config || {},
+      packages: map.packages_config || {},
+      site: map.site_config || {},
+      policies: map.policies_config || {},
+      adminPhone: map.admin_phone || '+90 538 506 29 89',
+      adminEmail: map.admin_email || 'nur.beik1237@gmail.com',
+      adminInstagram: map.admin_instagram || 'https://www.instagram.com/majarracommunity/',
+      adminFacebook: map.admin_facebook || '',
+      staffPin: map.staff_pin ? 'configured' : 'default',
+      masterPin: map.master_pin ? 'configured' : 'default'
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET or POST /api/public/check-availability - Live capacity & time slot collision check
 exports.checkAvailability = async (req, res, next) => {
   try {
@@ -314,3 +345,34 @@ exports.submitBooking = async (req, res, next) => {
     next(err);
   }
 };
+
+// GET /api/public/bio - Get Bio Hub profile, active links, and active events
+exports.getPublicBioData = async (req, res, next) => {
+  try {
+    let profile = await dbGet(`SELECT * FROM bio_profile LIMIT 1`);
+    if (!profile) {
+      profile = {
+        title: 'مركز مجرّة المجتمعي',
+        subtitle: 'Majarra Community Center',
+        bioDesc: 'مساحتك الملهِمة في إسطنبول لإقامة ورش العمل، المبادرات الشبابية، الاجتماعات، والفعاليات الثقافية والتعليمية 🚀',
+        locationTitle: 'موقع مركز مجرة المجتمعي',
+        locationDesc: '__ osmanlı iş merkez __ غازي مختار باشا أمام محطة الترام',
+        videoTitle: 'From Idea to Reality | رحلة تحضير مركز مجرّة',
+        videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
+      };
+    }
+
+    const links = await dbAll(`SELECT * FROM bio_links WHERE isActive = 1 ORDER BY sortOrder ASC, id ASC`);
+    const events = await dbAll(`SELECT * FROM bio_events WHERE isActive = 1 ORDER BY sortOrder ASC, id ASC`);
+
+    res.json({
+      success: true,
+      profile,
+      links,
+      events
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+

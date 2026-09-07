@@ -72,7 +72,9 @@ const translations = {
     brandSub: 'بوابة حجز القاعات والفعاليات والمساحات الإبداعية',
     officialPhone: 'الرقم المعتمد:',
     demoBtn: 'بيانات تجريبية',
+    trackBtn: 'متابعة حالة الطلب',
     tabHalls: '<i class="fa-solid fa-building"></i> استكشاف القاعات والتوفر',
+    tabFeedback: '<i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> تقييم الفعالية والخدمة',
     tabAdmin: '<i class="fa-solid fa-user-shield"></i> لوحة الإدارة والتحكم',
     calHeading: '<i class="fa-solid fa-calendar-days"></i> جدول توفر القاعات المباشر',
     calSub: 'يمكنك الاطلاع على الأوقات والقاعات المتاحة والمشغولة قبل حجز القاعة (للعرض فقط)',
@@ -85,7 +87,12 @@ const translations = {
     busyLegend: 'مـحجـوزة',
     freeLegend: 'متاحـة',
     prevMonth: '<i class="fa-solid fa-chevron-right"></i> الشهر السابق',
+    currentMonth: '<i class="fa-solid fa-calendar-day"></i> الشهر الحالي',
     nextMonth: 'الشهر التالي <i class="fa-solid fa-chevron-left"></i>',
+    viewGrid: '<i class="fa-solid fa-calendar-days"></i> الشبكة',
+    viewAgenda: '<i class="fa-solid fa-list-ul"></i> أجندة الفعاليات',
+    calFooterTitle: 'تقويم حجز مركز مجرّة المجتمعي',
+    calTimezone: 'الأحداث معروضة حسب المنطقة الزمنية: <strong dir="ltr">(GMT+03:00) توقيت تركيا</strong>',
     mobileScrollHint: '<i class="fa-solid fa-arrows-left-right"></i> اسحب أفقياً للتنقل بين الأيام على التلفون',
     sun: 'الأحد', mon: 'الإثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة', sat: 'السبت',
     hallsSectionHeading: '<i class="fa-solid fa-wand-magic-sparkles"></i> قاعات ومساحات مركز مجرّة',
@@ -93,51 +100,27 @@ const translations = {
     bookOfoqNow: 'احجز قاعة أفــُـق الآن',
     bookDiwanNow: 'احجز قاعة ديـــوان الآن',
     bookSadeemNow: 'احجز قاعة ســديم الآن',
-    modalBookingTitle: '<i class="fa-solid fa-calendar-plus"></i> تقديم طلب حجز قاعة',
-    modalBookingSub: 'يرجى تعبئة كافة التفاصيل بدقة لضمان معالجة وتدقيق الطلب بسرعة',
-    organizerLabel: 'اسم المسؤول المباشر عن الحجز *',
-    organizerPlaceholder: 'أدخل الاسم الكامل للمسؤول',
-    waLabel: 'رقم الواتساب للتواصل *',
-    emailLabel: 'البريد الإلكتروني',
-    entityTypeLabel: 'صفة الجهة المنظمة *',
-    entityIndividual: 'فرد مستقل',
-    entityVoluntary: 'فريق تطوعي',
-    entityNGO: 'منظمة غير ربحية / جمعية',
-    entityCompany: 'شركة / مؤسسة خاصّة',
-    executorLabel: 'اسم الفريق / الجهة المنفذة للنشاط *',
-    executorPlaceholder: 'أدخل اسم الفريق، المبادرة، أو الشريك المنفذ',
-    eventTypeLabel: 'نوع النشاط / الفعالية *',
-    eventTitleLabel: 'عنوان النشاط / الفعالية *',
-    eventTitlePlaceholder: 'أدخل اسم أو عنوان الفعالية بشكل واضح',
-    eventDescLabel: 'وصف مختصر عن النشاط *',
-    eventDescPlaceholder: 'اكتب وصفاً موجزاً لأهداف النشاط والفئة المستهدفة...',
-    attendeesLabel: 'عدد الحضور المتوقع *',
-    startDateLabel: 'تاريخ الفعالية *',
-    startTimeLabel: 'وقت البداية *',
-    endTimeLabel: 'وقت النهاية *',
-    equipmentLabel: 'التجهيزات والمستلزمات المطلوبة في القاعة:',
-    equipmentProjector: 'بروجكتر وشاشة',
-    equipmentBoard: 'لوح كتابة وقرطاسية',
-    equipmentInteractive: 'شاشة تفاعلية ذكية',
-    equipmentSound: 'نظام صوتي وميكروفونات',
-    equipmentChairs: 'طاولات وكراسي إضافية',
-    equipmentPower: 'وصلات كهربائية وشواحن',
-    isSponsoredLabel: 'هل تم رعاية الفعالية من جهة أخرى؟ *',
-    isPaidEventLabel: 'هل النشاط مأجور (يتقاضى رسوماً من الحضور)؟ *',
-    yes: 'نعم',
-    no: 'لا',
-    feesTitle: '<i class="fa-solid fa-calculator"></i> ملخص الرسوم المقدرة للحجز (TL):',
-    submitBookingBtn: '<i class="fa-solid fa-paper-plane"></i> إرسال طلب الحجز الآن',
-    adminHeaderTitle: 'لوحة الإدارة والتحكم بطلبات الحجز',
+    adminPanelTitle: '<i class="fa-solid fa-sliders"></i> لوحة الإدارة والتحكم الكامل',
+    authPhoneLabel: 'رقم التأكيد المعتمد:',
+    enableNotifications: '<i class="fa-solid fa-bell"></i> تفعيل الإشعارات',
+    logout: '<i class="fa-solid fa-right-from-bracket"></i> خروج',
+    subTabRequests: '<i class="fa-solid fa-inbox"></i> الحجوزات الواردة',
+    subTabCalendar: '<i class="fa-solid fa-calendar-days"></i> التقويم والتعديل',
+    subTabArchive: '<i class="fa-solid fa-box-archive"></i> أرشيف السجلات',
+    subTabFeedbacks: '<i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> آراء وتقييمات الزوار',
+    subTabBio: '<i class="fa-solid fa-link" style="color: var(--brand-purple);"></i> إدارة رابط Bio (Bio Hub)',
+    subTabSettings: '<i class="fa-solid fa-user-gear"></i> إعدادات القاعات (المدير العام)',
+    searchPlaceholder: 'بحث باسم المسؤول، الجهة، أو رقم الحجز...',
+    allStatuses: 'كل الحالات',
+    statusPending: 'قيد المراجعة',
+    statusAccepted: 'مقبول ومؤكد',
+    statusRejected: 'مرفوض',
+    addManualBooking: '<i class="fa-solid fa-plus"></i> إضافة حجز يدوي',
+    exportCsv: '<i class="fa-solid fa-file-csv"></i> تصدير CSV',
     statTotalLabel: 'إجمالي الطلبات المسجلة',
     statPendingLabel: 'طلبات قيد المراجعة',
     statAcceptedLabel: 'فعاليات مقبولة بالتقويم',
     statAttendeesLabel: 'إجمالي الزوار والحضور',
-    subTabRequests: '<i class="fa-solid fa-inbox"></i> الحجوزات الواردة',
-    subTabCalendar: '<i class="fa-solid fa-calendar-days"></i> التقويم والتعديل',
-    subTabArchive: '<i class="fa-solid fa-box-archive"></i> أرشيف السجلات',
-    subTabSettings: '<i class="fa-solid fa-user-gear"></i> إعدادات القاعات (المدير العام)',
-    searchPlaceholder: 'بحث باسم المسؤول، الجهة، أو رقم الحجز...',
     thId: 'رقم الحجز',
     thOrganizer: 'المسؤول والجهة',
     thEvent: 'النشاط ونوعه',
@@ -147,12 +130,24 @@ const translations = {
     thPhone: 'الهاتف',
     thStatus: 'الحالة',
     thActions: 'الإجراء والتعديل',
+    trackModalTitle: '<i class="fa-solid fa-magnifying-glass" style="color: var(--brand-purple);"></i> الاستعلام عن حالة طلب الحجز',
+    trackModalSub: 'أدخل رقم الحجز الخاص بك لمتابعة حالة الطلب وإصدار الإيصال الرقمي',
+    trackInputPlaceholder: 'أدخل رقم الحجز (مثال: MJR-1001)',
+    trackCheckBtn: '<i class="fa-solid fa-magnifying-glass"></i> فحص',
+    feedbackModalTitle: 'تقييم الفعالية وجودة الخدمة',
+    feedbackModalSub: 'نسعد بسماع رأيك وتجربتك بعد استخدام قاعات وتجهيزات مركز مجرّة المجتمعي',
+    feedbackRatingLabel: 'اختر درجة التقييم *',
+    feedbackCommentLabel: 'ملاحظاتك ومقترحاتك لتطوير الخدمة (اختياري)',
+    feedbackCommentPlaceholder: 'اكتب انطباعك عن القاعة والنظافة والتجهيزات والتنظيم...',
+    submitFeedbackBtn: '<i class="fa-solid fa-paper-plane"></i> إرسال التقييم والمعاينة',
+    cancelBtn: 'إلغاء',
     ticketHeaderTitle: 'إيصال حجز رقمي معتمد',
     receiptHallLabel: 'القاعة والمساحة:',
     receiptDateLabel: 'تاريخ وتوقيت الحجز:',
     receiptFeeLabel: 'رسوم الحجز (TL):',
     printTicketBtn: '<i class="fa-solid fa-print"></i> طباعة / حفظ PDF',
-    footerRights: 'جميع الحقوق محفوظة © 2026 لـ مركز مجرة المجتمعي | Majarra Community Center'
+    footerRights: 'جميع الحقوق محفوظة © 2026 لـ مركز مجرة المجتمعي | Majarra Community Center',
+    secretAdminTrigger: ' • بوابة الخدمة'
   },
   tr: {
     langName: 'Türkçe',
@@ -160,7 +155,9 @@ const translations = {
     brandSub: 'Salon ve Etkinlik Rezervasyon Portalı',
     officialPhone: 'Resmi İletişim:',
     demoBtn: 'Demo Veriler',
+    trackBtn: 'Başvuru Durumu Takibi',
     tabHalls: '<i class="fa-solid fa-building"></i> Salonlar ve Canlı Takvim',
+    tabFeedback: '<i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> Etkinlik ve Hizmet Değerlendirmesi',
     tabAdmin: '<i class="fa-solid fa-user-shield"></i> Yönetici Paneli',
     calHeading: '<i class="fa-solid fa-calendar-days"></i> Canlı Salon Takvimi',
     calSub: 'Rezervasyon yapmadan önce uygun saatleri ve dolu günleri inceleyebilirsiniz (Salt Okunur).',
@@ -173,7 +170,12 @@ const translations = {
     busyLegend: 'Dolu',
     freeLegend: 'Uygun',
     prevMonth: '<i class="fa-solid fa-chevron-left"></i> Önceki Ay',
+    currentMonth: '<i class="fa-solid fa-calendar-day"></i> Mevcut Ay',
     nextMonth: 'Sonraki Ay <i class="fa-solid fa-chevron-right"></i>',
+    viewGrid: '<i class="fa-solid fa-calendar-days"></i> Izgara Görünümü',
+    viewAgenda: '<i class="fa-solid fa-list-ul"></i> Etkinlik Ajandası',
+    calFooterTitle: 'Majarra Topluluk Merkezi Rezervasyon Takvimi',
+    calTimezone: 'Etkinlikler zaman dilimine göre gösterilmektedir: <strong dir="ltr">(GMT+03:00) Türkiye Saati</strong>',
     mobileScrollHint: '<i class="fa-solid fa-arrows-left-right"></i> Telefonda günler arasında geçiş yapmak için yatay kaydırın',
     sun: 'Paz', mon: 'Pzt', tue: 'Sal', wed: 'Çar', thu: 'Per', fri: 'Cum', sat: 'Cmt',
     hallsSectionHeading: '<i class="fa-solid fa-wand-magic-sparkles"></i> Majarra Salonları ve Alanları',
@@ -181,51 +183,27 @@ const translations = {
     bookOfoqNow: 'Ufuk Salonunu Rezerve Et',
     bookDiwanNow: 'Divan Salonunu Rezerve Et',
     bookSadeemNow: 'Sedim Salonunu Rezerve Et',
-    modalBookingTitle: '<i class="fa-solid fa-calendar-plus"></i> Salon Rezervasyon Başvurusu',
-    modalBookingSub: 'Başvurunuzun hızlıca işlenmesi ve onaylanması için lütfen tüm detayları eksiksiz doldurun.',
-    organizerLabel: 'Başvuran Yetkili Ad Soyad *',
-    organizerPlaceholder: 'Yetkilinin tam adını giriniz',
-    waLabel: 'WhatsApp İletişim Numarası *',
-    emailLabel: 'E-posta Adresi',
-    entityTypeLabel: 'Kurum / Ekip Türü *',
-    entityIndividual: 'Bireysel',
-    entityVoluntary: 'Gönüllü Ekip',
-    entityNGO: 'Kâr Amacı Gütmeyen Kuruluş / Dernek',
-    entityCompany: 'Özel Şirket / Kurum',
-    executorLabel: 'Etkinliği Düzenleyen Ekip / Kurum Adı *',
-    executorPlaceholder: 'Ekip, girişim veya kurum adını giriniz',
-    eventTypeLabel: 'Etkinlik Türü *',
-    eventTitleLabel: 'Etkinlik Başlığı *',
-    eventTitlePlaceholder: 'Etkinlik adını açıkça giriniz',
-    eventDescLabel: 'Etkinlik Açıklaması *',
-    eventDescPlaceholder: 'Etkinliğin amacı ve hedef kitlesi hakkında kısa bilgi veriniz...',
-    attendeesLabel: 'Tahmini Katılımcı Sayısı *',
-    startDateLabel: 'Etkinlik Tarihi *',
-    startTimeLabel: 'Başlangıç Saati *',
-    endTimeLabel: 'Bitiş Saati *',
-    equipmentLabel: 'Salonda İstenen Ekipmanlar:',
-    equipmentProjector: 'Projeksiyon ve Ekran',
-    equipmentBoard: 'Yazı Tahtası ve Kırtasiye',
-    equipmentInteractive: 'Akıllı Etkileşimli Ekran',
-    equipmentSound: 'Ses Sistemi ve Mikrofonlar',
-    equipmentChairs: 'Ekstra Masa ve Sandalyeler',
-    equipmentPower: 'Uzatma Kabloları ve Şarjlar',
-    isSponsoredLabel: 'Etkinlik Başka Bir Kurum Tarafından Destekleniyor mu? *',
-    isPaidEventLabel: 'Etkinlik Ücretli mi (Katılımcılardan ücret alınıyor mu)? *',
-    yes: 'Evet',
-    no: 'Hayır',
-    feesTitle: '<i class="fa-solid fa-calculator"></i> Tahmini Rezervasyon Ücreti (TL):',
-    submitBookingBtn: '<i class="fa-solid fa-paper-plane"></i> Başvuruyu Gönder',
-    adminHeaderTitle: 'Yönetici Kontrol Paneli ve Başvurular',
+    adminPanelTitle: '<i class="fa-solid fa-sliders"></i> Tam Yönetim ve Kontrol Paneli',
+    authPhoneLabel: 'Onaylı Telefon:',
+    enableNotifications: '<i class="fa-solid fa-bell"></i> Bildirimleri Aç',
+    logout: '<i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap',
+    subTabRequests: '<i class="fa-solid fa-inbox"></i> Gelen Başvurular',
+    subTabCalendar: '<i class="fa-solid fa-calendar-days"></i> Takvim ve Düzenleme',
+    subTabArchive: '<i class="fa-solid fa-box-archive"></i> Kayıt Arşivi',
+    subTabFeedbacks: '<i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> Ziyaretçi Değerlendirmeleri',
+    subTabBio: '<i class="fa-solid fa-link" style="color: var(--brand-purple);"></i> Bio Bağlantı Yönetimi',
+    subTabSettings: '<i class="fa-solid fa-user-gear"></i> Salon Ayarları (Genel Müdür)',
+    searchPlaceholder: 'Yetkili adı, kurum veya kayıt no ile ara...',
+    allStatuses: 'Tüm Durumlar',
+    statusPending: 'İncelemede',
+    statusAccepted: 'Onaylandı',
+    statusRejected: 'Reddedildi',
+    addManualBooking: '<i class="fa-solid fa-plus"></i> Manuel Rezervasyon Ekle',
+    exportCsv: '<i class="fa-solid fa-file-csv"></i> CSV Dışa Aktar',
     statTotalLabel: 'Toplam Başvuru',
     statPendingLabel: 'İncelemedeki Başvurular',
     statAcceptedLabel: 'Takvimde Onaylı Etkinlikler',
     statAttendeesLabel: 'Toplam Katılımcı Sayısı',
-    subTabRequests: '<i class="fa-solid fa-inbox"></i> Gelen Başvurular',
-    subTabCalendar: '<i class="fa-solid fa-calendar-days"></i> Takvim ve Düzenleme',
-    subTabArchive: '<i class="fa-solid fa-box-archive"></i> Kayıt Arşivi',
-    subTabSettings: '<i class="fa-solid fa-user-gear"></i> Salon Ayarları (Genel Müdür)',
-    searchPlaceholder: 'Yetkili adı, kurum veya kayıt no ile ara...',
     thId: 'Rezervasyon No',
     thOrganizer: 'Yetkili ve Kurum',
     thEvent: 'Etkinlik ve Türü',
@@ -235,12 +213,24 @@ const translations = {
     thPhone: 'Telefon',
     thStatus: 'Durum',
     thActions: 'İşlem ve Düzenleme',
+    trackModalTitle: '<i class="fa-solid fa-magnifying-glass" style="color: var(--brand-purple);"></i> Rezervasyon Durumu Sorgulama',
+    trackModalSub: 'Başvuru durumunu takip etmek ve dijital makbuz almak için rezervasyon numaranızı girin.',
+    trackInputPlaceholder: 'Rezervasyon no girin (Örn: MJR-1001)',
+    trackCheckBtn: '<i class="fa-solid fa-magnifying-glass"></i> Sorgula',
+    feedbackModalTitle: 'Etkinlik ve Hizmet Kalitesi Değerlendirmesi',
+    feedbackModalSub: 'Majarra Topluluk Merkezi salon ve ekipmanlarını kullandıktan sonra deneyiminizi duymaktan mutluluk duyarız.',
+    feedbackRatingLabel: 'Değerlendirme Puanı Seçin *',
+    feedbackCommentLabel: 'Görüş ve Önerileriniz (İsteğe Bağlı)',
+    feedbackCommentPlaceholder: 'Salon, temizlik, ekipman ve organizasyon hakkındaki görüşlerinizi yazın...',
+    submitFeedbackBtn: '<i class="fa-solid fa-paper-plane"></i> Değerlendirmeyi Gönder',
+    cancelBtn: 'İptal',
     ticketHeaderTitle: 'Resmi Dijital Rezervasyon Makbuzu',
     receiptHallLabel: 'Salon ve Alan:',
     receiptDateLabel: 'Tarih ve Saat:',
     receiptFeeLabel: 'Rezervasyon Ücreti (TL):',
     printTicketBtn: '<i class="fa-solid fa-print"></i> Yazdır / PDF İndir',
-    footerRights: 'Tüm Hakları Saklıdır © 2026 Majarra Topluluk Merkezi | Majarra Community Center'
+    footerRights: 'Tüm Hakları Saklıdır © 2026 Majarra Topluluk Merkezi | Majarra Community Center',
+    secretAdminTrigger: ' • Hizmet Portalı'
   },
   en: {
     langName: 'English',
@@ -248,7 +238,9 @@ const translations = {
     brandSub: 'Hall & Event Booking Portal',
     officialPhone: 'Official Contact:',
     demoBtn: 'Demo Data',
+    trackBtn: 'Track Booking Status',
     tabHalls: '<i class="fa-solid fa-building"></i> Explore Halls & Live Calendar',
+    tabFeedback: '<i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> Rate Event & Service',
     tabAdmin: '<i class="fa-solid fa-user-shield"></i> Admin Dashboard',
     calHeading: '<i class="fa-solid fa-calendar-days"></i> Live Hall Availability Calendar',
     calSub: 'Browse available and booked time slots before submitting your request (Read-only).',
@@ -261,7 +253,12 @@ const translations = {
     busyLegend: 'Booked',
     freeLegend: 'Available',
     prevMonth: '<i class="fa-solid fa-chevron-left"></i> Previous Month',
+    currentMonth: '<i class="fa-solid fa-calendar-day"></i> Current Month',
     nextMonth: 'Next Month <i class="fa-solid fa-chevron-right"></i>',
+    viewGrid: '<i class="fa-solid fa-calendar-days"></i> Grid View',
+    viewAgenda: '<i class="fa-solid fa-list-ul"></i> Event Agenda',
+    calFooterTitle: 'Majarra Community Center Booking Calendar',
+    calTimezone: 'Events displayed in timezone: <strong dir="ltr">(GMT+03:00) Turkey Time</strong>',
     mobileScrollHint: '<i class="fa-solid fa-arrows-left-right"></i> Swipe horizontally to navigate days on mobile',
     sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat',
     hallsSectionHeading: '<i class="fa-solid fa-wand-magic-sparkles"></i> Majarra Halls & Spaces',
@@ -269,51 +266,27 @@ const translations = {
     bookOfoqNow: 'Book Ofoq Hall Now',
     bookDiwanNow: 'Book Diwan Hall Now',
     bookSadeemNow: 'Book Sadeem Hall Now',
-    modalBookingTitle: '<i class="fa-solid fa-calendar-plus"></i> Submit Hall Booking Request',
-    modalBookingSub: 'Please fill in all details accurately for fast review and processing.',
-    organizerLabel: 'Organizer Full Name *',
-    organizerPlaceholder: 'Enter full name',
-    waLabel: 'WhatsApp Phone Number *',
-    emailLabel: 'Email Address',
-    entityTypeLabel: 'Organization Type *',
-    entityIndividual: 'Individual',
-    entityVoluntary: 'Voluntary Team',
-    entityNGO: 'Non-Profit / NGO',
-    entityCompany: 'Private Company',
-    executorLabel: 'Executing Team / Entity Name *',
-    executorPlaceholder: 'Enter team, initiative or entity name',
-    eventTypeLabel: 'Event Type *',
-    eventTitleLabel: 'Event Title *',
-    eventTitlePlaceholder: 'Enter clear event title',
-    eventDescLabel: 'Short Event Description *',
-    eventDescPlaceholder: 'Provide a brief summary of event goals and target audience...',
-    attendeesLabel: 'Expected Attendees Count *',
-    startDateLabel: 'Event Date *',
-    startTimeLabel: 'Start Time *',
-    endTimeLabel: 'End Time *',
-    equipmentLabel: 'Required Hall Equipment:',
-    equipmentProjector: 'Projector & Screen',
-    equipmentBoard: 'Writing Board & Stationery',
-    equipmentInteractive: 'Smart Interactive Screen',
-    equipmentSound: 'Sound System & Microphones',
-    equipmentChairs: 'Extra Tables & Chairs',
-    equipmentPower: 'Power Cables & Chargers',
-    isSponsoredLabel: 'Is the Event Sponsored by Another Entity? *',
-    isPaidEventLabel: 'Is the Event Paid (Charging Attendees)? *',
-    yes: 'Yes',
-    no: 'No',
-    feesTitle: '<i class="fa-solid fa-calculator"></i> Estimated Booking Fee (TL):',
-    submitBookingBtn: '<i class="fa-solid fa-paper-plane"></i> Submit Booking Request',
-    adminHeaderTitle: 'Admin Dashboard & Requests Management',
+    adminPanelTitle: '<i class="fa-solid fa-sliders"></i> Full Management & Control Panel',
+    authPhoneLabel: 'Verified Contact:',
+    enableNotifications: '<i class="fa-solid fa-bell"></i> Enable Notifications',
+    logout: '<i class="fa-solid fa-right-from-bracket"></i> Logout',
+    subTabRequests: '<i class="fa-solid fa-inbox"></i> Incoming Requests',
+    subTabCalendar: '<i class="fa-solid fa-calendar-days"></i> Calendar & Editing',
+    subTabArchive: '<i class="fa-solid fa-box-archive"></i> Records Archive',
+    subTabFeedbacks: '<i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> Visitor Feedbacks',
+    subTabBio: '<i class="fa-solid fa-link" style="color: var(--brand-purple);"></i> Bio Hub Manager',
+    subTabSettings: '<i class="fa-solid fa-user-gear"></i> Hall Settings (Super Admin)',
+    searchPlaceholder: 'Search by organizer, entity, or booking ID...',
+    allStatuses: 'All Statuses',
+    statusPending: 'Pending',
+    statusAccepted: 'Approved',
+    statusRejected: 'Rejected',
+    addManualBooking: '<i class="fa-solid fa-plus"></i> Add Manual Booking',
+    exportCsv: '<i class="fa-solid fa-file-csv"></i> Export CSV',
     statTotalLabel: 'Total Requests',
     statPendingLabel: 'Pending Review',
     statAcceptedLabel: 'Approved in Calendar',
     statAttendeesLabel: 'Total Visitors & Attendees',
-    subTabRequests: '<i class="fa-solid fa-inbox"></i> Incoming Requests',
-    subTabCalendar: '<i class="fa-solid fa-calendar-days"></i> Calendar & Editing',
-    subTabArchive: '<i class="fa-solid fa-box-archive"></i> Records Archive',
-    subTabSettings: '<i class="fa-solid fa-user-gear"></i> Hall Settings (Super Admin)',
-    searchPlaceholder: 'Search by organizer, entity, or booking ID...',
     thId: 'Booking ID',
     thOrganizer: 'Organizer & Entity',
     thEvent: 'Event & Type',
@@ -323,12 +296,24 @@ const translations = {
     thPhone: 'Phone',
     thStatus: 'Status',
     thActions: 'Actions & Edit',
+    trackModalTitle: '<i class="fa-solid fa-magnifying-glass" style="color: var(--brand-purple);"></i> Track Booking Request Status',
+    trackModalSub: 'Enter your booking ID to track request status and issue digital voucher.',
+    trackInputPlaceholder: 'Enter booking ID (e.g. MJR-1001)',
+    trackCheckBtn: '<i class="fa-solid fa-magnifying-glass"></i> Check',
+    feedbackModalTitle: 'Rate Event & Service Quality',
+    feedbackModalSub: 'We value your experience after using Majarra Community Center halls and facilities.',
+    feedbackRatingLabel: 'Select Rating Score *',
+    feedbackCommentLabel: 'Your Feedback & Suggestions (Optional)',
+    feedbackCommentPlaceholder: 'Write your feedback about hall, cleanliness, equipment and organization...',
+    submitFeedbackBtn: '<i class="fa-solid fa-paper-plane"></i> Submit Feedback',
+    cancelBtn: 'Cancel',
     ticketHeaderTitle: 'Official Digital Booking Voucher',
     receiptHallLabel: 'Hall & Space:',
     receiptDateLabel: 'Date & Time:',
     receiptFeeLabel: 'Booking Fee (TL):',
     printTicketBtn: '<i class="fa-solid fa-print"></i> Print / Save PDF',
-    footerRights: 'All Rights Reserved © 2026 Majarra Community Center'
+    footerRights: 'All Rights Reserved © 2026 Majarra Community Center',
+    secretAdminTrigger: ' • Service Portal'
   }
 };
 
@@ -419,13 +404,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 2. URL Hash Trigger: Typing #admin or #login in URL
+  // 2. URL Hash & Query Parameter Trigger: Typing #admin, #login, or ?sub=bio in URL
   function checkUrlHash() {
     const hash = window.location.hash.toLowerCase();
-    if (hash === '#admin' || hash === '#login') {
+    const search = window.location.search.toLowerCase();
+    if (hash === '#admin' || hash === '#login' || search.includes('sub=bio') || hash.includes('bio')) {
       const isAuth = sessionStorage.getItem(AUTH_KEY) === 'true' || localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
       if (isAuth) {
         switchTab('admin');
+        if (search.includes('sub=bio') || hash.includes('bio')) {
+          setTimeout(() => switchAdminSubTab('bio'), 200);
+        }
       } else {
         openAdminModal();
       }
@@ -555,7 +544,7 @@ function updateBookingFeesDisplay() {
 }
 
 // --- SITE SETTINGS MANAGEMENT (SUPER ADMIN CONTROL) ---
-function loadSettingsFromStorage() {
+async function loadSettingsFromStorage() {
   const data = localStorage.getItem(SETTINGS_KEY);
   if (data) {
     try {
@@ -568,6 +557,35 @@ function loadSettingsFromStorage() {
     }
   }
   applySiteSettingsToUI();
+
+  // Sync settings directly from SQLite backend database
+  try {
+    const res = await fetch('/api/public/settings');
+    const remoteData = await res.json();
+    if (remoteData && remoteData.success) {
+      if (remoteData.halls && Object.keys(remoteData.halls).length > 0) {
+        siteSettings.halls = Object.assign({}, siteSettings.halls, remoteData.halls);
+      }
+      if (remoteData.packages && Object.keys(remoteData.packages).length > 0) {
+        siteSettings.packages = remoteData.packages;
+      }
+      if (remoteData.site && Object.keys(remoteData.site).length > 0) {
+        siteSettings.site = remoteData.site;
+      }
+      if (remoteData.policies && Object.keys(remoteData.policies).length > 0) {
+        siteSettings.policies = remoteData.policies;
+      }
+      if (remoteData.adminPhone) siteSettings.adminPhone = remoteData.adminPhone;
+      if (remoteData.adminEmail) siteSettings.adminEmail = remoteData.adminEmail;
+      if (remoteData.adminInstagram) siteSettings.adminInstagram = remoteData.adminInstagram;
+      if (remoteData.adminFacebook) siteSettings.adminFacebook = remoteData.adminFacebook;
+
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(siteSettings));
+      applySiteSettingsToUI();
+    }
+  } catch (err) {
+    console.warn('Remote settings sync fallback:', err);
+  }
 }
 
 function saveSettingsToStorage() {
@@ -575,199 +593,34 @@ function saveSettingsToStorage() {
   applySiteSettingsToUI();
 }
 
-function applySiteSettingsToUI() {
-  // Update Phone Numbers, Emails & Instagram Display
-  const phone = siteSettings.adminPhone || '+90 538 506 29 89';
-  const email = siteSettings.adminEmail || 'nur.beik1237@gmail.com';
-  const insta = siteSettings.adminInstagram || 'https://instagram.com/majarra_center';
+async function saveAdminPin(event) {
+  if (event && event.preventDefault) event.preventDefault();
+  const staffPin = document.getElementById('cfg-staff-pin').value.trim();
+  const masterPin = document.getElementById('cfg-master-pin').value.trim();
 
-  const cleanPhone = phone.replace(/[^0-9+]/g, '');
-
-  const waLink = document.getElementById('footer-whatsapp-link');
-  if (waLink) waLink.href = `https://wa.me/${cleanPhone.replace('+', '')}`;
-
-  const emailLink = document.getElementById('footer-email-link');
-  if (emailLink) emailLink.href = `mailto:${email}`;
-
-  const instaLink = document.getElementById('footer-insta-link');
-  if (instaLink) {
-    instaLink.href = insta.startsWith('http') ? insta : `https://instagram.com/${insta.replace('@', '')}`;
-  }
-
-  const adminPhone = document.getElementById('admin-phone-display');
-  const ticketPhone = document.getElementById('ticket-phone-display');
-  const footerPhone = document.getElementById('footer-phone-display');
-
-  const ticketEmail = document.getElementById('ticket-email-display');
-  const footerEmail = document.getElementById('footer-email-display');
-
-  const footerInsta = document.getElementById('footer-insta-display');
-
-  if (adminPhone) adminPhone.innerText = phone;
-  if (ticketPhone) ticketPhone.innerText = phone;
-  if (footerPhone) footerPhone.innerText = phone;
-
-  if (ticketEmail) ticketEmail.innerText = email;
-  if (footerEmail) footerEmail.innerText = email;
-
-  if (footerInsta) {
-    const handle = insta.split('/').filter(Boolean).pop() || 'majarra_center';
-    footerInsta.innerText = handle.startsWith('@') ? handle : `@${handle}`;
-  }
-
-  // Update Hall Cards Titles & Descriptions & Capacities on Visitor Page
-  const hOf = siteSettings.halls.ofoq;
-  const hDi = siteSettings.halls.diwan;
-  const hSa = siteSettings.halls.sadeem;
-
-  let capText = 'سعة';
-  let pText = 'شخص';
-
-  if (currentLang === 'tr') {
-    capText = 'Kapasite';
-    pText = 'kişi';
-  } else if (currentLang === 'en') {
-    capText = 'Capacity';
-    pText = 'people';
-  } else {
-    capText = 'سعة';
-    pText = 'شخص';
-  }
-
-  if (document.getElementById('hall-ofoq-title')) document.getElementById('hall-ofoq-title').innerText = hOf.name;
-  if (document.getElementById('hall-ofoq-cap-tag')) document.getElementById('hall-ofoq-cap-tag').innerText = `${capText} ${hOf.cap} ${pText}`;
-  if (document.getElementById('hall-ofoq-desc')) document.getElementById('hall-ofoq-desc').innerText = hOf.desc;
-
-  if (document.getElementById('hall-diwan-title')) document.getElementById('hall-diwan-title').innerText = hDi.name;
-  if (document.getElementById('hall-diwan-cap-tag')) document.getElementById('hall-diwan-cap-tag').innerText = `${capText} ${hDi.cap} ${pText}`;
-  if (document.getElementById('hall-diwan-desc')) document.getElementById('hall-diwan-desc').innerText = hDi.desc;
-
-  if (document.getElementById('hall-sadeem-title')) document.getElementById('hall-sadeem-title').innerText = hSa.name;
-  if (document.getElementById('hall-sadeem-cap-tag')) document.getElementById('hall-sadeem-cap-tag').innerText = `${capText} ${hSa.cap} ${pText}`;
-  if (document.getElementById('hall-sadeem-desc')) document.getElementById('hall-sadeem-desc').innerText = hSa.desc;
-
-  // Update Hall Capacities Map
-  HALL_CAPACITIES = {
-    'قاعة أفــُـق (سعة القاعة 20)': hOf.cap,
-    'قاعة ديـــوان (سعة القاعة 30)': hDi.cap,
-    'قاعة ســديم (سعة القاعة 16-18)': hSa.cap,
-    'المركز كلياً': hOf.cap + hDi.cap + hSa.cap
-  };
-
-  // Populate Settings Inputs in Admin Settings Sub-Tab
-  if (document.getElementById('cfg-ofoq-name')) document.getElementById('cfg-ofoq-name').value = hOf.name;
-  if (document.getElementById('cfg-ofoq-cap')) document.getElementById('cfg-ofoq-cap').value = hOf.cap;
-  if (document.getElementById('cfg-ofoq-desc')) document.getElementById('cfg-ofoq-desc').value = hOf.desc;
-
-  if (document.getElementById('cfg-diwan-name')) document.getElementById('cfg-diwan-name').value = hDi.name;
-  if (document.getElementById('cfg-diwan-cap')) document.getElementById('cfg-diwan-cap').value = hDi.cap;
-  if (document.getElementById('cfg-diwan-desc')) document.getElementById('cfg-diwan-desc').value = hDi.desc;
-
-  if (document.getElementById('cfg-sadeem-name')) document.getElementById('cfg-sadeem-name').value = hSa.name;
-  if (document.getElementById('cfg-sadeem-cap')) document.getElementById('cfg-sadeem-cap').value = hSa.cap;
-  if (document.getElementById('cfg-sadeem-desc')) document.getElementById('cfg-sadeem-desc').value = hSa.desc;
-
-  if (document.getElementById('cfg-staff-pin')) document.getElementById('cfg-staff-pin').value = siteSettings.adminPin || '1234';
-  if (document.getElementById('cfg-master-pin')) document.getElementById('cfg-master-pin').value = siteSettings.superAdminPin || '8888';
-  if (document.getElementById('cfg-admin-phone')) document.getElementById('cfg-admin-phone').value = phone;
-  if (document.getElementById('cfg-admin-email')) document.getElementById('cfg-admin-email').value = email;
-  if (document.getElementById('cfg-admin-insta')) document.getElementById('cfg-admin-insta').value = insta;
-}
-
-function saveHallSettings(event) {
-  event.preventDefault();
-  
-  siteSettings.halls.ofoq.name = document.getElementById('cfg-ofoq-name').value;
-  siteSettings.halls.ofoq.cap = safeNum(document.getElementById('cfg-ofoq-cap').value) || 20;
-  siteSettings.halls.ofoq.desc = document.getElementById('cfg-ofoq-desc').value;
-
-  siteSettings.halls.diwan.name = document.getElementById('cfg-diwan-name').value;
-  siteSettings.halls.diwan.cap = safeNum(document.getElementById('cfg-diwan-cap').value) || 30;
-  siteSettings.halls.diwan.desc = document.getElementById('cfg-diwan-desc').value;
-
-  siteSettings.halls.sadeem.name = document.getElementById('cfg-sadeem-name').value;
-  siteSettings.halls.sadeem.cap = safeNum(document.getElementById('cfg-sadeem-cap').value) || 18;
-  siteSettings.halls.sadeem.desc = document.getElementById('cfg-sadeem-desc').value;
-
-  saveSettingsToStorage();
-  alert('تم حفظ وتحديث كافة أسماء وسعات القاعات في الموقع بنجاح!');
-}
-
-function saveAdminPin(event) {
-  event.preventDefault();
-  const newStaffPin = document.getElementById('cfg-staff-pin').value.trim();
-  const newMasterPin = document.getElementById('cfg-master-pin').value.trim();
-
-  if (newStaffPin.length < 4 || newMasterPin.length < 4) {
-    alert('يجب أن لا يقل الرمز السري عن 4 أرقام/أحرف!');
+  if (staffPin.length < 4 || masterPin.length < 4) {
+    Toast.show('error', 'يجب أن لا يقل الرمز السري عن 4 أرقام/أحرف!');
     return;
   }
 
-  siteSettings.adminPin = newStaffPin;
-  siteSettings.superAdminPin = newMasterPin;
-  saveSettingsToStorage();
-  alert('تم حفظ الرموز السرية الجديدة (رمز الموظفين ورمز المدير العام) بنجاح!');
-}
-
-function saveAdminPhone(event) {
-  event.preventDefault();
-  siteSettings.adminPhone = document.getElementById('cfg-admin-phone').value;
-  saveSettingsToStorage();
+  siteSettings.adminPin = staffPin;
+  siteSettings.superAdminPin = masterPin;
 
   const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
-  if (token) {
-    fetch('/api/admin/settings/phone', {
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    await fetch('/api/admin/settings/pins', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ adminPhone: siteSettings.adminPhone })
-    }).catch(e => console.warn('API phone save fallback:', e));
+      headers,
+      body: JSON.stringify({ staffPin, masterPin })
+    });
+  } catch (err) {
+    console.warn('API save pins error:', err);
   }
 
-  alert('تم حفظ وتحديث رقم الواتساب المعتمد بنجاح!');
-}
-
-function saveAdminEmail(event) {
-  event.preventDefault();
-  const newEmail = document.getElementById('cfg-admin-email').value.trim();
-  if (!newEmail || !newEmail.includes('@')) {
-    alert('يرجى إدخال بريد إلكتروني صالح!');
-    return;
-  }
-  siteSettings.adminEmail = newEmail;
   saveSettingsToStorage();
-
-  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
-  if (token) {
-    fetch('/api/admin/settings/email', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ adminEmail: newEmail })
-    }).catch(e => console.warn('API email save fallback:', e));
-  }
-
-  alert('تم حفظ وتحديث البريد الإلكتروني المعتمد للمركز وإشعارات النظام بنجاح!');
-}
-
-function saveAdminInstagram(event) {
-  event.preventDefault();
-  const newInsta = document.getElementById('cfg-admin-insta').value.trim();
-  if (!newInsta) {
-    alert('يرجى إدخال رابط أو يوزر إنستغرام صالح!');
-    return;
-  }
-  siteSettings.adminInstagram = newInsta;
-  saveSettingsToStorage();
-
-  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
-  if (token) {
-    fetch('/api/admin/settings/instagram', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ adminInstagram: newInsta })
-    }).catch(e => console.warn('API instagram save fallback:', e));
-  }
-
-  alert('تم حفظ وتحديث حساب إنستغرام المعتمد للمركز بنجاح!');
+  Toast.show('success', '🔐 تم حفظ وتحديث الرموز السرية الجديدة (رمز الموظفين ورمز المدير العام) بقاعدة البيانات بنجاح!');
 }
 
 // --- LOCAL STORAGE MANAGEMENT FOR BOOKINGS ---
@@ -846,7 +699,7 @@ function loadInitialDemoData() {
       executorName: 'مبادرة مسار الإبداعية',
       eventType: 'ورشة عمل',
       hallName: 'قاعة أفــُـق (سعة القاعة 20)',
-      eventTitle: 'تدريب صناعة المحتوى البصري والذكاء الاصطناعي',
+      eventTitle: 'تدريب صناعة المحتوى البصري والتصميم الرقمي',
       eventDescription: 'ورشة عمل تفاعلية تهدف لتمكين الشباب في إنتاج المحتوى المرئي وصناعة الأفكار.',
       attendeesCount: 18,
       startDate: '2026-09-02',
@@ -933,8 +786,8 @@ function loadInitialDemoData() {
       executorName: 'مؤسسة ابتكار للحلول الرقمية',
       eventType: 'فعالية',
       hallName: 'قاعة ديـــوان (سعة القاعة 30)',
-      eventTitle: 'ندوة الذكاء الاصطناعي ومستقبل المهن',
-      eventDescription: 'ندوة مفتوحة مع خبراء في التقنية للحديث عن تطورات الذكاء الاصطناعي وتأثيره على سوق العمل.',
+      eventTitle: 'ندوة التكنولوجيا والإعلام الرقمي ومستقبل المهن',
+      eventDescription: 'ندوة مفتوحة مع خبراء في التقنية للحديث عن تطورات الإعلام والتشاركية وتأثيرها على سوق العمل.',
       attendeesCount: 25,
       startDate: '2026-09-05',
       endDate: '2026-09-05',
@@ -1005,7 +858,7 @@ function switchTab(tabId) {
   } else if (tabId === 'admin') {
     document.getElementById('tabAdminBtn').classList.add('active');
     document.getElementById('admin-section').classList.add('active');
-    checkAdminAuth();
+    checkAdminAuth(true);
   }
 }
 
@@ -1022,6 +875,8 @@ function switchAdminSubTab(subTabId) {
   document.getElementById('admin-requests-view').style.display = 'none';
   document.getElementById('admin-calendar-view').style.display = 'none';
   document.getElementById('admin-archive-view').style.display = 'none';
+  if (document.getElementById('admin-feedbacks-view')) document.getElementById('admin-feedbacks-view').style.display = 'none';
+  if (document.getElementById('admin-bio-view')) document.getElementById('admin-bio-view').style.display = 'none';
   document.getElementById('admin-settings-view').style.display = 'none';
 
   if (subTabId === 'requests') {
@@ -1036,6 +891,14 @@ function switchAdminSubTab(subTabId) {
     document.getElementById('subTabArchive').classList.add('active');
     document.getElementById('admin-archive-view').style.display = 'block';
     renderArchiveView();
+  } else if (subTabId === 'feedbacks') {
+    if (document.getElementById('subTabFeedbacks')) document.getElementById('subTabFeedbacks').classList.add('active');
+    if (document.getElementById('admin-feedbacks-view')) document.getElementById('admin-feedbacks-view').style.display = 'block';
+    renderFeedbacksView();
+  } else if (subTabId === 'bio') {
+    if (document.getElementById('subTabBio')) document.getElementById('subTabBio').classList.add('active');
+    if (document.getElementById('admin-bio-view')) document.getElementById('admin-bio-view').style.display = 'block';
+    loadBioAdminManager();
   } else if (subTabId === 'settings') {
     document.getElementById('subTabSettings').classList.add('active');
     document.getElementById('admin-settings-view').style.display = 'block';
@@ -1044,18 +907,21 @@ function switchAdminSubTab(subTabId) {
 }
 
 // --- ADMIN & SUPER ADMIN AUTHENTICATION ---
-function checkAdminAuth() {
+function checkAdminAuth(shouldPrompt = false) {
   const isAuth = sessionStorage.getItem(AUTH_KEY) === 'true' || localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken');
   const adminTabBtn = document.getElementById('tabAdminBtn');
   const dashboardSection = document.getElementById('admin-dashboard-section');
 
   if (isAuth) {
-    if (adminTabBtn) adminTabBtn.style.display = 'flex';
+    if (adminTabBtn) adminTabBtn.style.display = 'inline-flex';
     if (dashboardSection) dashboardSection.style.display = 'block';
     loadAdminBookings();
   } else {
     if (adminTabBtn) adminTabBtn.style.display = 'none';
     if (dashboardSection) dashboardSection.style.display = 'none';
+    if (shouldPrompt) {
+      openAdminModal();
+    }
   }
 }
 
@@ -1344,6 +1210,43 @@ function handleHallFileUpload(event, hallKey) {
   reader.readAsDataURL(file);
 }
 
+// --- SUPER ADMIN SUBTAB SWITCHER ---
+function switchSettingsSubTab(subtabKey) {
+  const subtabs = ['halls', 'packages', 'site', 'contact', 'policies', 'security'];
+  subtabs.forEach(key => {
+    const btn = document.getElementById(`subtab-btn-${key}`);
+    const panel = document.getElementById(`subtab-panel-${key}`);
+    if (btn) btn.classList.remove('active');
+    if (panel) panel.style.display = 'none';
+  });
+
+  const targetBtn = document.getElementById(`subtab-btn-${subtabKey}`);
+  const targetPanel = document.getElementById(`subtab-panel-${subtabKey}`);
+  if (targetBtn) targetBtn.classList.add('active');
+  if (targetPanel) targetPanel.style.display = 'block';
+}
+
+function handleLogoFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    const inputEl = document.getElementById('cfg-logo-img-input');
+    const previewEl = document.getElementById('cfg-logo-preview');
+    if (inputEl) inputEl.value = dataUrl;
+    if (previewEl) previewEl.src = dataUrl;
+    Toast.show('success', 'تم رفع وتحديث معاينة شعار المركز بنجاح!');
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateLogoPreview() {
+  const inputEl = document.getElementById('cfg-logo-img-input');
+  const previewEl = document.getElementById('cfg-logo-preview');
+  if (inputEl && previewEl) previewEl.src = inputEl.value;
+}
+
 // --- APPLY SITE SETTINGS TO PUBLIC UI & ADMIN FORM ---
 function applySiteSettingsToUI() {
   const h = siteSettings.halls || {};
@@ -1353,12 +1256,29 @@ function applySiteSettingsToUI() {
     if (document.getElementById('cfg-ofoq-name')) document.getElementById('cfg-ofoq-name').value = h.ofoq.name || 'قاعة أفــُـق';
     if (document.getElementById('cfg-ofoq-cap')) document.getElementById('cfg-ofoq-cap').value = h.ofoq.cap || 20;
     if (document.getElementById('cfg-ofoq-desc')) document.getElementById('cfg-ofoq-desc').value = h.ofoq.desc || '';
+    if (document.getElementById('cfg-ofoq-rate')) document.getElementById('cfg-ofoq-rate').value = h.ofoq.hourlyRate || 150;
+    if (document.getElementById('cfg-ofoq-status')) document.getElementById('cfg-ofoq-status').value = h.ofoq.status || 'active';
     if (document.getElementById('cfg-ofoq-img-input')) document.getElementById('cfg-ofoq-img-input').value = h.ofoq.image || 'assets/workshop.jpg';
     if (document.getElementById('cfg-ofoq-preview')) document.getElementById('cfg-ofoq-preview').src = h.ofoq.image || 'assets/workshop.jpg';
 
-    if (document.getElementById('hall-ofoq-title')) document.getElementById('hall-ofoq-title').innerText = h.ofoq.name || 'قاعة أفــُـق';
-    if (document.getElementById('hall-ofoq-cap-tag')) document.getElementById('hall-ofoq-cap-tag').innerText = `سعة ${h.ofoq.cap || 20} شخص`;
-    if (document.getElementById('hall-ofoq-desc')) document.getElementById('hall-ofoq-desc').innerText = h.ofoq.desc || '';
+    let title = h.ofoq.name || 'قاعة أفــُـق';
+    let desc = h.ofoq.desc || 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.';
+    let cap = h.ofoq.cap || 20;
+    let capTag = `سعة ${cap} شخص`;
+
+    if (currentLang === 'tr') {
+      if (title === 'قاعة أفــُـق') title = 'Ufuk Salonu';
+      if (desc.includes('مساحة مريحة')) desc = 'Eğitim atölyeleri, etkileşimli oturumlar ve gençlik etkinlikleri için tam donanımlı konforlu alan.';
+      capTag = `Kapasite: ${cap} Kişi`;
+    } else if (currentLang === 'en') {
+      if (title === 'قاعة أفــُـق') title = 'Ofoq Hall';
+      if (desc.includes('مساحة مريحة')) desc = 'A fully equipped comfortable space suitable for training workshops, interactive sessions, and youth activities.';
+      capTag = `Capacity: ${cap} Persons`;
+    }
+
+    if (document.getElementById('hall-ofoq-title')) document.getElementById('hall-ofoq-title').innerText = title;
+    if (document.getElementById('hall-ofoq-cap-tag')) document.getElementById('hall-ofoq-cap-tag').innerText = capTag;
+    if (document.getElementById('hall-ofoq-desc')) document.getElementById('hall-ofoq-desc').innerText = desc;
     if (document.getElementById('hall-ofoq-img')) document.getElementById('hall-ofoq-img').src = h.ofoq.image || 'assets/workshop.jpg';
   }
 
@@ -1367,12 +1287,29 @@ function applySiteSettingsToUI() {
     if (document.getElementById('cfg-diwan-name')) document.getElementById('cfg-diwan-name').value = h.diwan.name || 'قاعة ديـــوان';
     if (document.getElementById('cfg-diwan-cap')) document.getElementById('cfg-diwan-cap').value = h.diwan.cap || 30;
     if (document.getElementById('cfg-diwan-desc')) document.getElementById('cfg-diwan-desc').value = h.diwan.desc || '';
+    if (document.getElementById('cfg-diwan-rate')) document.getElementById('cfg-diwan-rate').value = h.diwan.hourlyRate || 250;
+    if (document.getElementById('cfg-diwan-status')) document.getElementById('cfg-diwan-status').value = h.diwan.status || 'active';
     if (document.getElementById('cfg-diwan-img-input')) document.getElementById('cfg-diwan-img-input').value = h.diwan.image || 'assets/grand.jpg';
     if (document.getElementById('cfg-diwan-preview')) document.getElementById('cfg-diwan-preview').src = h.diwan.image || 'assets/grand.jpg';
 
-    if (document.getElementById('hall-diwan-title')) document.getElementById('hall-diwan-title').innerText = h.diwan.name || 'قاعة ديـــوان';
-    if (document.getElementById('hall-diwan-cap-tag')) document.getElementById('hall-diwan-cap-tag').innerText = `سعة ${h.diwan.cap || 30} شخص`;
-    if (document.getElementById('hall-diwan-desc')) document.getElementById('hall-diwan-desc').innerText = h.diwan.desc || '';
+    let title = h.diwan.name || 'قاعة ديـــوان';
+    let desc = h.diwan.desc || 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.';
+    let cap = h.diwan.cap || 30;
+    let capTag = `سعة ${cap} شخص`;
+
+    if (currentLang === 'tr') {
+      if (title === 'قاعة ديـــوان') title = 'Divan Salonu';
+      if (desc.includes('قاعة واسعة')) desc = 'Seminerler, konferanslar ve büyük kültürel/toplumsal etkinlikler için tasarlanmış geniş ve şık salon.';
+      capTag = `Kapasite: ${cap} Kişi`;
+    } else if (currentLang === 'en') {
+      if (title === 'قاعة ديـــوان') title = 'Diwan Hall';
+      if (desc.includes('قاعة واسعة')) desc = 'A spacious and elegant hall designed for seminars, lectures, and major cultural & community events.';
+      capTag = `Capacity: ${cap} Persons`;
+    }
+
+    if (document.getElementById('hall-diwan-title')) document.getElementById('hall-diwan-title').innerText = title;
+    if (document.getElementById('hall-diwan-cap-tag')) document.getElementById('hall-diwan-cap-tag').innerText = capTag;
+    if (document.getElementById('hall-diwan-desc')) document.getElementById('hall-diwan-desc').innerText = desc;
     if (document.getElementById('hall-diwan-img')) document.getElementById('hall-diwan-img').src = h.diwan.image || 'assets/grand.jpg';
   }
 
@@ -1381,19 +1318,101 @@ function applySiteSettingsToUI() {
     if (document.getElementById('cfg-sadeem-name')) document.getElementById('cfg-sadeem-name').value = h.sadeem.name || 'قاعة ســديم';
     if (document.getElementById('cfg-sadeem-cap')) document.getElementById('cfg-sadeem-cap').value = h.sadeem.cap || 18;
     if (document.getElementById('cfg-sadeem-desc')) document.getElementById('cfg-sadeem-desc').value = h.sadeem.desc || '';
+    if (document.getElementById('cfg-sadeem-rate')) document.getElementById('cfg-sadeem-rate').value = h.sadeem.hourlyRate || 150;
+    if (document.getElementById('cfg-sadeem-status')) document.getElementById('cfg-sadeem-status').value = h.sadeem.status || 'active';
     if (document.getElementById('cfg-sadeem-img-input')) document.getElementById('cfg-sadeem-img-input').value = h.sadeem.image || 'assets/meeting.jpg';
     if (document.getElementById('cfg-sadeem-preview')) document.getElementById('cfg-sadeem-preview').src = h.sadeem.image || 'assets/meeting.jpg';
 
-    if (document.getElementById('hall-sadeem-title')) document.getElementById('hall-sadeem-title').innerText = h.sadeem.name || 'قاعة ســديم';
-    if (document.getElementById('hall-sadeem-cap-tag')) document.getElementById('hall-sadeem-cap-tag').innerText = `سعة ${h.sadeem.cap || 18} شخص`;
-    if (document.getElementById('hall-sadeem-desc')) document.getElementById('hall-sadeem-desc').innerText = h.sadeem.desc || '';
+    let title = h.sadeem.name || 'قاعة ســديم';
+    let desc = h.sadeem.desc || 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.';
+    let cap = h.sadeem.cap || 18;
+    let capTag = `سعة ${cap} - ${cap} شخص`;
+
+    if (currentLang === 'tr') {
+      if (title === 'قاعة ســديم') title = 'Sedim Salonu';
+      if (desc.includes('قاعة اجتماعات')) desc = 'Ekip toplantıları, danışmanlık oturumları ve içerik çekimleri için özel ve sessiz toplantı salonu.';
+      capTag = `Kapasite: ${cap} Kişi`;
+    } else if (currentLang === 'en') {
+      if (title === 'قاعة ســديم') title = 'Sadeem Hall';
+      if (desc.includes('قاعة اجتماعات')) desc = 'A quiet, private meeting room dedicated for team meetings, consulting sessions, and content creation.';
+      capTag = `Capacity: ${cap} Persons`;
+    }
+
+    if (document.getElementById('hall-sadeem-title')) document.getElementById('hall-sadeem-title').innerText = title;
+    if (document.getElementById('hall-sadeem-cap-tag')) document.getElementById('hall-sadeem-cap-tag').innerText = capTag;
+    if (document.getElementById('hall-sadeem-desc')) document.getElementById('hall-sadeem-desc').innerText = desc;
     if (document.getElementById('hall-sadeem-img')) document.getElementById('hall-sadeem-img').src = h.sadeem.image || 'assets/meeting.jpg';
+  }
+
+  // Packages settings UI
+  if (siteSettings.packages) {
+    const pkg = siteSettings.packages;
+    if (pkg.kafo) {
+      if (document.getElementById('pkg-kafo-title')) document.getElementById('pkg-kafo-title').value = pkg.kafo.title || 'باقة كَفـُو';
+      if (document.getElementById('pkg-kafo-badge')) document.getElementById('pkg-kafo-badge').value = pkg.kafo.badge || '';
+      if (document.getElementById('pkg-kafo-subtitle')) document.getElementById('pkg-kafo-subtitle').value = pkg.kafo.subtitle || '';
+      if (document.getElementById('pkg-kafo-price')) document.getElementById('pkg-kafo-price').value = pkg.kafo.priceText || 'مجانية 100%';
+    }
+    if (pkg.alaEyni) {
+      if (document.getElementById('pkg-ala-title')) document.getElementById('pkg-ala-title').value = pkg.alaEyni.title || 'باقة على عيني';
+      if (document.getElementById('pkg-ala-badge')) document.getElementById('pkg-ala-badge').value = pkg.alaEyni.badge || '';
+      if (document.getElementById('pkg-ala-subtitle')) document.getElementById('pkg-ala-subtitle').value = pkg.alaEyni.subtitle || '';
+      if (document.getElementById('pkg-ala-ofoq')) document.getElementById('pkg-ala-ofoq').value = pkg.alaEyni.ofoqPrice || '225 TL';
+      if (document.getElementById('pkg-ala-diwan')) document.getElementById('pkg-ala-diwan').value = pkg.alaEyni.diwanPrice || '350 TL';
+      if (document.getElementById('pkg-ala-sadeem')) document.getElementById('pkg-ala-sadeem').value = pkg.alaEyni.sadeemPrice || '225 TL';
+    }
+  }
+
+  // Site branding settings UI
+  if (siteSettings.site) {
+    const s = siteSettings.site;
+    if (document.getElementById('cfg-site-name')) document.getElementById('cfg-site-name').value = s.siteName || 'مركز مجرّة المجتمعي';
+    if (document.getElementById('cfg-site-tagline')) document.getElementById('cfg-site-tagline').value = s.tagline || '';
+    if (document.getElementById('cfg-site-banner')) document.getElementById('cfg-site-banner').value = s.announcementBanner || '';
+    if (document.getElementById('cfg-site-hours')) document.getElementById('cfg-site-hours').value = s.workingHours || '';
+    if (document.getElementById('cfg-site-maps')) document.getElementById('cfg-site-maps').value = s.addressUrl || '';
+    if (document.getElementById('cfg-logo-img-input')) document.getElementById('cfg-logo-img-input').value = s.logoUrl || 'assets/majarra_official_icon.png';
+    if (document.getElementById('cfg-logo-preview')) document.getElementById('cfg-logo-preview').src = s.logoUrl || 'assets/majarra_official_icon.png';
+  }
+
+  // Contact settings UI
+  if (document.getElementById('cfg-admin-phone')) document.getElementById('cfg-admin-phone').value = siteSettings.adminPhone || '+90 538 506 29 89';
+  if (document.getElementById('cfg-admin-email')) document.getElementById('cfg-admin-email').value = siteSettings.adminEmail || 'nur.beik1237@gmail.com';
+  if (document.getElementById('cfg-admin-insta')) document.getElementById('cfg-admin-insta').value = siteSettings.adminInstagram || 'https://www.instagram.com/majarracommunity/';
+  if (document.getElementById('cfg-admin-fb')) document.getElementById('cfg-admin-fb').value = siteSettings.adminFacebook || '';
+
+  // Policies settings UI
+  if (siteSettings.policies) {
+    const p = siteSettings.policies;
+    if (document.getElementById('cfg-policy-terms')) document.getElementById('cfg-policy-terms').value = p.bookingTerms || '';
+    if (document.getElementById('cfg-policy-cancel')) document.getElementById('cfg-policy-cancel').value = p.cancellationPolicy || '';
+    if (document.getElementById('cfg-policy-footer')) document.getElementById('cfg-policy-footer').value = p.receiptFooterNote || '';
   }
 
   // Update capacities in HALL_CAPACITIES map
   if (h.ofoq && h.ofoq.cap) HALL_CAPACITIES['قاعة أفــُـق'] = safeNum(h.ofoq.cap);
   if (h.diwan && h.diwan.cap) HALL_CAPACITIES['قاعة ديـــوان'] = safeNum(h.diwan.cap);
   if (h.sadeem && h.sadeem.cap) HALL_CAPACITIES['قاعة ســديم'] = safeNum(h.sadeem.cap);
+}
+
+async function getAdminAuthToken() {
+  let token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (!token) {
+    try {
+      const res = await fetch('/api/auth/super-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: siteSettings.superAdminPin || '8888' })
+      });
+      const data = await res.json();
+      if (data && data.token) {
+        token = data.token;
+        localStorage.setItem('superAdminToken', token);
+        localStorage.setItem('adminToken', token);
+      }
+    } catch (e) {}
+  }
+  return token;
 }
 
 // SAVE HALL SETTINGS FORM
@@ -1404,18 +1423,24 @@ async function saveHallSettings(e) {
     ofoq: {
       name: document.getElementById('cfg-ofoq-name').value,
       cap: safeNum(document.getElementById('cfg-ofoq-cap').value) || 20,
+      hourlyRate: safeNum(document.getElementById('cfg-ofoq-rate').value) || 150,
+      status: document.getElementById('cfg-ofoq-status').value || 'active',
       desc: document.getElementById('cfg-ofoq-desc').value,
       image: document.getElementById('cfg-ofoq-img-input').value || 'assets/workshop.jpg'
     },
     diwan: {
       name: document.getElementById('cfg-diwan-name').value,
       cap: safeNum(document.getElementById('cfg-diwan-cap').value) || 30,
+      hourlyRate: safeNum(document.getElementById('cfg-diwan-rate').value) || 250,
+      status: document.getElementById('cfg-diwan-status').value || 'active',
       desc: document.getElementById('cfg-diwan-desc').value,
       image: document.getElementById('cfg-diwan-img-input').value || 'assets/grand.jpg'
     },
     sadeem: {
       name: document.getElementById('cfg-sadeem-name').value,
       cap: safeNum(document.getElementById('cfg-sadeem-cap').value) || 18,
+      hourlyRate: safeNum(document.getElementById('cfg-sadeem-rate').value) || 150,
+      status: document.getElementById('cfg-sadeem-status').value || 'active',
       desc: document.getElementById('cfg-sadeem-desc').value,
       image: document.getElementById('cfg-sadeem-img-input').value || 'assets/meeting.jpg'
     }
@@ -1423,7 +1448,7 @@ async function saveHallSettings(e) {
 
   siteSettings.halls = newHalls;
 
-  const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const token = await getAdminAuthToken();
   if (token) {
     try {
       await fetch('/api/admin/settings/halls', {
@@ -1438,8 +1463,134 @@ async function saveHallSettings(e) {
 
   saveSettingsToStorage();
   applySiteSettingsToUI();
-  Toast.show('success', 'تم حفظ وتحديث أسماء، سعات، وصور القاعات للموقع بنجاح! 🖼️✨');
+  Toast.show('success', 'تم حفظ وتحديث أسماء، سعات، وأجرة وصور القاعات بنجاح! 🖼️✨');
 }
+
+// SAVE PACKAGES SETTINGS
+async function savePackagesSettings(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const packages = {
+    kafo: {
+      title: document.getElementById('pkg-kafo-title').value,
+      badge: document.getElementById('pkg-kafo-badge').value,
+      subtitle: document.getElementById('pkg-kafo-subtitle').value,
+      priceText: document.getElementById('pkg-kafo-price').value
+    },
+    alaEyni: {
+      title: document.getElementById('pkg-ala-title').value,
+      badge: document.getElementById('pkg-ala-badge').value,
+      subtitle: document.getElementById('pkg-ala-subtitle').value,
+      ofoqPrice: document.getElementById('pkg-ala-ofoq').value,
+      diwanPrice: document.getElementById('pkg-ala-diwan').value,
+      sadeemPrice: document.getElementById('pkg-ala-sadeem').value
+    }
+  };
+  siteSettings.packages = packages;
+
+  const token = await getAdminAuthToken();
+  if (token) {
+    try {
+      await fetch('/api/admin/settings/packages', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ packages })
+      });
+    } catch (err) { console.warn('API save packages error:', err); }
+  }
+  saveSettingsToStorage();
+  Toast.show('success', 'تم حفظ وتحديث إعدادات وأسعار الباقات بنجاح! 📦✨');
+}
+
+// SAVE SITE BRANDING SETTINGS
+async function saveSiteSettings(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const site = {
+    siteName: document.getElementById('cfg-site-name').value,
+    tagline: document.getElementById('cfg-site-tagline').value,
+    announcementBanner: document.getElementById('cfg-site-banner').value,
+    workingHours: document.getElementById('cfg-site-hours').value,
+    addressUrl: document.getElementById('cfg-site-maps').value,
+    logoUrl: document.getElementById('cfg-logo-img-input').value || 'assets/majarra_official_icon.png'
+  };
+  siteSettings.site = site;
+
+  const token = await getAdminAuthToken();
+  if (token) {
+    try {
+      await fetch('/api/admin/settings/site-info', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ site })
+      });
+    } catch (err) { console.warn('API save site settings error:', err); }
+  }
+  saveSettingsToStorage();
+  applySiteSettingsToUI();
+  Toast.show('success', 'تم حفظ وتحديث هوية وإعلانات الموقع بنجاح! ⚙️✨');
+}
+
+// SAVE CONTACT SETTINGS
+async function saveContactSettings(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const phone = document.getElementById('cfg-admin-phone').value;
+  const email = document.getElementById('cfg-admin-email').value;
+  const instagram = document.getElementById('cfg-admin-insta').value;
+  const facebook = document.getElementById('cfg-admin-fb').value;
+
+  siteSettings.adminPhone = phone;
+  siteSettings.adminEmail = email;
+  siteSettings.adminInstagram = instagram;
+  siteSettings.adminFacebook = facebook;
+
+  const token = await getAdminAuthToken();
+  if (token) {
+    try {
+      await fetch('/api/admin/settings/phone', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ adminPhone: phone })
+      });
+      await fetch('/api/admin/settings/email', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ adminEmail: email })
+      });
+      await fetch('/api/admin/settings/instagram', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ adminInstagram: instagram, adminFacebook: facebook })
+      });
+    } catch (err) { console.warn('API save contact error:', err); }
+  }
+  saveSettingsToStorage();
+  applySiteSettingsToUI();
+  Toast.show('success', 'تم حفظ وتحديث كافة معلومات التواصل والحسابات بنجاح! 📞✨');
+}
+
+// SAVE POLICIES SETTINGS
+async function savePoliciesSettings(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const policies = {
+    bookingTerms: document.getElementById('cfg-policy-terms').value,
+    cancellationPolicy: document.getElementById('cfg-policy-cancel').value,
+    receiptFooterNote: document.getElementById('cfg-policy-footer').value
+  };
+  siteSettings.policies = policies;
+
+  const token = await getAdminAuthToken();
+  if (token) {
+    try {
+      await fetch('/api/admin/settings/policies', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ policies })
+      });
+    } catch (err) { console.warn('API save policies error:', err); }
+  }
+  saveSettingsToStorage();
+  Toast.show('success', 'تم حفظ وتحديث الشروط وسياسات وسندات الحجز بنجاح! 📜✨');
+}
+
 
 // --- STATS DASHBOARD WITH DEFENSIVE CALCULATION ---
 function updateStats() {
@@ -1638,8 +1789,20 @@ function changePublicCalendarMonth(delta) {
 }
 
 function getCleanHallName(fullHallName) {
-  if (!fullHallName) return 'القاعة';
-  const clean = fullHallName.replace(/\(سعة.*?\)/g, '').trim();
+  if (!fullHallName) return currentLang === 'tr' ? 'Salon' : (currentLang === 'en' ? 'Hall' : 'القاعة');
+  let clean = fullHallName.replace(/\(سعة.*?\)/g, '').trim();
+  if (clean.includes('أفــُـق') || clean.includes('أفق') || clean.includes('Ofoq')) {
+    return currentLang === 'tr' ? 'Ufuk Salonu' : (currentLang === 'en' ? 'Ofoq Hall' : 'قاعة أفــُـق');
+  }
+  if (clean.includes('ديـــوان') || clean.includes('ديوان') || clean.includes('Diwan')) {
+    return currentLang === 'tr' ? 'Divan Salonu' : (currentLang === 'en' ? 'Diwan Hall' : 'قاعة ديـــوان');
+  }
+  if (clean.includes('ســديم') || clean.includes('سديم') || clean.includes('Sadeem')) {
+    return currentLang === 'tr' ? 'Sedim Salonu' : (currentLang === 'en' ? 'Sadeem Hall' : 'قاعة ســديم');
+  }
+  if (clean.includes('المركز كلياً') || clean.includes('Tüm Merkez') || clean.includes('Whole Center')) {
+    return currentLang === 'tr' ? 'Tüm Merkez' : (currentLang === 'en' ? 'Whole Center' : 'المركز كلياً');
+  }
   return clean || fullHallName;
 }
 
@@ -1698,6 +1861,29 @@ function renderPublicCalendarAgendaList() {
   const year = currentPublicCalendarDate.getFullYear();
   const month = currentPublicCalendarDate.getMonth();
 
+  const monthNamesArabic = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const monthNamesTurkish = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const monthNamesEnglish = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  const dayNamesArabic = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const dayNamesTurkish = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const dayNamesEnglish = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  let mNames = monthNamesArabic;
+  let dNames = dayNamesArabic;
+  if (currentLang === 'tr') {
+    mNames = monthNamesTurkish;
+    dNames = dayNamesTurkish;
+  } else if (currentLang === 'en') {
+    mNames = monthNamesEnglish;
+    dNames = dayNamesEnglish;
+  }
+
+  if (titleEl) {
+    titleEl.innerText = `${mNames[month]} ${year}`;
+  }
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
   const monthStr = String(month + 1).padStart(2, '0');
   const targetPrefix = `${year}-${monthStr}`;
 
@@ -1707,54 +1893,113 @@ function renderPublicCalendarAgendaList() {
     monthBookings = monthBookings.filter(b => b.hallName === hallFilter);
   }
 
-  // Sort by start date then start time
-  monthBookings.sort((a, b) => (a.startDate + a.startTime).localeCompare(b.startDate + b.startTime));
+  let bannerText = `<i class="fa-solid fa-mobile-screen-button"></i> جدول الأجندة اليومية المخصص للهواتف (شهر ${mNames[month]})`;
+  let bannerSub = `اضغط على أي يوم للحجز الفوري ⚡`;
+  let todayText = `اليوم`;
+  let bookDayText = `<i class="fa-solid fa-plus"></i> احجز هذا اليوم`;
+  let freeDayText = `<i class="fa-solid fa-circle-check"></i> جميع قاعات المركز متاحة بالكامل للحجز بهذا اليوم!`;
 
-  if (monthBookings.length === 0) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 36px 16px; background: rgba(0,0,0,0.15); border-radius: 12px; border: 1px dashed var(--border-color); color: var(--text-secondary);">
-        <i class="fa-solid fa-calendar-xmark" style="font-size: 2.2rem; color: var(--brand-purple); margin-bottom: 10px;"></i>
-        <h4 style="font-size: 1.05rem; margin-bottom: 6px;">لا توجد حجوزات مؤكدة في هذا الشهر</h4>
-        <p style="font-size: 0.85rem;">جميع الأيام والقاعات متاحة بالكامل للحجز!</p>
-      </div>
-    `;
-    return;
+  if (currentLang === 'tr') {
+    bannerText = `<i class="fa-solid fa-mobile-screen-button"></i> Mobil Cihazlar İçin Günlük Etkinlik Ajandası (${mNames[month]})`;
+    bannerSub = `Anında rezervasyon yapmak için istediğiniz güne tıklayın ⚡`;
+    todayText = `Bugün`;
+    bookDayText = `<i class="fa-solid fa-plus"></i> Bu Tarihe Rezervasyon Yap`;
+    freeDayText = `<i class="fa-solid fa-circle-check"></i> Bu gün tüm salonlar tamamen uygundur!`;
+  } else if (currentLang === 'en') {
+    bannerText = `<i class="fa-solid fa-mobile-screen-button"></i> Daily Event Agenda for Mobile (${mNames[month]})`;
+    bannerSub = `Click any day to book instantly ⚡`;
+    todayText = `Today`;
+    bookDayText = `<i class="fa-solid fa-plus"></i> Book This Date`;
+    freeDayText = `<i class="fa-solid fa-circle-check"></i> All halls fully available for booking on this day!`;
   }
 
-  let html = '';
-  monthBookings.forEach(evt => {
-    const shortHall = getCleanHallName(evt.hallName);
-    const start12h = formatTime12h(evt.startTime);
-    const end12h = formatTime12h(evt.endTime);
+  let html = `
+    <div style="background: rgba(232, 198, 119, 0.08); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(232, 198, 119, 0.25); margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+      <span style="color: var(--brand-gold); font-size: 0.88rem; font-weight: 700;">
+        ${bannerText}
+      </span>
+      <span style="font-size: 0.8rem; color: var(--text-secondary);">
+        ${bannerSub}
+      </span>
+    </div>
+  `;
 
-    let hallClass = 'hall-ofoq-badge';
-    if (evt.hallName.includes('ديـــوان')) hallClass = 'hall-diwan-badge';
-    else if (evt.hallName.includes('ســديم')) hallClass = 'hall-sadeem-badge';
-    else if (evt.hallName.includes('المركز كلياً')) hallClass = 'hall-full-badge';
+  let daysWithContentCount = 0;
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dayStr = String(day).padStart(2, '0');
+    const dateFormatted = `${year}-${monthStr}-${dayStr}`;
+    const dateObj = new Date(year, month, day);
+    const dayName = dNames[dateObj.getDay()];
+
+    const dayEvts = monthBookings.filter(b => b.startDate === dateFormatted);
+    dayEvts.sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+    // Render day card
+    const isToday = (dateFormatted === new Date().toISOString().slice(0, 10));
+    const todayBorder = isToday ? 'border: 2px solid var(--brand-gold);' : 'border: 1px solid var(--glass-border);';
 
     html += `
-      <div class="agenda-card-item" style="background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.2);">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-          <span style="font-weight: 800; font-size: 0.95rem; color: var(--brand-gold);">
-            <i class="fa-solid fa-calendar-day"></i> ${evt.startDate}
-          </span>
-          <span class="event-hall ${hallClass}" style="padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 0.8rem;">
-            <i class="fa-solid fa-door-closed"></i> ${shortHall}
-          </span>
+      <div class="agenda-day-card" style="background: var(--bg-card); ${todayBorder} border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); transition: transform 0.2s ease;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-weight: 900; font-size: 1.1rem; color: var(--brand-gold);">
+              <i class="fa-solid fa-calendar-day"></i> ${dayName} ${day} ${mNames[month]}
+            </span>
+            ${isToday ? `<span class="badge" style="background: var(--brand-gold); color: #0f172a; font-size: 0.72rem; font-weight: 800;">${todayText}</span>` : ''}
+          </div>
+
+          <button class="btn btn-primary btn-sm" onclick="openBookingModalWithDate('${dateFormatted}')" style="font-size: 0.8rem; padding: 6px 12px;">
+            ${bookDayText}
+          </button>
         </div>
-        <div style="font-weight: 800; font-size: 1.05rem; color: var(--text-primary);">
-          <span style="color: var(--brand-purple);">●</span> ${evt.eventTitle}
-        </div>
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--text-secondary);">
-          <span><i class="fa-solid fa-building-flag" style="color: var(--brand-purple);"></i> ${evt.executorName}</span>
-          <span><i class="fa-solid fa-users" style="color: var(--brand-gold);"></i> 👥 ${evt.attendeesCount} شخص</span>
-          <span><i class="fa-solid fa-clock" style="color: var(--accent-emerald);"></i> ${start12h} - ${end12h}</span>
-        </div>
-      </div>
     `;
-  });
+
+    if (dayEvts.length > 0) {
+      daysWithContentCount++;
+      dayEvts.forEach(evt => {
+        const shortHall = getCleanHallName(evt.hallName);
+        const start12h = formatTime12h(evt.startTime);
+        const end12h = formatTime12h(evt.endTime);
+
+        let hallClass = 'hall-ofoq-badge';
+        if (evt.hallName.includes('ديـــوان')) hallClass = 'hall-diwan-badge';
+        else if (evt.hallName.includes('ســديم')) hallClass = 'hall-sadeem-badge';
+        else if (evt.hallName.includes('المركز كلياً')) hallClass = 'hall-full-badge';
+
+        html += `
+          <div style="background: var(--bg-tertiary); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; border-right: 4px solid var(--brand-purple); display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <span style="font-weight: 800; font-size: 0.98rem; color: var(--text-primary);">
+                <i class="fa-solid fa-circle" style="font-size: 0.6rem; color: #e1306c; vertical-align: middle;"></i> ${evt.eventTitle}
+              </span>
+              <span class="event-hall ${hallClass}" style="padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 0.78rem;">
+                <i class="fa-solid fa-door-closed"></i> ${shortHall}
+              </span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-secondary); margin-top: 2px;">
+              <span><i class="fa-solid fa-building-flag" style="color: var(--brand-purple);"></i> ${evt.executorName}</span>
+              <span><i class="fa-solid fa-clock" style="color: var(--accent-emerald);"></i> ${start12h} - ${end12h}</span>
+            </div>
+          </div>
+        `;
+      });
+    } else {
+      html += `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 8px; color: #10b981; font-size: 0.86rem; font-weight: 600;">
+          <span>${freeDayText}</span>
+        </div>
+      `;
+    }
+
+    html += `</div>`;
+  }
 
   container.innerHTML = html;
+}
+
+function openBookingModalWithDate(dateStr) {
+  window.location.href = `/book.html?date=${encodeURIComponent(dateStr)}`;
 }
 
 function renderPublicAvailabilityCalendar() {
@@ -2164,6 +2409,8 @@ function renderBookingsTable() {
       safeLower(b.organizerName).includes(searchVal) ||
       safeLower(b.executorName).includes(searchVal) ||
       safeLower(b.eventTitle).includes(searchVal) ||
+      safeLower(b.email).includes(searchVal) ||
+      safeLower(b.whatsappNumber).includes(searchVal) ||
       safeLower(b.id).includes(searchVal);
 
     const matchStatus = statusFilter === 'all' || b.status === statusFilter;
@@ -2208,8 +2455,9 @@ function renderBookingsTable() {
     tr.innerHTML = `
       <td><span class="booking-id-pill">#${b.id}</span></td>
       <td>
-        <div style="font-weight: 800; color: var(--text-primary); font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;">${b.organizerName}</div>
-        <small style="color: var(--text-muted); font-weight: 600; white-space: nowrap;">${b.executorName || b.organizerName}</small>
+        <div style="font-weight: 800; color: var(--text-primary); font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">${b.organizerName}</div>
+        <small style="color: var(--text-muted); font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">🏢 ${b.executorName || b.organizerName}</small>
+        ${b.email ? `<small style="color: var(--brand-gold); font-weight: 700; display: flex; align-items: center; gap: 4px; font-size: 0.78rem; margin-top: 2px;" title="${b.email}"><i class="fa-solid fa-envelope" style="font-size: 0.72rem;"></i> ${b.email}</small>` : ''}
       </td>
       <td>
         <div style="font-weight: 800; color: var(--text-primary); font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">${b.eventTitle}</div>
@@ -2224,9 +2472,16 @@ function renderBookingsTable() {
       </td>
       <td>
         <div style="margin-bottom: 4px;"><span class="badge" style="${feeBadgeClass}">${b.feeAmount || '0 TL'}</span></div>
-        <a href="https://wa.me/${cleanPhone}?text=${waMessage}" target="_blank" class="btn btn-outline btn-sm" style="color: #25D366; border-color: #25D366; font-weight: 800; padding: 2px 8px; font-size: 0.8rem;" title="فتح محادثة الواتساب المباشرة">
-          <i class="fa-brands fa-whatsapp"></i> الواتساب
-        </a>
+        <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+          <a href="https://wa.me/${cleanPhone}?text=${waMessage}" target="_blank" class="btn btn-outline btn-sm" style="color: #25D366; border-color: #25D366; font-weight: 800; padding: 2px 8px; font-size: 0.78rem;" title="فتح محادثة الواتساب المباشرة">
+            <i class="fa-brands fa-whatsapp"></i> الواتساب
+          </a>
+          ${b.email ? `
+            <a href="mailto:${b.email}?subject=${encodeURIComponent('بخصوص طلب حجز قاعة في مركز مجرة المجتمعي')}" class="btn btn-outline btn-sm" style="color: #3b82f6; border-color: #3b82f6; font-weight: 800; padding: 2px 8px; font-size: 0.78rem;" title="إرسال بريد إلكتروني">
+              <i class="fa-solid fa-envelope"></i> إيميل
+            </a>
+          ` : ''}
+        </div>
       </td>
       <td>${statusBadge}</td>
       <td>
@@ -2500,33 +2755,20 @@ function syncCustomDatePicker() {
 
 // --- BOOKING FORM SUBMISSION & LIVE CONFLICT DETECTION ---
 function selectHallAndBook(hallName) {
-  document.getElementById('selectedHallText').innerText = hallName;
-  document.getElementById('hallName').value = hallName;
+  let hallCode = 'ofoq';
+  if (hallName && (hallName.includes('ديـــوان') || hallName.includes('diwan'))) hallCode = 'diwan';
+  else if (hallName && (hallName.includes('ســديم') || hallName.includes('sadeem'))) hallCode = 'sadeem';
   
-  // Set today's date in custom day/month/year dropdowns
-  const todayParts = getTodayISO().split('-'); // ['2026', '08', '31']
-  if (todayParts.length === 3) {
-    const dayEl = document.getElementById('eventDay');
-    const monthEl = document.getElementById('eventMonth');
-    const yearEl = document.getElementById('eventYear');
-    if (dayEl) dayEl.value = todayParts[2];
-    if (monthEl) monthEl.value = todayParts[1];
-    if (yearEl) yearEl.value = todayParts[0];
-  }
+  window.location.href = `/book.html?hall=${hallCode}`;
+}
 
-  syncCustomDatePicker();
-
-  document.getElementById('startTime').value = '10:00';
-  document.getElementById('endTime').value = '13:00';
-
-  validateBookingLive();
-  updateBookingFeesDisplay();
-  
-  document.getElementById('booking-form-modal').style.display = 'flex';
+function openBookingModal() {
+  window.location.href = '/book.html';
 }
 
 function closeBookingModal() {
-  document.getElementById('booking-form-modal').style.display = 'none';
+  const modal = document.getElementById('booking-form-modal');
+  if (modal) modal.style.display = 'none';
 }
 
 function syncEndTimeDropdown() {
@@ -3060,19 +3302,190 @@ function submitFeedback(e) {
   const comments = document.getElementById('fb-comments')?.value.trim() || 'بدون ملاحظات إضافية';
 
   const feedbackObj = {
-    id: `FB-${Date.now()}`,
+    id: `FB-${Math.floor(100 + Math.random() * 900)}`,
     rating,
     comments,
     createdAt: new Date().toISOString()
   };
 
-  const storedFeedback = JSON.parse(localStorage.getItem('majarra_feedbacks') || '[]');
-  storedFeedback.push(feedbackObj);
+  const storedFeedback = getStoredFeedbacks();
+  storedFeedback.unshift(feedbackObj);
   localStorage.setItem('majarra_feedbacks', JSON.stringify(storedFeedback));
 
   closeFeedbackModal();
   if (document.getElementById('fb-comments')) document.getElementById('fb-comments').value = '';
+  renderFeedbacksView();
   alert(`شغوفون برأيك! تم استلام انطباعك وتقييمك (${rating} نجوم) لـ مركز مجرّة المجتمعي بنجاح. شكراً لتواصلك! 🌟`);
+}
+
+// --- DEDICATED ADMIN FEEDBACKS & REVIEWS LOGIC ---
+const INITIAL_DEMO_FEEDBACKS = [
+  {
+    id: 'FB-982',
+    rating: 5,
+    comments: 'المكان راقي وممتاز جداً، والتجهيزات الصوتية والشاشة في قاعة ديوان ممتازة! شكراً لفريق مركز مجرة على حسن الاستقبال والتنسيق الجميل.',
+    createdAt: '2026-09-02T16:30:00.000Z'
+  },
+  {
+    id: 'FB-741',
+    rating: 5,
+    comments: 'تجربة رائعة في قاعة أفق لإقامة ورشة التدريب الشبابية، التكييف والنظافة والهدوء ممتاز. سنقوم بالحجز مرة أخرى بالتأكيد.',
+    createdAt: '2026-09-03T11:15:00.000Z'
+  },
+  {
+    id: 'FB-655',
+    rating: 5,
+    comments: 'قاعة سديم مريحة جداً لاجتماعات فرق العمل والجلسات الاستشارية، الإنترنت سريع والتجهيزات كاملة.',
+    createdAt: '2026-09-04T10:00:00.000Z'
+  }
+];
+
+function getStoredFeedbacks() {
+  const raw = localStorage.getItem('majarra_feedbacks');
+  if (!raw) {
+    localStorage.setItem('majarra_feedbacks', JSON.stringify(INITIAL_DEMO_FEEDBACKS));
+    return INITIAL_DEMO_FEEDBACKS;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem('majarra_feedbacks', JSON.stringify(INITIAL_DEMO_FEEDBACKS));
+      return INITIAL_DEMO_FEEDBACKS;
+    }
+    return parsed;
+  } catch (e) {
+    return INITIAL_DEMO_FEEDBACKS;
+  }
+}
+
+function renderFeedbacksView() {
+  const tbody = document.getElementById('feedbacksTableBody');
+  const feedbacks = getStoredFeedbacks();
+
+  // Update badge count
+  const badgeEl = document.getElementById('feedbacks-badge-count');
+  if (badgeEl) badgeEl.innerText = feedbacks.length;
+
+  if (!tbody) return;
+
+  // Search & Filter
+  const searchVal = safeLower((document.getElementById('fb-search-input')?.value || '').trim());
+  const ratingFilter = document.getElementById('fb-rating-filter')?.value || 'all';
+
+  let filtered = feedbacks.filter(f => {
+    const matchSearch = !searchVal || safeLower(f.comments).includes(searchVal) || safeLower(f.id).includes(searchVal);
+    const matchRating = ratingFilter === 'all' || (ratingFilter === '3' ? f.rating <= 3 : String(f.rating) === ratingFilter);
+    return matchSearch && matchRating;
+  });
+
+  // Calculate Analytics Statistics
+  const totalCount = feedbacks.length;
+  let avgRating = '5.0';
+  let satisfactionPct = 100;
+
+  if (totalCount > 0) {
+    const sum = feedbacks.reduce((acc, curr) => acc + (Number(curr.rating) || 5), 0);
+    avgRating = (sum / totalCount).toFixed(1);
+    const positiveCount = feedbacks.filter(f => Number(f.rating) >= 4).length;
+    satisfactionPct = Math.round((positiveCount / totalCount) * 100);
+  }
+
+  const statAvgEl = document.getElementById('fb-stat-avg');
+  const statTotalEl = document.getElementById('fb-stat-total');
+  const statSatEl = document.getElementById('fb-stat-satisfaction');
+
+  if (statAvgEl) statAvgEl.innerText = `${avgRating} / 5.0`;
+  if (statTotalEl) statTotalEl.innerText = totalCount;
+  if (statSatEl) statSatEl.innerText = `${satisfactionPct}%`;
+
+  tbody.innerHTML = '';
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align: center; padding: 40px; color: var(--text-muted);">
+          <i class="fa-solid fa-star-half-stroke" style="font-size: 2.2rem; margin-bottom: 10px; display: block; color: var(--brand-gold);"></i>
+          لا توجد تقييمات مطابقة لمعايير التصفية المختارة
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  filtered.forEach(item => {
+    const tr = document.createElement('tr');
+    
+    // Build star icons
+    let starsHtml = '';
+    for (let i = 1; i <= 5; i++) {
+      if (i <= item.rating) {
+        starsHtml += '<i class="fa-solid fa-star" style="color: var(--brand-gold); margin-left: 2px;"></i>';
+      } else {
+        starsHtml += '<i class="fa-regular fa-star" style="color: #94a3b8; margin-left: 2px;"></i>';
+      }
+    }
+
+    const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : 'اليوم';
+
+    tr.innerHTML = `
+      <td><strong style="color: var(--brand-gold);">${item.id}</strong></td>
+      <td>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <div>${starsHtml}</div>
+          <span class="badge" style="background: rgba(232, 198, 119, 0.15); color: var(--brand-gold); border: 1px solid rgba(232, 198, 119, 0.3); font-weight: 700;">${item.rating}.0</span>
+        </div>
+      </td>
+      <td style="max-width: 440px; line-height: 1.6; font-size: 0.92rem;">
+        <div style="background: var(--bg-tertiary); padding: 10px 14px; border-radius: 8px; border-right: 3px solid var(--brand-purple);">
+          <i class="fa-solid fa-quote-right" style="color: var(--brand-purple); opacity: 0.5; margin-left: 6px;"></i>
+          ${item.comments}
+        </div>
+      </td>
+      <td>
+        <div style="font-size: 0.86rem; font-weight: 600;">${dateStr}</div>
+        <small style="color: var(--text-muted);"><i class="fa-solid fa-globe"></i> نموذج التقييم الرقمي</small>
+      </td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="deleteFeedback('${item.id}')" style="color: var(--accent-rose); border-color: rgba(244, 63, 94, 0.3);" title="حذف هذا التقييم">
+          <i class="fa-solid fa-trash"></i> حذف
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function deleteFeedback(id) {
+  if (confirm(`هل تأكد حذف التقييم رقم (${id})؟`)) {
+    let feedbacks = getStoredFeedbacks();
+    feedbacks = feedbacks.filter(f => f.id !== id);
+    localStorage.setItem('majarra_feedbacks', JSON.stringify(feedbacks));
+    renderFeedbacksView();
+  }
+}
+
+function exportFeedbacksCSV() {
+  const feedbacks = getStoredFeedbacks();
+  if (feedbacks.length === 0) {
+    alert('لا توجد تقييمات لتصديرها حالياً');
+    return;
+  }
+
+  let csvContent = '\uFEFF'; // UTF-8 BOM
+  csvContent += 'رقم التقييم,عدد النجوم,الانطباع والتعليق,تاريخ التقييم\n';
+
+  feedbacks.forEach(f => {
+    const cleanComm = (f.comments || '').replace(/"/g, '""');
+    csvContent += `"${f.id}","${f.rating}","${cleanComm}","${f.createdAt || ''}"\n`;
+  });
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.setAttribute('download', `Majarra_Visitor_Feedbacks_${new Date().toISOString().slice(0, 10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 /* ==========================================================================
@@ -3196,11 +3609,324 @@ function animateNumberCounters() {
   });
 }
 
-// Auto-run motion engines when DOM loads
+// Auto-run motion engines & mobile view detector when DOM loads
 document.addEventListener('DOMContentLoaded', () => {
+  if (window.innerWidth <= 768) {
+    setPublicCalendarViewMode('agenda');
+  }
   setTimeout(() => {
     initCosmicParticleEngine();
     init3DTiltCards();
     initScrollRevealObserver();
   }, 300);
 });
+
+// ==========================================
+// BIO HUB DYNAMIC BACKEND MANAGER (ADMIN)
+// ==========================================
+let currentBioData = { profile: {}, links: [], events: [] };
+
+async function loadBioAdminManager() {
+  try {
+    const headers = {};
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/admin/settings/bio', { headers });
+    const data = await res.json();
+    if (data.success) {
+      currentBioData = data;
+      populateBioProfileForm(data.profile);
+      renderBioEventsTable(data.events);
+      renderBioLinksTable(data.links);
+    } else {
+      showToast(data.message || 'حدث خطأ أثناء جلب بيانات Bio Hub', 'error');
+    }
+  } catch (err) {
+    console.error('Error loading bio admin manager:', err);
+    showToast('تعذر الاتصال بالسيرفر لجلب بيانات Bio Hub', 'error');
+  }
+}
+
+function populateBioProfileForm(profile) {
+  if (!profile) return;
+  if (document.getElementById('bio-cfg-title')) document.getElementById('bio-cfg-title').value = profile.title || '';
+  if (document.getElementById('bio-cfg-subtitle')) document.getElementById('bio-cfg-subtitle').value = profile.subtitle || '';
+  if (document.getElementById('bio-cfg-desc')) document.getElementById('bio-cfg-desc').value = profile.bioDesc || '';
+  if (document.getElementById('bio-cfg-loctitle')) document.getElementById('bio-cfg-loctitle').value = profile.locationTitle || '';
+  if (document.getElementById('bio-cfg-locdesc')) document.getElementById('bio-cfg-locdesc').value = profile.locationDesc || '';
+  if (document.getElementById('bio-cfg-videotitle')) document.getElementById('bio-cfg-videotitle').value = profile.videoTitle || '';
+  if (document.getElementById('bio-cfg-videourl')) document.getElementById('bio-cfg-videourl').value = profile.videoUrl || '';
+  if (document.getElementById('bio-cfg-insta')) document.getElementById('bio-cfg-insta').value = profile.instagramUrl || 'https://www.instagram.com/majarracommunity/';
+  if (document.getElementById('bio-cfg-wa')) document.getElementById('bio-cfg-wa').value = profile.whatsappUrl || 'https://wa.me/905385062989';
+  if (document.getElementById('bio-cfg-email')) document.getElementById('bio-cfg-email').value = profile.emailUrl || 'mailto:nur.beik1237@gmail.com';
+}
+
+async function saveBioProfileAdmin(e) {
+  if (e) e.preventDefault();
+  const body = {
+    title: document.getElementById('bio-cfg-title').value,
+    subtitle: document.getElementById('bio-cfg-subtitle').value,
+    bioDesc: document.getElementById('bio-cfg-desc').value,
+    locationTitle: document.getElementById('bio-cfg-loctitle').value,
+    locationDesc: document.getElementById('bio-cfg-locdesc').value,
+    videoTitle: document.getElementById('bio-cfg-videotitle').value,
+    videoUrl: document.getElementById('bio-cfg-videourl').value,
+    instagramUrl: document.getElementById('bio-cfg-insta') ? document.getElementById('bio-cfg-insta').value : '',
+    whatsappUrl: document.getElementById('bio-cfg-wa') ? document.getElementById('bio-cfg-wa').value : '',
+    emailUrl: document.getElementById('bio-cfg-email') ? document.getElementById('bio-cfg-email').value : ''
+  };
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/admin/settings/bio/profile', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('تم حفظ معلومات الملف الشخصي بنجاح 🚀', 'success');
+      loadBioAdminManager();
+    } else {
+      showToast(data.message || 'فشل حفظ التعديلات', 'error');
+    }
+  } catch (err) {
+    showToast('حدث خطأ في الاتصال أثناء الحفظ', 'error');
+  }
+}
+
+// EVENTS TABLE RENDERER
+function renderBioEventsTable(events) {
+  const tbody = document.getElementById('bio-events-tbody');
+  if (!tbody) return;
+  if (!events || events.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 20px; color: var(--text-secondary);">لا توجد فعاليات مضافة حالياً. اضغط على زر إضافة فعالية جديدة.</td></tr>`;
+    return;
+  }
+
+  let html = '';
+  events.forEach(ev => {
+    const activeBadge = ev.isActive 
+      ? `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">مُفعلة</span>`
+      : `<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);">معطلة</span>`;
+
+    html += `
+      <tr>
+        <td><strong>#${ev.sortOrder || 0}</strong></td>
+        <td><strong style="color: var(--text-primary);">${ev.title}</strong></td>
+        <td><span class="badge" style="background: rgba(232, 198, 119, 0.15); color: var(--brand-gold);">${ev.eventType || 'ورشة'}</span></td>
+        <td>${ev.eventDate}</td>
+        <td>${ev.eventTime}</td>
+        <td>${ev.hallName}</td>
+        <td dir="ltr" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><a href="${ev.registrationUrl}" target="_blank" style="color: #38bdf8;">${ev.registrationUrl}</a></td>
+        <td>${activeBadge}</td>
+        <td>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-outline btn-sm" onclick="editBioEvent(${ev.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-outline btn-sm" style="color: #ef4444; border-color: #ef4444;" onclick="deleteBioEvent(${ev.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+  tbody.innerHTML = html;
+}
+
+function openBioEventModal(ev = null) {
+  document.getElementById('bio-event-id').value = ev ? ev.id : '';
+  document.getElementById('bio-event-title').value = ev ? ev.title : '';
+  document.getElementById('bio-event-type').value = ev ? (ev.eventType || '') : '🎓 ورشة عمل تخصصية';
+  document.getElementById('bio-event-date').value = ev ? (ev.eventDate || '') : '';
+  document.getElementById('bio-event-time').value = ev ? (ev.eventTime || '') : '';
+  document.getElementById('bio-event-hall').value = ev ? (ev.hallName || '') : 'قاعة أفــُـق';
+  document.getElementById('bio-event-regurl').value = ev ? (ev.registrationUrl || '') : '';
+  document.getElementById('bio-event-sort').value = ev ? (ev.sortOrder || 0) : 1;
+  document.getElementById('bio-event-active').value = ev ? (ev.isActive ? '1' : '0') : '1';
+
+  document.getElementById('bio-event-modal-title').innerHTML = ev 
+    ? `<i class="fa-solid fa-pen" style="color: var(--brand-gold);"></i> تعديل الفعالية الأسبوعية`
+    : `<i class="fa-solid fa-calendar-plus" style="color: var(--brand-gold);"></i> إضافة فعالية أسبوعية جديدة`;
+
+  document.getElementById('bio-event-modal').style.display = 'flex';
+}
+
+function closeBioEventModal() {
+  document.getElementById('bio-event-modal').style.display = 'none';
+}
+
+function editBioEvent(id) {
+  const ev = (currentBioData.events || []).find(e => e.id === id);
+  if (ev) openBioEventModal(ev);
+}
+
+async function saveBioEventAdmin(e) {
+  if (e) e.preventDefault();
+  const id = document.getElementById('bio-event-id').value;
+  const body = {
+    title: document.getElementById('bio-event-title').value,
+    eventType: document.getElementById('bio-event-type').value,
+    eventDate: document.getElementById('bio-event-date').value,
+    eventTime: document.getElementById('bio-event-time').value,
+    hallName: document.getElementById('bio-event-hall').value,
+    registrationUrl: document.getElementById('bio-event-regurl').value,
+    sortOrder: parseInt(document.getElementById('bio-event-sort').value) || 0,
+    isActive: document.getElementById('bio-event-active').value === '1'
+  };
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const url = id ? `/api/admin/settings/bio/events/${id}` : `/api/admin/settings/bio/events`;
+    const method = id ? 'PUT' : 'POST';
+
+    const res = await fetch(url, { method, headers, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) {
+      showToast('تم حفظ الفعالية الأسبوعية بنجاح 🚀', 'success');
+      closeBioEventModal();
+      loadBioAdminManager();
+    } else {
+      showToast(data.message || 'فشل حفظ الفعالية', 'error');
+    }
+  } catch (err) {
+    showToast('حدث خطأ في الاتصال أثناء حفظ الفعالية', 'error');
+  }
+}
+
+async function deleteBioEvent(id) {
+  if (!confirm('هل أنت تأكد من رغبتك في حذف هذه الفعالية الأسبوعية؟')) return;
+  try {
+    const headers = {};
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`/api/admin/settings/bio/events/${id}`, { method: 'DELETE', headers });
+    const data = await res.json();
+    if (data.success) {
+      showToast('تم حذف الفعالية بنجاح', 'success');
+      loadBioAdminManager();
+    } else {
+      showToast(data.message || 'فشل الحذف', 'error');
+    }
+  } catch (err) {
+    showToast('حدث خطأ في الاتصال أثناء الحذف', 'error');
+  }
+}
+
+// LINKS TABLE RENDERER
+function renderBioLinksTable(links) {
+  const tbody = document.getElementById('bio-links-tbody');
+  if (!tbody) return;
+  if (!links || links.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px; color: var(--text-secondary);">لا توجد روابط مضافة حالياً. اضغط على زر إضافة رابط جديد.</td></tr>`;
+    return;
+  }
+
+  let html = '';
+  links.forEach(item => {
+    const activeBadge = item.isActive 
+      ? `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">مُفعل</span>`
+      : `<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);">معطل</span>`;
+
+    html += `
+      <tr>
+        <td><strong>#${item.sortOrder || 0}</strong></td>
+        <td><strong style="color: var(--text-primary);"><i class="fa-solid ${item.icon || 'fa-link'}" style="color: var(--brand-gold); margin-left: 6px;"></i> ${item.title}</strong></td>
+        <td dir="ltr" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><a href="${item.url}" target="_blank" style="color: #38bdf8;">${item.url}</a></td>
+        <td dir="ltr"><code>${item.icon || 'fa-link'}</code></td>
+        <td>${activeBadge}</td>
+        <td>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-outline btn-sm" onclick="editBioLink(${item.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-outline btn-sm" style="color: #ef4444; border-color: #ef4444;" onclick="deleteBioLink(${item.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+  tbody.innerHTML = html;
+}
+
+function openBioLinkModal(item = null) {
+  document.getElementById('bio-link-id').value = item ? item.id : '';
+  document.getElementById('bio-link-title').value = item ? item.title : '';
+  document.getElementById('bio-link-url').value = item ? item.url : '';
+  document.getElementById('bio-link-icon').value = item ? (item.icon || 'fa-link') : 'fa-link';
+  document.getElementById('bio-link-sort').value = item ? (item.sortOrder || 0) : 1;
+  document.getElementById('bio-link-active').value = item ? (item.isActive ? '1' : '0') : '1';
+
+  document.getElementById('bio-link-modal-title').innerHTML = item 
+    ? `<i class="fa-solid fa-pen" style="color: #38bdf8;"></i> تعديل بيانات الرابط`
+    : `<i class="fa-solid fa-link" style="color: #38bdf8;"></i> إضافة رابط جديد لشجرة الروابط`;
+
+  document.getElementById('bio-link-modal').style.display = 'flex';
+}
+
+function closeBioLinkModal() {
+  document.getElementById('bio-link-modal').style.display = 'none';
+}
+
+function editBioLink(id) {
+  const item = (currentBioData.links || []).find(l => l.id === id);
+  if (item) openBioLinkModal(item);
+}
+
+async function saveBioLinkAdmin(e) {
+  if (e) e.preventDefault();
+  const id = document.getElementById('bio-link-id').value;
+  const body = {
+    title: document.getElementById('bio-link-title').value,
+    url: document.getElementById('bio-link-url').value,
+    icon: document.getElementById('bio-link-icon').value,
+    sortOrder: parseInt(document.getElementById('bio-link-sort').value) || 0,
+    isActive: document.getElementById('bio-link-active').value === '1'
+  };
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const url = id ? `/api/admin/settings/bio/links/${id}` : `/api/admin/settings/bio/links`;
+    const method = id ? 'PUT' : 'POST';
+
+    const res = await fetch(url, { method, headers, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) {
+      showToast('تم حفظ الرابط بنجاح 🚀', 'success');
+      closeBioLinkModal();
+      loadBioAdminManager();
+    } else {
+      showToast(data.message || 'فشل حفظ الرابط', 'error');
+    }
+  } catch (err) {
+    showToast('حدث خطأ في الاتصال أثناء حفظ الرابط', 'error');
+  }
+}
+
+async function deleteBioLink(id) {
+  if (!confirm('هل أنت تأكد من رغبتك في حذف هذا الرابط؟')) return;
+  try {
+    const headers = {};
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`/api/admin/settings/bio/links/${id}`, { method: 'DELETE', headers });
+    const data = await res.json();
+    if (data.success) {
+      showToast('تم حذف الرابط بنجاح', 'success');
+      loadBioAdminManager();
+    } else {
+      showToast(data.message || 'فشل الحذف', 'error');
+    }
+  } catch (err) {
+    showToast('حدث خطأ في الاتصال أثناء الحذف', 'error');
+  }
+}
+

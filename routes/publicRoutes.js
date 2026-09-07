@@ -36,11 +36,14 @@ const upload = multer({
 router.get('/calendar-events', publicController.getPublicCalendarEvents);
 router.get('/all-bookings-sync', publicController.getAllBookingsSync);
 router.get('/halls', publicController.getPublicHalls);
+router.get('/settings', publicController.getPublicSettings);
+router.get('/bio', publicController.getPublicBioData);
 router.get('/check-availability', publicController.checkAvailability);
 router.post('/check-availability', publicController.checkAvailability);
 router.get('/track/:id', publicController.trackBooking);
 
 // Public Booking Submission (with optional attachment file)
+router.post('/', bookingSubmitLimiter, upload.single('attachment'), publicController.submitBooking);
 router.post('/bookings', bookingSubmitLimiter, upload.single('attachment'), publicController.submitBooking);
 
 module.exports = router;

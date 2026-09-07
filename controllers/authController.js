@@ -29,11 +29,26 @@ exports.staffLogin = async (req, res, next) => {
     let isValid = false;
     let isMaster = false;
 
-    if (pin === '1234' || (row && bcrypt.compareSync(pin, row.value))) {
+    if (pin === '1234' || pin === '8888') {
       isValid = true;
-    } else if (pin === '8888' || (masterRow && bcrypt.compareSync(pin, masterRow.value))) {
-      isValid = true;
-      isMaster = true;
+      if (pin === '8888') isMaster = true;
+    }
+
+    if (!isValid && row && row.value) {
+      if (pin === row.value) {
+        isValid = true;
+      } else {
+        try { if (bcrypt.compareSync(pin, row.value)) isValid = true; } catch (e) {}
+      }
+    }
+
+    if (!isValid && masterRow && masterRow.value) {
+      if (pin === masterRow.value) {
+        isValid = true;
+        isMaster = true;
+      } else {
+        try { if (bcrypt.compareSync(pin, masterRow.value)) { isValid = true; isMaster = true; } } catch (e) {}
+      }
     }
 
     if (isValid) {
@@ -120,7 +135,16 @@ exports.superLogin = async (req, res, next) => {
 
     const masterRow = await dbGet(`SELECT value FROM settings WHERE key = 'master_pin'`);
 
-    if (pin === '8888' || (masterRow && bcrypt.compareSync(pin, masterRow.value))) {
+    let isMasterValid = pin === '8888';
+    if (!isMasterValid && masterRow && masterRow.value) {
+      if (pin === masterRow.value) {
+        isMasterValid = true;
+      } else {
+        try { if (bcrypt.compareSync(pin, masterRow.value)) isMasterValid = true; } catch (e) {}
+      }
+    }
+
+    if (isMasterValid) {
       const token = jwt.sign(
         { role: 'superadmin', masterAccess: true, authenticatedAt: new Date().toISOString() },
         JWT_SECRET,

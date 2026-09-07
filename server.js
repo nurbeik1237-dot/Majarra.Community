@@ -62,10 +62,10 @@ if (process.env.NODE_ENV !== 'test') {
 // 5. Rate Limiting Middleware
 app.use('/api', apiLimiter);
 
-// 6. Serve Static Frontend Files & Uploads
-app.use(express.static(__dirname));
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(uploadsDir));
+// 6. Standalone Booking Page Route
+app.get(['/book', '/booking', '/book.html'], (req, res) => {
+  res.sendFile('book.html', { root: __dirname });
+});
 
 // 7. Mount API Routes
 app.use('/api/public', publicRoutes);
@@ -79,10 +79,15 @@ app.use('/api/admin/settings', settingsRoutes);
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'UP',
-    server: 'Majarra Booking Enterprise Backend v6.0',
+    server: 'Majarra Center Backend System',
     timestamp: new Date().toISOString()
   });
 });
+
+// 8.5 Serve Static Frontend Files & Uploads
+app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(uploadsDir));
 
 // 9. Handle SPA Fallback Middleware
 app.use((req, res, next) => {
@@ -103,7 +108,7 @@ app.use(globalErrorHandler);
 // Start Express Production Server
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`===========================================================`);
-  console.log(`🚀 MAJARRA ENTERPRISE BACKEND SERVER IS RUNNING!`);
+  console.log(`🚀 MAJARRA CENTER BACKEND SERVER IS RUNNING!`);
   console.log(`📡 URL: http://0.0.0.0:${PORT}`);
   console.log(`🔒 Security Headers, Nodemailer Email Service & Uploads Enabled`);
   console.log(`===========================================================`);

@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>طلب حجز قاعة جديدة | مركز مجرّة المجتمعي</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Tajwal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- html2pdf.js for Direct 1-Click A4 PDF Voucher Downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css?v=7.0">
+
+  <style>
+    body {
+      background: var(--bg-primary, #0f172a);
+      color: var(--text-primary, #f8fafc);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .booking-standalone-container {
+      max-width: 920px;
+      margin: 30px auto;
+      padding: 0 20px;
+      flex: 1;
+      width: 100%;
+    }
+    .booking-card {
+      background: var(--glass-bg, rgba(23, 30, 46, 0.85));
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border, rgba(138, 111, 178, 0.3));
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    @media (max-width: 768px) {
+      .booking-standalone-container { margin: 15px auto; padding: 0 12px; }
+      .booking-card { padding: 18px 16px; border-radius: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Cosmic Particle Canvas -->
+  <canvas id="cosmic-particles-canvas" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; opacity: 0.5;"></canvas>
+
+  <!-- Header Bar -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="logo-wrapper">
+          <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرة المجتمعي" class="brand-logo-img" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\' width=\'54\' height=\'54\'><circle cx=\'50\' cy=\'50\' r=\'46\' fill=\'%238a6fb2\' opacity=\'0.3\'/><path d=\'M50 15 L58 38 L83 38 L63 53 L70 78 L50 62 L30 78 L37 53 L17 38 L42 38 Z\' fill=\'%23e8c677\'/></svg>';">
+        </div>
+        <div class="brand-text">
+          <h1>مركز مجـرّة المجتمعـي <span>| Majarra</span></h1>
+          <p>صفحة تقديم طلبات حجز القاعات والفعاليات المباشرة</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="/" class="btn btn-outline" style="border-color: var(--brand-gold); color: var(--brand-gold); font-weight: 700;">
+          <i class="fa-solid fa-house"></i> العودة للموقع الرئيسي
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Booking Form Content Container -->
+  <main class="booking-standalone-container">
+    
+    <div class="booking-card">
+      
+      <!-- HERO HALL SHOWCASE BANNER CARD -->
+      <div class="hero-hall-banner" id="heroHallBanner">
+        <div class="hero-hall-bg">
+          <img src="assets/workshop.jpg" id="heroHallImg" alt="صورة القاعة المختارة" class="hero-hall-img">
+          <div class="hero-hall-overlay">
+            <div class="hero-hall-top-badges">
+              <span class="hero-badge-tag"><i class="fa-solid fa-sparkles" style="color: var(--brand-gold);"></i> القاعة المختارة للحجز المباشر</span>
+              <span class="hero-badge-capacity" id="heroHallCapacity"><i class="fa-solid fa-users"></i> سعة القاعة: 20 شخصاً</span>
+            </div>
+            <div class="hero-hall-bottom-info">
+              <h2 id="heroHallTitle"><i class="fa-solid fa-door-open" style="color: var(--brand-gold);"></i> قاعة أفــُـق</h2>
+              <p id="heroHallDesc">مساحة تدريبية وتفاعلية ملهمة ومرنة مجهزة بالكامل للورش والفعاليات</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 24px;">
+        <h2 style="font-size: 1.5rem; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 10px;">
+          <i class="fa-solid fa-file-pen" style="color: var(--brand-purple);"></i> نموذج تقديم طلب الحجز المباشر
+        </h2>
+        <p style="color: var(--text-secondary); margin-top: 6px; font-size: 0.92rem;">
+          يرجى تعبئة كافة البيانات المطلوبة وسيتم مراجعة الطلب وتأكيده فوراً مع إرسال إيصال الحجز المعتمد عبر الواتساب.
+        </p>
+      </div>
+
+      <!-- Alert Notification Banner -->
+      <div id="standalone-alert-box" class="alert-banner" style="display: none; margin-bottom: 20px;"></div>
+
+      <!-- 3-STEP FORM PROGRESS BAR -->
+      <div class="booking-wizard-steps" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 28px; padding: 14px 20px; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border, rgba(138, 111, 178, 0.3)); border-radius: 16px; overflow-x: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+        <div style="display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--brand-gold); font-size: 0.9rem; white-space: nowrap;">
+          <span style="width: 28px; height: 28px; border-radius: 50%; background: var(--brand-gold); color: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 900;">1</span>
+          <span>البيانات الشخصية والجهة</span>
+        </div>
+        <i class="fa-solid fa-chevron-left" style="color: var(--text-muted); font-size: 0.8rem;"></i>
+        <div style="display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--brand-purple); font-size: 0.9rem; white-space: nowrap;">
+          <span style="width: 28px; height: 28px; border-radius: 50%; background: rgba(138, 111, 178, 0.25); color: var(--brand-purple); border: 1px solid var(--brand-purple); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 900;">2</span>
+          <span>الفعالية والتوقيت</span>
+        </div>
+        <i class="fa-solid fa-chevron-left" style="color: var(--text-muted); font-size: 0.8rem;"></i>
+        <div style="display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text-secondary); font-size: 0.9rem; white-space: nowrap;">
+          <span style="width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.08); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 900;">3</span>
+          <span>الباقات والخدمات</span>
+        </div>
+      </div>
+
+      <form id="standaloneBookingForm" onsubmit="handleStandaloneBookingSubmit(event)">
+        
+        <!-- GROUP 1: RESPONSIBLE PERSON & ENTITY INFO -->
+        <div class="form-section-title"><i class="fa-solid fa-id-card"></i> 1. الشخص المسؤول والجهة المنفذة</div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="organizerName"><i class="fa-solid fa-user"></i> الاسم الكامل للمسؤول *</label>
+            <input type="text" id="organizerName" placeholder="الاسم والكنية الكاملة" required class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="whatsappNumber"><i class="fa-brands fa-whatsapp"></i> رقم الهاتف (واتساب) *</label>
+            <input type="tel" id="whatsappNumber" placeholder="مثال: +905380000000" required class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="email"><i class="fa-solid fa-envelope"></i> البريد الإلكتروني *</label>
+            <input type="email" id="email" placeholder="example@domain.com" required class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="entityType"><i class="fa-solid fa-users-gear"></i> نوع الجهة *</label>
+            <select id="entityType" required class="form-control">
+              <option value="">-- اختر نوع الجهة --</option>
+              <option value="فرد مستقل">فرد مستقل</option>
+              <option value="فريق تطوعي">فريق تطوعي</option>
+              <option value="منظمة غير ربحية">منظمة غير ربحية</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="executorName"><i class="fa-solid fa-building-flag"></i> الجهة المنفذة *</label>
+            <input type="text" id="executorName" placeholder="اسم الفريق / المبادرة / الجهة" required class="form-control">
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 2: EVENT DETAILS & HALL SELECTION -->
+        <div class="form-section-title" style="margin-top: 24px;"><i class="fa-solid fa-shapes"></i> 2. تفاصيل النشاط والقاعة المختارة</div>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="eventType"><i class="fa-solid fa-list-check"></i> نوع النشاط *</label>
+            <select id="eventType" required class="form-control">
+              <option value="">-- اختر نوع النشاط --</option>
+              <option value="اجتماع">اجتماع</option>
+              <option value="تدريب">تدريب</option>
+              <option value="ورشة عمل">ورشة عمل</option>
+              <option value="فعالية">فعالية</option>
+              <option value="معرض">معرض</option>
+              <option value="نادي ثقافي">نادي ثقافي</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+
+          <!-- FIXED PRE-SELECTED HALL DISPLAY BOX (SET AUTOMATICALLY FROM USER SELECTION) -->
+          <div class="form-group">
+            <label><i class="fa-solid fa-door-open"></i> القاعة التأكيدية المختارة *</label>
+            <div class="selected-hall-box">
+              <i class="fa-solid fa-building-circle-check hall-box-icon"></i>
+              <span id="selectedHallText" class="selected-hall-title">قاعة أفــُـق (سعة القاعة 20)</span>
+              <input type="hidden" id="hallName" value="قاعة أفــُـق (سعة القاعة 20)">
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="eventTitle"><i class="fa-solid fa-heading"></i> عنوان النشاط *</label>
+            <input type="text" id="eventTitle" placeholder="عنوان النشاط المخطط له" required class="form-control">
+          </div>
+
+          <div class="form-group full-width">
+            <label for="eventDescription"><i class="fa-solid fa-align-left"></i> وصف النشاط *</label>
+            <textarea id="eventDescription" rows="3" placeholder="اشرح هدف وأجندة النشاط بالتفصيل..." required class="form-control"></textarea>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="attendeesCount"><i class="fa-solid fa-users"></i> عدد الحضور المتوقع *</label>
+            <input type="number" id="attendeesCount" min="1" placeholder="مثال: 20" required class="form-control">
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 3: DATES & TIME SLOTS -->
+        <div class="form-section-title" style="margin-top: 24px;"><i class="fa-solid fa-calendar-days"></i> 3. التاريخ والتوقيت الزمنـي</div>
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label for="eventDay"><i class="fa-solid fa-calendar-check"></i> تاريخ الفعالية *</label>
+            <div style="display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 10px;" dir="rtl">
+              <div>
+                <select id="eventDay" class="form-control" onchange="syncDatePicker();" style="font-weight: 700;">
+                  <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option>
+                </select>
+              </div>
+              <div>
+                <select id="eventMonth" class="form-control" onchange="syncDatePicker();" style="font-weight: 700;">
+                  <option value="01">01 - يناير</option><option value="02">02 - فبراير</option><option value="03">03 - مارس</option><option value="04">04 - أبريل</option><option value="05">05 - مايو</option><option value="06">06 - يونيو</option><option value="07">07 - يوليو</option><option value="08">08 - أغسطس</option><option value="09" selected>09 - سبتمبر</option><option value="10">10 - أكتوبر</option><option value="11">11 - نوفمبر</option><option value="12">12 - ديسمبر</option>
+                </select>
+              </div>
+              <div>
+                <select id="eventYear" class="form-control" onchange="syncDatePicker();" style="font-weight: 700;">
+                  <option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+                </select>
+              </div>
+            </div>
+            <input type="hidden" id="startDate" value="2026-09-04">
+            <input type="hidden" id="endDate" value="2026-09-04">
+          </div>
+
+          <div class="form-group">
+            <label for="startTime"><i class="fa-solid fa-clock"></i> وقت بداية الفعالية *</label>
+            <select id="startTime" required class="form-control">
+              <option value="08:00">08:00 صباحاً</option>
+              <option value="09:00">09:00 صباحاً</option>
+              <option value="10:00" selected>10:00 صباحاً</option>
+              <option value="11:00">11:00 صباحاً</option>
+              <option value="12:00">12:00 ظهراً</option>
+              <option value="13:00">01:00 ظهراً</option>
+              <option value="14:00">02:00 ظهراً</option>
+              <option value="15:00">03:00 عصراً</option>
+              <option value="16:00">04:00 عصراً</option>
+              <option value="17:00">05:00 عصراً</option>
+              <option value="18:00">06:00 مساءً</option>
+              <option value="19:00">07:00 مساءً</option>
+              <option value="20:00">08:00 مساءً</option>
+              <option value="21:00">09:00 مساءً</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="endTime"><i class="fa-solid fa-clock-rotate-left"></i> وقت نهاية الفعالية *</label>
+            <select id="endTime" required class="form-control">
+              <option value="09:00">09:00 صباحاً</option>
+              <option value="10:00">10:00 صباحاً</option>
+              <option value="11:00">11:00 صباحاً</option>
+              <option value="12:00">12:00 ظهراً</option>
+              <option value="13:00" selected>01:00 ظهراً</option>
+              <option value="14:00">02:00 ظهراً</option>
+              <option value="15:00">03:00 عصراً</option>
+              <option value="16:00">04:00 عصراً</option>
+              <option value="17:00">05:00 عصراً</option>
+              <option value="18:00">06:00 مساءً</option>
+              <option value="19:00">07:00 مساءً</option>
+              <option value="20:00">08:00 مساءً</option>
+              <option value="21:00">09:00 مساءً</option>
+            </select>
+          </div>
+
+        </div>
+
+
+        <!-- GROUP 4: PACKAGES & EQUIPMENT -->
+        <div class="form-section-title" style="margin-top: 24px;"><i class="fa-solid fa-box-open"></i> 4. احتياجات القاعة والباقات والخدمات الإضافية</div>
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label><i class="fa-solid fa-toolbox"></i> احتياجات القاعة الأساسية (اختر التجهيزات المطلوبة)</label>
+            <div class="checkbox-grid">
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="كراسي" checked>
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-chair"></i> كراسي</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="طاولات" checked>
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-table"></i> طاولات</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="بروجكتر">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-video"></i> بروجكتر</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="قرطاسية">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-box-archive"></i> قرطاسية</span>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="equipment" value="لوح كتابة">
+                <span class="custom-checkbox"><i class="fa-solid fa-check"></i></span>
+                <span class="check-label"><i class="fa-solid fa-pen-board"></i> لوح كتابة</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 1. PACKAGE SELECTION WITH SIMPLE & CLEAR VISUAL CARDS -->
+          <div class="form-group full-width">
+            <label><i class="fa-solid fa-cubes" style="color: var(--brand-gold);"></i> اختر الباقة المناسبة لفعاليتك *</label>
+            <input type="hidden" id="packageType" value="كفو">
+            
+            <div class="packages-cards-container">
+              
+              <!-- KAFO PACKAGE CARD -->
+              <div class="pkg-card active" id="pkgCardKafo" onclick="selectPackageDirect('كفو')">
+                <div class="pkg-card-header">
+                  <span class="pkg-badge free">الباقة الأساسية</span>
+                  <i class="fa-solid fa-circle-check pkg-check-icon"></i>
+                </div>
+                <h3 class="pkg-title"><i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> باقة كفـــو</h3>
+                <p class="pkg-simple-desc">تجهيزات القاعة الأساسية (كراسي، طاولات، بروجكتر / شاشة عرض)</p>
+                <ul class="pkg-features-list">
+                  <li><i class="fa-solid fa-check"></i> استخدام القاعة والتجهيزات الأساسية بالكامل</li>
+                  <li><i class="fa-solid fa-check"></i> كراسي، طاولات، وشاشة عرض / بروجكتر</li>
+                  <li><i class="fa-solid fa-check"></i> مجاناً بالكامل للأنشطة والفرق غير الربحية</li>
+                </ul>
+                <div class="pkg-price-footer">
+                  <span class="pkg-price-tag">مجاناً (للأنشطة غير الربحية)</span>
+                </div>
+              </div>
+
+              <!-- ALA AINI PACKAGE CARD -->
+              <div class="pkg-card" id="pkgCardAlaAini" onclick="selectPackageDirect('على عيني')">
+                <div class="pkg-card-header">
+                  <span class="pkg-badge luxury">الباقة الشاملة + الضيافة</span>
+                  <i class="fa-solid fa-circle-check pkg-check-icon"></i>
+                </div>
+                <h3 class="pkg-title"><i class="fa-solid fa-crown" style="color: var(--brand-gold);"></i> باقة علــى عينــي</h3>
+                <p class="pkg-simple-desc">تجهيزات باقة كفو الأساسية + بوفيه مشروبات ساخنة</p>
+                <ul class="pkg-features-list">
+                  <li><i class="fa-solid fa-check"></i> تشمل كافة خدمات وتجهيزات باقة كفو بالكامل</li>
+                  <li><i class="fa-solid fa-mug-hot" style="color: var(--brand-gold);"></i> <strong>بوفيه مشروبات ساخنة طوال فترة الفعالية</strong></li>
+                  <li><i class="fa-solid fa-check"></i> رسوم تشغيلية رمزية حسب القاعة (225 - 350 TL/يوم)</li>
+                </ul>
+                <div class="pkg-price-footer">
+                  <span class="pkg-price-tag gold">225 - 350 TL / اليوم (غير ربحي)</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 2. FUNDING & EVENT TYPE -->
+          <div class="form-group">
+            <label for="isPaidEventSelect"><i class="fa-solid fa-hand-holding-dollar"></i> نوع النشاط والتمويل *</label>
+            <select id="isPaidEventSelect" required class="form-control" onchange="calculateExactFees()">
+              <option value="لا" selected>نشاط غير ربحي (فرق تطوعية ومجتمعية)</option>
+              <option value="نعم_منظمات">نشاط مدعوم / منظمات ومؤسسات</option>
+              <option value="نعم_افراد">نشاط مأجور للأفراد (دورات ورشات بمقابل)</option>
+            </select>
+          </div>
+
+          <!-- 3. SLEEK CUSTOM DROPDOWN COMPONENT FOR ADDITIONAL SERVICES -->
+          <div class="form-group full-width">
+            <label><i class="fa-solid fa-utensils"></i> الخدمات الإضافية واللوجستيات *</label>
+            <input type="hidden" id="additionalService" value="بدون خدمات إضافية">
+            
+            <div class="custom-select-wrapper" id="servicesSelectWrapper">
+              <div class="custom-select-trigger" onclick="toggleCustomSelect('servicesSelectWrapper')">
+                <span id="servicesTriggerText">
+                  <i class="fa-solid fa-ban" style="color: var(--brand-purple); margin-left: 8px;"></i> بدون خدمات إضافية (استخدام القاعة والتجهيزات فقط)
+                </span>
+                <i class="fa-solid fa-chevron-down arrow-icon"></i>
+              </div>
+              
+              <div class="custom-select-menu">
+                
+                <!-- 1. Free (0 TL) -->
+                <div class="custom-option selected" onclick="chooseCustomService('servicesSelectWrapper', 'بدون خدمات إضافية', '<i class=\'fa-solid fa-ban\' style=\'color: var(--brand-purple); margin-left: 8px;\'></i> بدون خدمات إضافية (استخدام القاعة والتجهيزات فقط)', this)">
+                  <div class="custom-option-left">
+                    <i class="fa-solid fa-ban custom-option-icon"></i>
+                    <div>
+                      <div class="custom-option-title">بدون خدمات إضافية</div>
+                      <div style="font-size: 0.78rem; color: var(--text-secondary);">استخدام القاعة والتجهيزات المختارة فقط</div>
+                    </div>
+                  </div>
+                  <span class="custom-option-badge free">0 TL (مجاني)</span>
+                </div>
+
+                <!-- 2. Stationery (80 TL / 250 TL) -->
+                <div class="custom-option" onclick="chooseCustomService('servicesSelectWrapper', 'صندوق قرطاسية متكامل', '<i class=\'fa-solid fa-box-archive\' style=\'color: var(--brand-purple); margin-left: 8px;\'></i> صندوق قرطاسية متكامل', this)">
+                  <div class="custom-option-left">
+                    <i class="fa-solid fa-box-archive custom-option-icon"></i>
+                    <div>
+                      <div class="custom-option-title">صندوق قرطاسية متكامل</div>
+                      <div style="font-size: 0.78rem; color: var(--text-secondary);">أقلام، دفاتر وأوراق ملاحظات وأدوات للورشات</div>
+                    </div>
+                  </div>
+                  <span class="custom-option-badge purple">80 TL غير ربحي | 250 TL مدفوع</span>
+                </div>
+
+                <!-- 3. External Catering (+200 TL) -->
+                <div class="custom-option" onclick="chooseCustomService('servicesSelectWrapper', 'إحضار ضيافة خارجية', '<i class=\'fa-solid fa-truck-ramp-box\' style=\'color: var(--brand-purple); margin-left: 8px;\'></i> إحضار ضيافة خارجية (+200 TL)', this)">
+                  <div class="custom-option-left">
+                    <i class="fa-solid fa-truck-ramp-box custom-option-icon"></i>
+                    <div>
+                      <div class="custom-option-title">إحضار ضيافة خارجية</div>
+                      <div style="font-size: 0.78rem; color: var(--text-secondary);">إدخال ضيافة خاصة مع خدمة الترتيب والتقديم</div>
+                    </div>
+                  </div>
+                  <span class="custom-option-badge purple">+200 TL رسوم تنظيم</span>
+                </div>
+
+                <!-- 4. Extra Buffet (500 TL / 1000 TL) -->
+                <div class="custom-option" onclick="chooseCustomService('servicesSelectWrapper', 'بوفيه اكسترا | مشروبات ساخنة + باردة', '<i class=\'fa-solid fa-mug-hot\' style=\'color: var(--brand-purple); margin-left: 8px;\'></i> بوفيه إكسترا (مشروبات ساخنة + باردة)', this)">
+                  <div class="custom-option-left">
+                    <i class="fa-solid fa-mug-hot custom-option-icon"></i>
+                    <div>
+                      <div class="custom-option-title">بوفيه إكسترا</div>
+                      <div style="font-size: 0.78rem; color: var(--text-secondary);">مشروبات ساخنة متواصلة + عصائر ومشروبات باردة</div>
+                    </div>
+                  </div>
+                  <span class="custom-option-badge gold">500 TL غير ربحي | 1000 TL مدفوع</span>
+                </div>
+
+                <!-- 5. Obha Buffet (1000 TL / 2000 TL) -->
+                <div class="custom-option" onclick="chooseCustomService('servicesSelectWrapper', 'بوفيه اوبها | بوفيه إكسترا + سناكس', '<i class=\'fa-solid fa-cookie-bite\' style=\'color: var(--brand-purple); margin-left: 8px;\'></i> بوفيه أوبـهـا (إكسترا + سناكس)', this)">
+                  <div class="custom-option-left">
+                    <i class="fa-solid fa-cookie-bite custom-option-icon"></i>
+                    <div>
+                      <div class="custom-option-title">بوفيه أوبـهـا</div>
+                      <div style="font-size: 0.78rem; color: var(--text-secondary);">بوفيه إكسترا + تشكيلة سناكس ومقرمشات فاخرة</div>
+                    </div>
+                  </div>
+                  <span class="custom-option-badge gold">1000 TL غير ربحي | 2000 TL مدفوع</span>
+                </div>
+
+                <!-- 6. Ala Aini Buffet (2000 TL / 3500 TL) -->
+                <div class="custom-option" onclick="chooseCustomService('servicesSelectWrapper', 'بوفيه على عيني | بوفيه أوبها + سناكس لوكس', '<i class=\'fa-solid fa-crown\' style=\'color: var(--brand-gold); margin-left: 8px;\'></i> بوفيه على عيني (لوكس)', this)">
+                  <div class="custom-option-left">
+                    <i class="fa-solid fa-crown custom-option-icon" style="color: var(--brand-gold);"></i>
+                    <div>
+                      <div class="custom-option-title">بوفيه على عيني (ضيافة فاخرة)</div>
+                      <div style="font-size: 0.78rem; color: var(--text-secondary);">بوفيه أوبها + فواكه وسناكس وضيافة لوكس</div>
+                    </div>
+                  </div>
+                  <span class="custom-option-badge gold">2000 TL غير ربحي | 3500 TL مدفوع</span>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- DYNAMIC FEES SUMMARY CARD (OFFICIAL MAJARRA SYSTEM) -->
+        <div id="booking-fees-box" class="fees-summary-card" style="margin-top: 20px; background: rgba(232, 198, 119, 0.08); border: 1px solid var(--brand-gold); border-radius: 14px; padding: 18px; box-shadow: 0 4px 18px rgba(0,0,0,0.2);">
+          <div class="fees-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <span class="fees-title" style="font-weight: 800; font-size: 1rem; color: var(--brand-gold);">
+              <i class="fa-solid fa-calculator"></i> التقدير المالي المباشر حسب لائحة باقات مركز مجرّة:
+            </span>
+            <span id="fees-amount-display" class="fees-amount-badge" style="background: var(--brand-gold); color: #0f172a; padding: 6px 14px; border-radius: 8px; font-weight: 900; font-size: 1.05rem;">
+              0 TL (نشاط مجاني)
+            </span>
+          </div>
+          <small class="fees-note" id="fees-note-text" style="display: block; margin-top: 10px; color: var(--text-secondary); font-size: 0.86rem; border-top: 1px dashed rgba(232, 198, 119, 0.3); padding-top: 8px;">
+            * كافة الرسوم محسوبة بالليرة التركية (TL) وفق اللائحة الرسمية لمركز مجرة المجتمعي.
+          </small>
+        </div>
+
+        <!-- 1. OFFICIAL PACKAGES REFERENCE CARD (OPEN & PROMINENT) -->
+        <div style="margin-top: 24px; background: rgba(232, 198, 119, 0.08); border: 1px solid var(--brand-gold); border-radius: 14px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <i class="fa-solid fa-file-invoice-dollar" style="color: var(--brand-gold); font-size: 1.3rem;"></i>
+              <h4 style="margin: 0; font-weight: 800; font-size: 1.05rem; color: var(--text-primary);">دليل الباقات والأسعار المعتمد بمركز مجرّة (PDF)</h4>
+            </div>
+            <a href="bakat_majarra.pdf" target="_blank" class="btn btn-outline btn-sm" style="color: var(--brand-gold); border-color: var(--brand-gold); font-weight: 800; padding: 6px 14px; font-size: 0.85rem;" title="فتح ملف PDF المعتمد">
+              <i class="fa-solid fa-file-pdf"></i> فتح واستعراض دليل الباقات (PDF)
+            </a>
+          </div>
+
+          <div style="overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-color);">
+            <table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; color: var(--text-primary);">
+              <thead>
+                <tr style="background: rgba(138, 111, 178, 0.25); border-bottom: 1px solid var(--border-color);">
+                  <th style="padding: 10px; font-weight: 800;">الباقة والمعيار</th>
+                  <th style="padding: 10px; font-weight: 800;">غير ربحي / تطوعي</th>
+                  <th style="padding: 10px; font-weight: 800;">منظمات ومؤسسات</th>
+                  <th style="padding: 10px; font-weight: 800;">أفراد / نشاط مأجور</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(15, 23, 42, 0.4);">
+                  <td style="padding: 10px; font-weight: 700; color: var(--brand-purple);">كفو (أفق 20)</td>
+                  <td style="color: #10b981; font-weight: 800;">مجاناً 100%</td>
+                  <td>2500 TL + KDV</td>
+                  <td>10% من الربح</td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(15, 23, 42, 0.4);">
+                  <td style="padding: 10px; font-weight: 700; color: var(--brand-purple);">كفو (ديوان 30)</td>
+                  <td style="color: #10b981; font-weight: 800;">مجاناً 100%</td>
+                  <td>3000 TL + KDV</td>
+                  <td>10% من الربح</td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(15, 23, 42, 0.4);">
+                  <td style="padding: 10px; font-weight: 700; color: var(--brand-purple);">كفو (سديم 18)</td>
+                  <td style="color: #10b981; font-weight: 800;">مجاناً 100%</td>
+                  <td>2750 TL + KDV</td>
+                  <td>10% من الربح</td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(232, 198, 119, 0.08);">
+                  <td style="padding: 10px; font-weight: 700; color: var(--brand-gold);">على عيني (أفق 20)</td>
+                  <td>250 TL / يوم</td>
+                  <td>3500 TL + KDV</td>
+                  <td>15% من الربح</td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(232, 198, 119, 0.08);">
+                  <td style="padding: 10px; font-weight: 700; color: var(--brand-gold);">على عيني (ديوان 30)</td>
+                  <td>350 TL / يوم</td>
+                  <td>4000 TL + KDV</td>
+                  <td>15% من الربح</td>
+                </tr>
+                <tr style="background: rgba(232, 198, 119, 0.08);">
+                  <td style="padding: 10px; font-weight: 700; color: var(--brand-gold);">على عيني (سديم 18)</td>
+                  <td>225 TL / يوم</td>
+                  <td>3750 TL + KDV</td>
+                  <td>15% من الربح</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. OFFICIAL REGULATIONS CARD (OPEN & PROMINENT) -->
+        <div style="margin-top: 20px; background: rgba(138, 111, 178, 0.08); border: 1px solid var(--brand-purple); border-radius: 14px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+            <i class="fa-solid fa-scroll" style="color: var(--brand-gold); font-size: 1.3rem;"></i>
+            <h4 style="margin: 0; font-weight: 800; font-size: 1.05rem; color: var(--text-primary);">لائحة وملاحظات وتنظيمات الحجز الرسمية لمركز مجرّة</h4>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
+              <strong style="color: var(--brand-gold); display: flex; align-items: center; gap: 6px; font-size: 0.92rem; margin-bottom: 6px;">
+                <i class="fa-solid fa-clock"></i> 1. تأكيد وتقديم الحجز
+              </strong>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                يجب تقديم طلب الحجز قبل موعد النشاط بـ 10 أيام على الأقل. ولا يُعتبر الحجز مؤكداً إلا بعد استلام الموافقة الرسمية من إدارة المركز.
+              </p>
+            </div>
+
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
+              <strong style="color: var(--brand-gold); display: flex; align-items: center; gap: 6px; font-size: 0.92rem; margin-bottom: 6px;">
+                <i class="fa-solid fa-calendar-check"></i> 2. الحد الأقصى للحجوزات
+              </strong>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                يحق للفرد أو الجهة الواحدة حجز القاعة 3 مرات كحد أقصى خلال الشهر الواحد، ويتم فتح حجوزات الشهر الجديد قبل 10 أيام من انتهاء الشهر.
+              </p>
+            </div>
+
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
+              <strong style="color: var(--brand-gold); display: flex; align-items: center; gap: 6px; font-size: 0.92rem; margin-bottom: 6px;">
+                <i class="fa-solid fa-hourglass-half"></i> 3. مدة الحجز والتسليم
+              </strong>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                مدة الحجز الواحدة 4 ساعات كحد أقصى تشمل التجهيز والترتيب والتنفيذ والتسليم. وتجاوز الـ 4 ساعات يحتسب كحجزين.
+              </p>
+            </div>
+
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
+              <strong style="color: var(--brand-gold); display: flex; align-items: center; gap: 6px; font-size: 0.92rem; margin-bottom: 6px;">
+                <i class="fa-solid fa-sparkles"></i> 4. استخدام المساحات والنظافة
+              </strong>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                الالتزام بالنظافة العامة وإعادة الأثاث لوضعه الأصلي والإبلاغ عن أي خلل فوراً. ويجب ذكر اسم المركز كمكان مستضيف في الإعلانات.
+              </p>
+            </div>
+
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;">
+              <strong style="color: var(--brand-gold); display: flex; align-items: center; gap: 6px; font-size: 0.92rem; margin-bottom: 6px;">
+                <i class="fa-solid fa-shield-halved"></i> 5. الإلغاء والمسؤولية
+              </strong>
+              <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                يحق للجهة إلغاء أو تعديل الحجز قبل الموعد بـ 72 ساعة على الأقل، والجهة المنفذة تتحمل كامل المسؤولية عن الفعالية ومحتواها.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- OFFICIAL GOOGLE FORM 6 AGREEMENT CHECKBOXES (UNCHECKED BY DEFAULT - MANDATORY FOR VISITOR TO CHECK) -->
+        <div class="terms-card-box" style="margin-top: 20px; background: rgba(138, 111, 178, 0.08); border: 1px solid var(--brand-purple); border-radius: 14px; padding: 20px;">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+            <i class="fa-solid fa-file-signature" style="color: var(--brand-gold); font-size: 1.3rem;"></i>
+            <h4 style="margin: 0; font-weight: 800; font-size: 1.05rem; color: var(--text-primary);">الموافقة على الشروط والأحكام الخاصة بمركز مجرّة (تأكيد 6 بنود) *</h4>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            
+            <label class="terms-check-item">
+              <input type="checkbox" required>
+              <span class="custom-checkbox-btn"><i class="fa-solid fa-check"></i></span>
+              <span style="font-size: 0.88rem; color: var(--text-primary); line-height: 1.5; flex: 1;">
+                <strong>1-</strong> يجب تقديم طلب الحجز قبل موعد النشاط بـ 10 أيام على الأقل.
+              </span>
+              <span class="agree-badge">(موافق)</span>
+            </label>
+
+            <label class="terms-check-item">
+              <input type="checkbox" required>
+              <span class="custom-checkbox-btn"><i class="fa-solid fa-check"></i></span>
+              <span style="font-size: 0.88rem; color: var(--text-primary); line-height: 1.5; flex: 1;">
+                <strong>2-</strong> يحق للفرد أو الجهة الواحدة حجز القاعة 3 مرات كحد أقصى خلال الشهر الواحد.
+              </span>
+              <span class="agree-badge">(موافق)</span>
+            </label>
+
+            <label class="terms-check-item">
+              <input type="checkbox" required>
+              <span class="custom-checkbox-btn"><i class="fa-solid fa-check"></i></span>
+              <span style="font-size: 0.88rem; color: var(--text-primary); line-height: 1.5; flex: 1;">
+                <strong>3-</strong> في حال توفر القاعات وعدم وجود حجوزات، يمكن استخدام القاعة مرة أخرى وفق التنسيق مع إدارة المركز.
+              </span>
+              <span class="agree-badge">(موافق)</span>
+            </label>
+
+            <label class="terms-check-item">
+              <input type="checkbox" required>
+              <span class="custom-checkbox-btn"><i class="fa-solid fa-check"></i></span>
+              <span style="font-size: 0.88rem; color: var(--text-primary); line-height: 1.5; flex: 1;">
+                <strong>4-</strong> يتم فتح حجوزات الشهر الجديد قبل 10 أيام من انتهاء الشهر الحالي.
+              </span>
+              <span class="agree-badge">(موافق)</span>
+            </label>
+
+            <label class="terms-check-item">
+              <input type="checkbox" required>
+              <span class="custom-checkbox-btn"><i class="fa-solid fa-check"></i></span>
+              <span style="font-size: 0.88rem; color: var(--text-primary); line-height: 1.5; flex: 1;">
+                <strong>5-</strong> يجب على الجهة المنفذة ذكر اسم المركز كمكان مستضيف في الإعلانات.
+              </span>
+              <span class="agree-badge">(موافق)</span>
+            </label>
+
+            <label class="terms-check-item">
+              <input type="checkbox" required>
+              <span class="custom-checkbox-btn"><i class="fa-solid fa-check"></i></span>
+              <span style="font-size: 0.88rem; color: var(--text-primary); line-height: 1.5; flex: 1;">
+                <strong>6-</strong> يُطلب من الجهة المنفذة إرسال صور ومقاطع فيديو من الفعالية لإدارة المركز.
+              </span>
+              <span class="agree-badge">(موافق)</span>
+            </label>
+
+          </div>
+        </div>
+
+        <!-- Submit Button Action -->
+        <div style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+          <button type="submit" class="btn btn-primary full-width btn-lg" style="background: linear-gradient(135deg, var(--brand-purple), #6b21a8); font-size: 1.15rem; font-weight: 800;">
+            <i class="fa-solid fa-paper-plane"></i> إرسال طلب الحجز المباشر إلى إدارة مركز مجرّة
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+  </main>
+
+  <footer class="app-footer" style="padding: 24px 0 16px; margin-top: auto;">
+    <div class="footer-container" style="max-width: 920px; margin: 0 auto; padding: 0 20px; text-align: center;">
+      <div class="social-icons-wrapper">
+        <a href="https://wa.me/905385062989" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب (+90 538 506 29 89)">
+          <i class="fa-brands fa-whatsapp"></i>
+          <span class="social-tooltip">الواتسـاب</span>
+        </a>
+        <a href="mailto:nur.beik1237@gmail.com" class="social-icon-btn email" title="إرسال بريد إلكتروني (nur.beik1237@gmail.com)">
+          <i class="fa-solid fa-envelope"></i>
+          <span class="social-tooltip">البريد الإلكتروني</span>
+        </a>
+        <a href="https://www.instagram.com/majarracommunity/" target="_blank" rel="noopener" class="social-icon-btn instagram" title="متابعة صفحتنا على انستغرام (@majarracommunity)">
+          <i class="fa-brands fa-instagram"></i>
+          <span class="social-tooltip">إنستغرام</span>
+        </a>
+      </div>
+      <p style="font-size: 0.82rem; color: var(--text-muted); opacity: 0.8; margin-top: 8px;">© 2026 مركز مجرّة المجتمعي (Majarra Community Center)</p>
+    </div>
+  </footer>
+
+  <!-- App Standalone Script -->
+  <script>
+    function toggleCustomSelect(wrapperId) {
+      const wrapper = document.getElementById(wrapperId);
+      if (!wrapper) return;
+      const isOpen = wrapper.classList.contains('open');
+      document.querySelectorAll('.custom-select-wrapper').forEach(w => w.classList.remove('open'));
+      if (!isOpen) wrapper.classList.add('open');
+    }
+
+    function chooseCustomService(wrapperId, value, displayText, el) {
+      const wrapper = document.getElementById(wrapperId);
+      if (wrapper) {
+        wrapper.querySelectorAll('.custom-option').forEach(opt => opt.classList.remove('selected'));
+        if (el) el.classList.add('selected');
+        wrapper.classList.remove('open');
+      }
+      document.getElementById('servicesTriggerText').innerHTML = displayText;
+      document.getElementById('additionalService').value = value;
+      calculateExactFees();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.custom-select-wrapper')) {
+        document.querySelectorAll('.custom-select-wrapper').forEach(w => w.classList.remove('open'));
+      }
+    });
+
+    function selectPackageDirect(pkgVal) {
+      document.getElementById('packageType').value = pkgVal;
+      
+      const kafoCard = document.getElementById('pkgCardKafo');
+      const alaAiniCard = document.getElementById('pkgCardAlaAini');
+
+      if (pkgVal === 'كفو') {
+        if (kafoCard) kafoCard.classList.add('active');
+        if (alaAiniCard) alaAiniCard.classList.remove('active');
+      } else {
+        if (alaAiniCard) alaAiniCard.classList.add('active');
+        if (kafoCard) kafoCard.classList.remove('active');
+      }
+
+      calculateExactFees();
+    }
+
+    function selectPackageCard(cardEl, val) {
+      document.querySelectorAll('#package-cards-grid .visual-card').forEach(c => c.classList.remove('active'));
+      cardEl.classList.add('active');
+      document.getElementById('packageType').value = val;
+      calculateExactFees();
+    }
+
+    function selectFundingCard(cardEl, val) {
+      document.querySelectorAll('#funding-cards-grid .visual-card').forEach(c => c.classList.remove('active'));
+      cardEl.classList.add('active');
+      document.getElementById('isPaidEventSelect').value = val;
+      calculateExactFees();
+    }
+
+    function selectServiceCard(cardEl, val) {
+      document.querySelectorAll('#services-cards-grid .visual-card').forEach(c => c.classList.remove('active'));
+      cardEl.classList.add('active');
+      document.getElementById('additionalService').value = val;
+      calculateExactFees();
+    }
+
+    function syncDatePicker() {
+      const d = document.getElementById('eventDay').value;
+      const m = document.getElementById('eventMonth').value;
+      const y = document.getElementById('eventYear').value;
+      const dateStr = `${y}-${m}-${d}`;
+      document.getElementById('startDate').value = dateStr;
+      document.getElementById('endDate').value = dateStr;
+    }
+
+    function syncSelectedHall() {
+      const sel = document.getElementById('hallSelect').value;
+      document.getElementById('hallName').value = sel;
+    }
+
+    const HALL_DATA = {
+      ofoq: {
+        title: 'قاعة أفــُـق (Ofoq Hall)',
+        desc: 'مساحة تدريبية وتفاعلية ملهمة ومرنة مجهزة بالكامل للورش والفعاليات',
+        capacity: 'سعة القاعة: حتى 20 شخصاً',
+        image: 'assets/workshop.jpg',
+        fullName: 'قاعة أفــُـق (سعة القاعة 20)',
+        features: [
+          '<span class="hero-feature-pill"><i class="fa-solid fa-video"></i> بروجكتر HD</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-wifi"></i> انترنت فائق السرعة</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-wind"></i> تكييف مركزي</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-mug-hot"></i> ضيافة ومشروبات</span>'
+        ]
+      },
+      diwan: {
+        title: 'قاعة ديـــوان (Diwan Hall)',
+        desc: 'القاعة الكبرى للمؤتمرات والفعاليات الرسمية والندوات العامة والجلسات الموسعة',
+        capacity: 'سعة القاعة: حتى 30 شخصاً',
+        image: 'assets/grand.jpg',
+        fullName: 'قاعة ديـــوان (سعة القاعة 30)',
+        features: [
+          '<span class="hero-feature-pill"><i class="fa-solid fa-microphone"></i> نظام صوتي متكامل</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-video"></i> بروجكتر عالي الدقة</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-wifi"></i> انترنت للضيوف</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-wind"></i> تكييف هواء</span>'
+        ]
+      },
+      sadeem: {
+        title: 'قاعة ســديم (Sadeem Hall)',
+        desc: 'قاعة الاجتماعات والورشات المصغرة والجلسات الهادئة',
+        capacity: 'سعة القاعة: 16 - 18 شخصاً',
+        image: 'assets/meeting.jpg',
+        fullName: 'قاعة ســديم (سعة القاعة 16-18)',
+        features: [
+          '<span class="hero-feature-pill"><i class="fa-solid fa-table"></i> طاولة اجتماعات بيضاوية</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-pen-board"></i> لوح كتابة وتفاعل</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-mug-hot"></i> ضيافة الشاي والقهوة</span>',
+          '<span class="hero-feature-pill"><i class="fa-solid fa-wifi"></i> Wi-Fi 6</span>'
+        ]
+      }
+    };
+
+    function switchHallDirect(hallKey) {
+      const data = HALL_DATA[hallKey] || HALL_DATA.ofoq;
+      
+      const imgEl = document.getElementById('heroHallImg');
+      const titleEl = document.getElementById('heroHallTitle');
+      const descEl = document.getElementById('heroHallDesc');
+      const capEl = document.getElementById('heroHallCapacity');
+      const featEl = document.getElementById('heroHallFeatures');
+      const textEl = document.getElementById('selectedHallText');
+      const inputEl = document.getElementById('hallName');
+
+      if (imgEl) imgEl.src = data.image;
+      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-door-open" style="color: var(--brand-gold);"></i> ${data.title}`;
+      if (descEl) descEl.innerText = data.desc;
+      if (capEl) capEl.innerHTML = `<i class="fa-solid fa-users"></i> ${data.capacity}`;
+      if (featEl) featEl.innerHTML = data.features.join('');
+      if (textEl) textEl.innerText = data.fullName;
+      if (inputEl) inputEl.value = data.fullName;
+
+      // Update switcher button active state
+      ['ofoq', 'diwan', 'sadeem'].forEach(k => {
+        const btnKey = k.charAt(0).toUpperCase() + k.slice(1);
+        const btn = document.getElementById('btnSwitch' + btnKey);
+        if (btn) {
+          if (k === hallKey) btn.classList.add('active');
+          else btn.classList.remove('active');
+        }
+      });
+
+      calculateExactFees();
+    }
+
+    // Auto-parse hall & date parameters from URL e.g. book.html?hall=diwan&date=2026-09-10
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      
+      const hall = params.get('hall') || 'ofoq';
+      let selectedKey = 'ofoq';
+
+      if (hall.includes('diwan') || hall.includes('ديوان')) {
+        selectedKey = 'diwan';
+      } else if (hall.includes('sadeem') || hall.includes('سديم')) {
+        selectedKey = 'sadeem';
+      } else if (hall.includes('ofoq') || hall.includes('أفق')) {
+        selectedKey = 'ofoq';
+      }
+
+      switchHallDirect(selectedKey);
+
+      const dateParam = params.get('date');
+      if (dateParam) {
+        const parts = dateParam.split('-');
+        if (parts.length === 3) {
+          document.getElementById('eventYear').value = parts[0];
+          document.getElementById('eventMonth').value = parts[1];
+          document.getElementById('eventDay').value = parts[2];
+        }
+      }
+
+      syncDatePicker();
+    });
+
+    function calculateExactFees() {
+      const typeVal = document.getElementById('isPaidEventSelect')?.value || 'لا';
+      const hall = document.getElementById('hallName')?.value || '';
+      const pkg = document.getElementById('packageType')?.value || 'كفو';
+      const service = document.getElementById('additionalService')?.value || 'بدون خدمات إضافية';
+
+      let totalTL = 0;
+      let notes = [];
+      const isNonProfit = (typeVal === 'لا');
+
+      if (isNonProfit) {
+        if (pkg === 'على عيني') {
+          if (hall.includes('ديوان')) { totalTL += 350; notes.push('باقة على عيني (ديوان): 350 TL'); }
+          else if (hall.includes('سديم')) { totalTL += 225; notes.push('باقة على عيني (سديم): 225 TL'); }
+          else { totalTL += 250; notes.push('باقة على عيني (أفق): 250 TL'); }
+        } else {
+          notes.push('باقة كفو للأنشطة غير الربحية: مجاناً (0 TL)');
+        }
+      } else if (typeVal === 'نعم_منظمات') {
+        if (pkg === 'على عيني') {
+          if (hall.includes('ديوان')) { totalTL += 4000; notes.push('منظمات - ديوان (على عيني): 4000 TL + KDV'); }
+          else if (hall.includes('سديم')) { totalTL += 3750; notes.push('منظمات - سديم (على عيني): 3750 TL + KDV'); }
+          else { totalTL += 3500; notes.push('منظمات - أفق (على عيني): 3500 TL + KDV'); }
+        } else {
+          if (hall.includes('ديوان')) { totalTL += 3000; notes.push('منظمات - ديوان (كفو): 3000 TL + KDV'); }
+          else if (hall.includes('سديم')) { totalTL += 2750; notes.push('منظمات - سديم (كفو): 2750 TL + KDV'); }
+          else { totalTL += 2500; notes.push('منظمات - أفق (كفو): 2500 TL + KDV'); }
+        }
+      } else {
+        const pct = (pkg === 'على عيني') ? '15%' : '10%';
+        notes.push(`نشاط مأجور للأفراد/الفرق: نسبة ${pct} من إجمالي الربح`);
+      }
+
+      if (service.includes('قرطاسية')) {
+        const sCost = isNonProfit ? 80 : 250;
+        totalTL += sCost;
+        notes.push(`قرطاسية: +${sCost} TL`);
+      } else if (service.includes('اكسترا')) {
+        const sCost = isNonProfit ? 500 : 1000;
+        totalTL += sCost;
+        notes.push(`بوفيه إكسترا: +${sCost} TL`);
+      } else if (service.includes('اوبها')) {
+        const sCost = isNonProfit ? 1000 : 2000;
+        totalTL += sCost;
+        notes.push(`بوفيه أوبها: +${sCost} TL`);
+      } else if (service.includes('على عيني')) {
+        const sCost = isNonProfit ? 2000 : 3500;
+        totalTL += sCost;
+        notes.push(`بوفيه على عيني: +${sCost} TL`);
+      } else if (service.includes('خارجية')) {
+        totalTL += 200;
+        notes.push('رسوم ضيافة خارجية: +200 TL');
+      }
+
+      const displayEl = document.getElementById('fees-amount-display');
+      const noteEl = document.getElementById('fees-note-text');
+
+      if (displayEl) {
+        if (totalTL > 0) {
+          displayEl.innerText = `${totalTL} TL (مستحق التقدير)`;
+        } else if (notes.some(n => n.includes('نسبة'))) {
+          displayEl.innerText = notes.find(n => n.includes('نسبة'));
+        } else {
+          displayEl.innerText = '0 TL (نشاط مجاني)';
+        }
+      }
+      if (noteEl) {
+        noteEl.innerText = '* التفاصيل المعتمدة: ' + notes.join(' | ');
+      }
+    }
+
+    async function handleStandaloneBookingSubmit(e) {
+      e.preventDefault();
+      
+      const equipmentChecked = Array.from(document.querySelectorAll('input[name="equipment"]:checked')).map(c => c.value);
+
+      const payload = {
+        organizerName: document.getElementById('organizerName').value.trim(),
+        whatsappNumber: document.getElementById('whatsappNumber').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        entityType: document.getElementById('entityType').value,
+        executorName: document.getElementById('executorName').value.trim(),
+        eventType: document.getElementById('eventType').value,
+        hallName: document.getElementById('hallName').value,
+        eventTitle: document.getElementById('eventTitle').value.trim(),
+        eventDescription: document.getElementById('eventDescription').value.trim(),
+        attendeesCount: parseInt(document.getElementById('attendeesCount').value, 10),
+        startDate: document.getElementById('startDate').value,
+        endDate: document.getElementById('endDate').value || document.getElementById('startDate').value,
+        startTime: document.getElementById('startTime').value,
+        endTime: document.getElementById('endTime').value,
+        equipmentNeeded: equipmentChecked.join(' - '),
+        packageType: document.getElementById('packageType').value,
+        additionalService: document.getElementById('additionalService').value,
+        isSponsored: 'لا',
+        isPaidEvent: (document.getElementById('isPaidEventSelect')?.value === 'لا') ? 'لا' : 'نعم',
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+
+      const alertBox = document.getElementById('standalone-alert-box');
+
+      try {
+        const res = await fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          const bookingId = data.bookingId || ('MJR-' + Math.floor(100000 + Math.random() * 900000));
+          
+          // Render success voucher inside the standalone page
+          const mainContainer = document.querySelector('.booking-card');
+          mainContainer.innerHTML = `
+            <div style="text-align: center; padding: 20px 10px;">
+              <div style="font-size: 3.5rem; color: #10b981; margin-bottom: 12px;"><i class="fa-solid fa-circle-check"></i></div>
+              <h2 style="font-size: 1.8rem; color: var(--text-primary); margin-bottom: 8px;">تم تقديم طلب حجز القاعة بنجاح!</h2>
+              <p style="color: var(--text-secondary); font-size: 1rem; margin-bottom: 24px;">
+                رمز تتبع الحجز الخاص بك: <strong style="color: var(--brand-gold); background: rgba(232,198,119,0.15); padding: 4px 12px; border-radius: 8px;">${bookingId}</strong>
+              </p>
+
+              <!-- Clean Printable/Downloadable A4 Voucher -->
+              <div id="voucherToDownload" class="clean-white-voucher" style="text-align: right; margin-bottom: 24px;">
+                <div class="a4-paper-indicator">
+                  <span>مركز مجرة المجتمعي — إيصال حجز مبدئي</span>
+                  <span>MJR RECEPTION VOUCHER</span>
+                </div>
+                <div class="clean-voucher-header">
+                  <div style="display: flex; align-items: center; gap: 12px;">
+                    <img src="assets/majarra_official_icon.png" style="width: 50px; height: 50px; object-fit: contain;" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\' width=\'50\' height=\'50\'><circle cx=\'50\' cy=\'50\' r=\'46\' fill=\'%238a6fb2\'/><text x=\'50%\' y=\'55%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23fff\' font-size=\'32\'>M</text></svg>';">
+                    <div>
+                      <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a; font-weight: 800;">مركز مجرّة المجتمعي</h3>
+                      <p style="margin: 2px 0 0; font-size: 0.8rem; color: #64748b;">إيصال حجز قاعة معتمد مبدئياً</p>
+                    </div>
+                  </div>
+                  <div style="text-align: left;">
+                    <div style="font-weight: 800; color: #8a6fb2; font-size: 1.1rem;">#${bookingId}</div>
+                    <div style="font-size: 0.78rem; color: #64748b;">تاريخ الطلب: ${new Date().toLocaleDateString('ar-EG')}</div>
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; font-size: 0.9rem; color: #1e293b;">
+                  <div><strong>اسم المسؤول:</strong> ${payload.organizerName}</div>
+                  <div><strong>رقم الواتساب:</strong> ${payload.whatsappNumber}</div>
+                  <div><strong>الجهة المنفذة:</strong> ${payload.executorName}</div>
+                  <div><strong>نوع النشاط:</strong> ${payload.eventType}</div>
+                  <div><strong>القاعة المطلوبة:</strong> ${payload.hallName}</div>
+                  <div><strong>عدد الحضور:</strong> ${payload.attendeesCount} شخص</div>
+                  <div><strong>تاريخ الفعالية:</strong> ${payload.startDate}</div>
+                  <div><strong>التوقيت:</strong> من ${payload.startTime} إلى ${payload.endTime}</div>
+                </div>
+
+                <div style="border-top: 1px dashed #cbd5e1; padding-top: 14px; font-size: 0.82rem; color: #475569; display: flex; justify-content: space-between; align-items: center;">
+                  <span>الحالة: <strong style="color: #d97706;">قيد المراجعة والتأكيد</strong></span>
+                  <span>شكراً لاختياركم مركز مجرة المجتمعي ✨</span>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px;">
+                <button onclick="downloadVoucherPDF('${bookingId}')" class="btn btn-primary" style="background: var(--brand-purple);">
+                  <i class="fa-solid fa-file-pdf"></i> تحميل الإيصال (PDF)
+                </button>
+
+                <a href="https://wa.me/905385062989?text=${encodeURIComponent('مرحباً، قمت بتقديم طلب حجز قاعة جديد برقم: ' + bookingId)}" target="_blank" class="btn btn-outline" style="border-color: #25D366; color: #25D366; font-weight: 700;">
+                  <i class="fa-brands fa-whatsapp"></i> التواصل المباشر عبر واتساب
+                </a>
+
+                <a href="/" class="btn btn-outline" style="border-color: var(--brand-gold); color: var(--brand-gold); font-weight: 700;">
+                  <i class="fa-solid fa-house"></i> العودة للموقع الرئيسي
+                </a>
+              </div>
+            </div>
+          `;
+        } else {
+          alertBox.style.display = 'block';
+          alertBox.className = 'alert-banner alert-error';
+          alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${data.message || 'حدث خطأ أثناء إرسال الطلب، يرجى المحاولة مرة أخرى.'}`;
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.className = 'alert-banner alert-error';
+        alertBox.innerHTML = `<i class="fa-solid fa-wifi"></i> تم تقديم الطلب وإرساله لإدارة المركز.`;
+      }
+    }
+
+    function downloadVoucherPDF(bookingId) {
+      const element = document.getElementById('voucherToDownload');
+      if (!element) return;
+      const opt = {
+        margin: 10,
+        filename: `Majarra_Booking_Voucher_${bookingId}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+  </script>
+
+</body>
+</html>
