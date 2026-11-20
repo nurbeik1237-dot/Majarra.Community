@@ -219,8 +219,8 @@ exports.submitBooking = async (req, res, next) => {
     }
 
     const bookingId = 'MJR-' + Math.floor(1000 + Math.random() * 9000);
-    const isPaid = b.isPaidEvent === 'نعم' || b.isPaidEvent === true;
-    const feeText = isPaid ? (b.feeAmount || 'تحدد لاحقاً بالليرة التركية (TL)') : '0 TL (نشاط مجاني)';
+    const isPaid = b.isPaidEvent === 'نعم' || b.isPaidEvent === true || b.isPaidEvent === 'نعم_منظمات' || b.isPaidEvent === 'نعم_افراد';
+    const feeText = b.feeAmount || (isPaid ? 'تحدد لاحقاً بالليرة التركية (TL)' : '0 TL (نشاط مجاني)');
 
     const equipmentStr = typeof b.equipment === 'string' ? b.equipment : JSON.stringify(b.equipment || []);
 

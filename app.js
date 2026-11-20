@@ -502,6 +502,10 @@ function applyLanguageUI() {
 
 // --- DYNAMIC BOOKING FEES CALCULATION IN TURKISH LIRA (TL) ---
 function updateBookingFeesDisplay() {
+  if (typeof calculateExactFees === 'function') {
+    calculateExactFees();
+    return;
+  }
   const paidRadio = document.querySelector('input[name="isPaidEvent"]:checked');
   const isPaid = paidRadio ? paidRadio.value : 'لا';
   
@@ -511,35 +515,11 @@ function updateBookingFeesDisplay() {
   if (!displayEl || !noteEl) return;
 
   if (isPaid === 'نعم') {
-    if (currentLang === 'tr') {
-      displayEl.innerText = 'Daha Sonra Belirlenecek (TL)';
-      noteEl.innerText = '* Uyarı: Ücretli etkinliklerin ücreti, başvurunun incelenmesinin ardından merkez yönetimi ile belirlenecektir.';
-    } else if (currentLang === 'en') {
-      displayEl.innerText = 'To Be Determined Later (TL)';
-      noteEl.innerText = '* Notice: For paid events, fees will be determined in Turkish Lira (TL) upon review by center management.';
-    } else {
-      displayEl.innerText = 'تحدد لاحقاً بالليرة التركية (TL)';
-      noteEl.innerText = '* تنبيه: للأنشطة المأجورة، يتم تحديد قيمة الرسوم بالليرة التركية (TL) بالتنسيق مع إدارة المركز بعد تدقيق الطلب.';
-    }
-    displayEl.style.background = 'var(--accent-rose)'; // Red warning color
-    displayEl.style.color = '#ffffff';
-    displayEl.style.boxShadow = '0 2px 10px rgba(239, 68, 68, 0.4)';
-    noteEl.style.color = 'var(--accent-rose)';
+    displayEl.innerText = 'تحدد لاحقاً بالليرة التركية (TL)';
+    noteEl.innerText = '* تنبيه: للأنشطة المأجورة، يتم تحديد قيمة الرسوم بالليرة التركية (TL) بالتنسيق مع إدارة المركز بعد تدقيق الطلب.';
   } else {
-    if (currentLang === 'tr') {
-      displayEl.innerText = '0 TL (Ücretsiz Etkinlik)';
-      noteEl.innerText = '* Tüm işlemler Türk Lirası (TL) üzerinden yapılır. Ücretsiz etkinlikler tamamen 0 TLdir.';
-    } else if (currentLang === 'en') {
-      displayEl.innerText = '0 TL (Free Event)';
-      noteEl.innerText = '* All transactions are calculated in Turkish Lira (TL). Free events are 100% free (0 TL).';
-    } else {
-      displayEl.innerText = '0 TL (نشاط مجاني)';
-      noteEl.innerText = '* كافة التعاملات والرسوم تحسب بالليرة التركية (TL). الأنشطة غير المأجورة مجانية بالكامل (0 TL).';
-    }
-    displayEl.style.background = 'var(--brand-gold)';
-    displayEl.style.color = '#0f172a';
-    displayEl.style.boxShadow = '0 2px 8px rgba(232, 198, 119, 0.3)';
-    noteEl.style.color = 'var(--text-muted)';
+    displayEl.innerText = '0 TL (نشاط مجاني)';
+    noteEl.innerText = '* كافة التعاملات والرسوم تحسب بالليرة التركية (TL). الأنشطة غير المأجورة مجانية بالكامل (0 TL).';
   }
 }
 

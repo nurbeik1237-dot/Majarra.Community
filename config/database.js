@@ -192,7 +192,7 @@ async function initDatabase() {
       await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة الانتساب الى مجتمع مجرة', '#form-membership', 'fa-user-plus', 'link', 2)`);
       await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('شارك فكرتك مع مركز مجرة', '#form-idea', 'fa-lightbulb', 'link', 3)`);
       await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة التسجيل في نادي روئية', '#form-ruya', 'fa-graduation-cap', 'link', 4)`);
-      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة حجز القاعات في مركز مجرة 🏛️', 'index.html', 'fa-calendar-check', 'link', 5)`);
+      await dbRun(`INSERT INTO bio_links (title, url, icon, linkType, sortOrder) VALUES ('استمارة حجز القاعات في مركز مجرة 🏛️', 'book.html', 'fa-calendar-check', 'link', 5)`);
     }
 
     await dbRun(`
