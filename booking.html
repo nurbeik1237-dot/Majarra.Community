@@ -73,7 +73,7 @@
     </div>
       
     <!-- Alert Notification Banner -->
-    <div id="standalone-alert-box" class="alert-banner" style="display: none; margin-top: 6px; margin-bottom: 10px;"></div>
+    <div id="standalone-alert-box" class="alert-banner" style="display: none !important;"></div>
 
     <form id="standaloneBookingForm" novalidate onsubmit="handleStandaloneBookingSubmit(event)">
       <!-- WIZARD STEP 1: ENTITY CLASSIFICATION & SESSION PACE (الخطوة 1: تصنيف الجهة والوتيرة) -->
@@ -316,7 +316,7 @@
             <input type="hidden" id="startDateInput" name="startDateInput">
             <input type="hidden" id="endDateInput" name="endDateInput">
             <!-- 10-Day Advance Booking Notice Alert -->
-            <div id="advanceNoticeAlert" class="alert-banner" style="display: none; margin-top: 6px; margin-bottom: 10px;"></div>
+            <div id="advanceNoticeAlert" class="alert-banner" style="display: none !important;"></div>
           </div>
 
           <!-- Hidden Date Inputs for Backward Compatibility -->
@@ -531,7 +531,7 @@
           </div>
 
           <!-- LIVE SLOT CONFLICT ALERT CONTAINER -->
-          <div id="slot-conflict-alert" style="margin-top: 6px; margin-bottom: 10px; display: none;"></div>
+          <div id="slot-conflict-alert" style="display: none !important;"></div>
         </div>
       
           <!-- STEP 4 NAVIGATION ACTIONS -->
@@ -714,7 +714,7 @@
       </div>
 
         <!-- LOCAL STEP 6 ALERT BOX -->
-        <div id="step6-alert-box" class="alert-banner" style="display: none; margin-top: 6px; margin-bottom: 10px;"></div>
+        <div id="step6-alert-box" class="alert-banner" style="display: none !important;"></div>
 
         <!-- STEP 6 NAVIGATION ACTIONS & FINAL SUBMISSION -->
         <div class="step-nav-actions" style="margin-top: 18px; margin-bottom: 20px;">
@@ -920,7 +920,8 @@
       }
       const alertBox = document.getElementById('standalone-alert-box');
       if (alertBox && alertBox.innerText.includes('وتيرة')) {
-        alertBox.style.display = 'none';
+        alertBox.style.setProperty('display', 'none', 'important');
+        alertBox.innerHTML = '';
       }
 
       if (typeof updateWizardSummaryReview === 'function') updateWizardSummaryReview();
@@ -938,7 +939,8 @@
       }
       const alertBox = document.getElementById('standalone-alert-box');
       if (alertBox && alertBox.innerText.includes('تصنيف الجهة')) {
-        alertBox.style.display = 'none';
+        alertBox.style.setProperty('display', 'none', 'important');
+        alertBox.innerHTML = '';
       }
 
       const cardVol = document.getElementById('entityChoiceVolunteer');
@@ -1265,7 +1267,7 @@
       }
       const alertBox = document.getElementById('standalone-alert-box');
       if (alertBox) {
-        alertBox.style.display = 'flex';
+        alertBox.style.setProperty('display', 'flex', 'important');
         alertBox.className = 'alert-banner alert-error';
         alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <strong>${errorMsg}</strong>`;
         alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1349,13 +1351,17 @@
       } else {
         // 3. Normal booking (1 to 10 days in advance e.g. 1 day, 2 days, 5 days, 10 days):
         // NO BANNER SHOWN AT ALL!
-        noticeBox.style.display = 'none';
+        noticeBox.style.setProperty('display', 'none', 'important');
+        noticeBox.innerHTML = '';
       }
     }
 
     function validateCurrentStep(step) {
       const alertBox = document.getElementById('standalone-alert-box');
-      if (alertBox) alertBox.style.display = 'none';
+      if (alertBox) {
+        alertBox.style.setProperty('display', 'none', 'important');
+        alertBox.innerHTML = '';
+      }
 
       // Step 1: Entity classification & session type
       if (step === 1) {
@@ -2957,7 +2963,7 @@
         }
         const targetAlert = (stepNum === 6 && step6AlertBox) ? step6AlertBox : (topAlertBox || step6AlertBox);
         if (targetAlert) {
-          targetAlert.style.display = 'flex';
+          targetAlert.style.setProperty('display', 'flex', 'important');
           targetAlert.className = 'alert-banner alert-error';
           targetAlert.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <strong>${errorMsg}</strong>`;
           targetAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -7821,14 +7821,50 @@ select:-webkit-autofill {
 /* ==========================================================================
    COMPACT BORDERLESS MINIMALIST ALERTS & CALLOUTS FOR BOOKING FORM
    ========================================================================== */
-.booking-standalone-container .alert-banner,
-.booking-standalone-container .alert-banner.alert-error,
-.booking-standalone-container .alert-banner.error,
-.booking-standalone-container .alert-banner.danger,
-.booking-standalone-container .alert-banner.warning,
-.booking-standalone-container .alert-banner.success,
+/* Empty or hidden alerts must NEVER be displayed or take any visual space */
+.booking-standalone-container .alert-banner:empty,
+.booking-standalone-container .alert-banner[style*="display: none"],
+.booking-standalone-container .alert-banner[style*="display:none"],
+.booking-standalone-container #standalone-alert-box:empty,
+.booking-standalone-container #standalone-alert-box[style*="display: none"],
+.booking-standalone-container #standalone-alert-box[style*="display:none"],
+.booking-standalone-container #advanceNoticeAlert:empty,
+.booking-standalone-container #advanceNoticeAlert[style*="display: none"],
+.booking-standalone-container #advanceNoticeAlert[style*="display:none"],
+.booking-standalone-container #step6-alert-box:empty,
+.booking-standalone-container #step6-alert-box[style*="display: none"],
+.booking-standalone-container #step6-alert-box[style*="display:none"],
+.booking-standalone-container #slot-conflict-alert:empty,
+.booking-standalone-container #slot-conflict-alert[style*="display: none"],
+.booking-standalone-container #slot-conflict-alert[style*="display:none"],
+.booking-standalone-container #calNoticeAlert[style*="display: none"],
+.booking-standalone-container #calNoticeAlert[style*="display:none"] {
+  display: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  overflow: hidden !important;
+}
+
+.booking-standalone-container .alert-banner:not(:empty),
+.booking-standalone-container .alert-banner.alert-error:not(:empty),
+.booking-standalone-container .alert-banner.error:not(:empty),
+.booking-standalone-container .alert-banner.danger:not(:empty),
+.booking-standalone-container .alert-banner.warning:not(:empty),
+.booking-standalone-container .alert-banner.success:not(:empty),
 .booking-standalone-container #slot-conflict-alert > div,
-.booking-standalone-container #advanceNoticeAlert,
+.booking-standalone-container #advanceNoticeAlert:not(:empty),
 .compact-conflict-box,
 .compact-warning-box,
 .compact-success-box {
@@ -7848,10 +7884,10 @@ select:-webkit-autofill {
   text-align: right !important;
 }
 
-.booking-standalone-container .alert-banner,
-.booking-standalone-container .alert-banner.alert-error,
-.booking-standalone-container .alert-banner.error,
-.booking-standalone-container .alert-banner.danger,
+.booking-standalone-container .alert-banner:not(:empty),
+.booking-standalone-container .alert-banner.alert-error:not(:empty),
+.booking-standalone-container .alert-banner.error:not(:empty),
+.booking-standalone-container .alert-banner.danger:not(:empty),
 .compact-conflict-box {
   background: rgba(239, 68, 68, 0.08) !important;
   color: #FCA5A5 !important;
@@ -7867,8 +7903,8 @@ select:-webkit-autofill {
   color: #F87171 !important;
 }
 
-.booking-standalone-container .alert-banner.warning,
-.booking-standalone-container #advanceNoticeAlert.warning,
+.booking-standalone-container .alert-banner.warning:not(:empty),
+.booking-standalone-container #advanceNoticeAlert.warning:not(:empty),
 .compact-warning-box {
   background: rgba(245, 158, 11, 0.07) !important;
   color: #FCD34D !important;
@@ -7884,7 +7920,7 @@ select:-webkit-autofill {
   color: #FBBF24 !important;
 }
 
-.booking-standalone-container .alert-banner.success,
+.booking-standalone-container .alert-banner.success:not(:empty),
 .compact-success-box {
   align-items: center !important;
   background: rgba(16, 185, 129, 0.08) !important;
