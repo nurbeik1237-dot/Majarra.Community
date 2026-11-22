@@ -1,0 +1,29 @@
+{
+  "watch": [
+    "server.js",
+    "controllers",
+    "routes",
+    "services",
+    "middleware",
+    "config",
+    "views"
+  ],
+  "ext": "js,json,ejs,html,css",
+  "ignore": [
+    "*.db",
+    "*.db-journal",
+    "*.db-wal",
+    "*.db-shm",
+    "*.sqlite",
+    "*.sqlite3",
+    "*.log",
+    "data/**",
+    "uploads/**",
+    "tests/**",
+    "backups/**",
+    "*.zip",
+    "public/*.zip",
+    "node_modules/**"
+  ],
+  "delay": "1000"
+}

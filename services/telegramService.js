@@ -9,7 +9,8 @@ const https = require('https');
 
 // 1. Send 100% Free Zero-Config Mobile Push Alert via ntfy.sh
 async function sendNtfyBookingAlert(booking) {
-  const topic = process.env.NTFY_TOPIC || 'majarra-center-booking-nurbeik1237';
+  const topic = (process.env.NTFY_TOPIC || '').trim();
+  if (!topic) return false;
   
   const cleanPhone = (booking.whatsappNumber || '').replace(/[^\d+]/g, '');
   const waLink = `https://wa.me/${cleanPhone.startsWith('+') ? cleanPhone.slice(1) : cleanPhone}`;
@@ -41,7 +42,7 @@ async function sendNtfyBookingAlert(booking) {
 
   return new Promise((resolve) => {
     const req = https.request(options, (res) => {
-      console.log(`📱 ntfy Mobile Push Notification sent to topic [${topic}]! Status: ${res.statusCode}`);
+      console.log(`📱 ntfy Mobile Push Notification sent! Status: ${res.statusCode}`);
       resolve(true);
     });
 
@@ -117,6 +118,83 @@ async function sendTelegramBookingAlert(booking) {
   });
 }
 
+async function sendEventRegistrationPushAlert(event, registration) {
+  const topic = (process.env.NTFY_TOPIC || '').trim();
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+
+  const cleanPhone = (registration.phone || '').replace(/[^\d+]/g, '');
+  const waLink = `https://wa.me/${cleanPhone.startsWith('+') ? cleanPhone.slice(1) : cleanPhone}`;
+
+  const message = `
+📝 تسجيل جديد في فعالية: "${event.title}"
+👤 الاسم: ${registration.name}
+📱 الواتساب: ${registration.phone}
+📧 الإيميل: ${registration.email || 'غير مدخل'}
+🔗 رابط الفعالية: /e/${event.slug}
+  `.trim();
+
+  // ntfy push alert
+  if (topic) {
+    try {
+      const options = {
+        hostname: 'ntfy.sh',
+        port: 443,
+        path: `/${topic}`,
+        method: 'POST',
+        headers: {
+          'Title': encodeURIComponent(`📝 تسجيل جديد - ${event.title}`),
+          'Priority': 'high',
+          'Tags': 'memo,user,star',
+          'Click': waLink,
+          'Content-Type': 'text/plain; charset=utf-8'
+        }
+      };
+      const req = https.request(options, res => {
+        console.log(`📱 ntfy Event Alert sent! Status: ${res.statusCode}`);
+      });
+      req.on('error', (err) => {
+        console.warn('⚠️ ntfy Event Alert error:', err.message);
+      });
+      req.write(Buffer.from(message, 'utf-8'));
+      req.end();
+    } catch (e) {}
+  }
+
+  // telegram push alert
+  if (botToken && chatId) {
+    try {
+      const tgMsg = `
+📝 *تسجيل جديد في فعالية:* "${event.title}"
+━━━━━━━━━━━━━━━━━━━━
+👤 *الاسم:* ${registration.name}
+📱 *الواتساب:* \`${registration.phone}\`
+📧 *الإيميل:* ${registration.email || 'غير مدخل'}
+
+💬 [مراسلة المتقدم عبر الواتساب](${waLink})
+━━━━━━━━━━━━━━━━━━━━
+      `.trim();
+
+      const data = JSON.stringify({ chat_id: chatId, text: tgMsg, parse_mode: 'Markdown' });
+      const options = {
+        hostname: 'api.telegram.org',
+        port: 443,
+        path: `/bot${botToken}/sendMessage`,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
+      };
+      const req = https.request(options, res => {
+        console.log(`📱 Telegram Event Alert sent! Status: ${res.statusCode}`);
+      });
+      req.on('error', (err) => {
+        console.warn('⚠️ Telegram Event Alert error:', err.message);
+      });
+      req.write(data);
+      req.end();
+    } catch (e) {}
+  }
+}
+
 async function sendInstantPushAlerts(booking) {
   await Promise.allSettled([
     sendNtfyBookingAlert(booking),
@@ -127,5 +205,7 @@ async function sendInstantPushAlerts(booking) {
 module.exports = {
   sendInstantPushAlerts,
   sendNtfyBookingAlert,
-  sendTelegramBookingAlert
+  sendTelegramBookingAlert,
+  sendEventRegistrationPushAlert
 };
+

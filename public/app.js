@@ -21,6 +21,13 @@ const SUPER_AUTH_KEY = 'majarra_super_admin_auth';
 const LANG_KEY = 'majarra_lang';
 
 let bookings = [];
+try {
+  Object.defineProperty(window, 'bookings', {
+    get: () => bookings,
+    set: (v) => { bookings = v; },
+    configurable: true
+  });
+} catch (e) {}
 let currentLang = 'ar'; // Default Language is Arabic
 
 // MASTER BUTTON ASYNC ACTION ENGINE & FEEDBACK RUNNER
@@ -1087,9 +1094,20 @@ async function loadSettingsFromStorage() {
         window.MAJARRA_PRICING_TABLE = Object.assign({}, window.MAJARRA_PRICING_TABLE, remoteData.pricingMatrix);
         localStorage.setItem('majarra_pricing_table', JSON.stringify(window.MAJARRA_PRICING_TABLE));
       }
-      if (remoteData.bookingFields && Array.isArray(remoteData.bookingFields) && remoteData.bookingFields.length > 0) {
-        window.MAJARRA_BOOKING_FIELDS = remoteData.bookingFields;
-        localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
+      if (remoteData.bookingFields && Array.isArray(remoteData.bookingFields)) {
+        const standardKeys = [
+          'organizerName', 'whatsappNumber', 'email', 'executorName',
+          'eventType', 'attendeesCount', 'eventTitle', 'eventDescription'
+        ];
+        const dummyKeys = [
+          'q_media_coverage', 'q_media_package', 'q_extra_chairs', 'q_hall_compliance'
+        ];
+        const cleanCustom = remoteData.bookingFields.filter(f => !standardKeys.includes(f.id) && !dummyKeys.includes(f.id) && !f.isSystem);
+        window.MAJARRA_BOOKING_FIELDS = cleanCustom;
+        localStorage.setItem('majarra_booking_fields', JSON.stringify(cleanCustom));
+      } else {
+        window.MAJARRA_BOOKING_FIELDS = [];
+        localStorage.setItem('majarra_booking_fields', JSON.stringify([]));
       }
 
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(siteSettings));
@@ -1171,7 +1189,7 @@ function sanitizeBookingObject(b) {
   return {
     id: safeStr(b.id) || ('MJR-' + Math.floor(1000 + Math.random() * 9000)),
     organizerName: safeStr(b.organizerName) || 'مسؤول غير معروف',
-    whatsappNumber: safeStr(b.whatsappNumber) || '+905385062989',
+    whatsappNumber: safeStr(b.whatsappNumber) || '05000000000',
     email: safeStr(b.email) || 'info@majarra.org',
     entityType: safeStr(b.entityType) || 'فرد مستقل',
     executorName: safeStr(b.executorName) || 'جهة غير محددة',
@@ -1184,6 +1202,8 @@ function sanitizeBookingObject(b) {
     endDate: safeStr(b.endDate) || safeStr(b.startDate) || '2026-09-02',
     startTime: safeStr(b.startTime) || '10:00',
     endTime: safeStr(b.endTime) || '12:00',
+    sessionType: safeStr(b.sessionType) || 'single',
+    coordinatorContacted: b.coordinatorContacted !== undefined ? b.coordinatorContacted : 0,
     instagramLink: safeStr(b.instagramLink),
     facebookLink: safeStr(b.facebookLink),
     linkedinLink: safeStr(b.linkedinLink),
@@ -1194,6 +1214,7 @@ function sanitizeBookingObject(b) {
     feeAmount: safeStr(b.feeAmount) || defaultFee,
     packageType: safeStr(b.packageType) || 'حجز قاعة معتمد',
     additionalService: safeStr(b.additionalService) || 'بدون خدمات إضافية',
+    customFields: b.customFields || '',
     status: safeStr(b.status) || 'pending',
     createdAt: safeStr(b.createdAt) || new Date().toISOString()
   };
@@ -1218,7 +1239,7 @@ function loadInitialDemoData() {
     {
       id: 'MJR-1001',
       organizerName: 'مجد العلي',
-      whatsappNumber: '+905385062989',
+      whatsappNumber: '05000000001',
       email: 'majd@example.com',
       entityType: 'منظمة غير ربحية',
       executorName: 'مبادرة مسار الإبداعية',
@@ -1305,7 +1326,7 @@ function loadInitialDemoData() {
     {
       id: 'MJR-1004',
       organizerName: 'المهندس حسان الراعي',
-      whatsappNumber: '+905385062989',
+      whatsappNumber: '05000000002',
       email: 'hassan@example.com',
       entityType: 'منظمة غير ربحية',
       executorName: 'مؤسسة ابتكار للحلول الرقمية',
@@ -1460,6 +1481,7 @@ function switchAdminSubTab(subTabId) {
     archive: { icon: 'fa-solid fa-box-archive', text: 'الأرشيف الرقمي' },
     feedbacks: { icon: 'fa-solid fa-star', text: 'تقييمات الرواد' },
     bio: { icon: 'fa-solid fa-link', text: 'إدارة الروابط' },
+    pc: { icon: 'fa-solid fa-desktop', text: 'محطات الـ PC الثلاث' },
     halls: { icon: 'fa-solid fa-door-open', text: 'القاعات والأسعار' },
     settings: { icon: 'fa-solid fa-sliders', text: 'الإعدادات العامة' },
     analytics: { icon: 'fa-solid fa-chart-pie', text: 'الإحصائيات' }
@@ -1485,6 +1507,10 @@ function switchAdminSubTab(subTabId) {
   }
   if (subTabId === 'requests' && !checkView('bookings')) {
     if (typeof Toast !== 'undefined') Toast.show('error', 'عذراً، قسم الحجوزات الواردة محجوب عن حسابك.');
+    return;
+  }
+  if (subTabId === 'pc' && !checkView('pc') && !checkView('bookings')) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'عذراً، قسم محطات الـ PC محجوب عن حسابك.');
     return;
   }
   if (subTabId === 'calendar' && !checkView('calendar')) {
@@ -1542,6 +1568,7 @@ function switchAdminSubTab(subTabId) {
   const allViews = [
     'admin-hub-view',
     'admin-requests-view',
+    'admin-pc-view',
     'admin-calendar-view',
     'admin-analytics-view',
     'admin-archive-view',
@@ -1570,6 +1597,10 @@ function switchAdminSubTab(subTabId) {
     if (document.getElementById('subTabRequests')) document.getElementById('subTabRequests').classList.add('active');
     if (document.getElementById('admin-requests-view')) document.getElementById('admin-requests-view').style.display = 'block';
     renderBookingsTable();
+  } else if (subTabId === 'pc') {
+    if (document.getElementById('subTabPc')) document.getElementById('subTabPc').classList.add('active');
+    if (document.getElementById('admin-pc-view')) document.getElementById('admin-pc-view').style.display = 'block';
+    loadAdminPcData();
   } else if (subTabId === 'calendar') {
     if (document.getElementById('subTabCalendar')) document.getElementById('subTabCalendar').classList.add('active');
     if (document.getElementById('admin-calendar-view')) document.getElementById('admin-calendar-view').style.display = 'block';
@@ -1585,7 +1616,7 @@ function switchAdminSubTab(subTabId) {
   } else if (subTabId === 'archive') {
     if (document.getElementById('subTabArchive')) document.getElementById('subTabArchive').classList.add('active');
     if (document.getElementById('admin-archive-view')) document.getElementById('admin-archive-view').style.display = 'block';
-    switchArchiveSubTab(currentArchiveSubTab || 'members');
+    switchArchiveSubTab(currentArchiveSubTab || 'bookings');
     const acceptedCount = (typeof bookings !== 'undefined' && Array.isArray(bookings)) ? bookings.filter(b => b.status === 'accepted').length : 0;
     const archBCountEl = document.getElementById('archive-stat-bookings-count');
     if (archBCountEl) archBCountEl.innerText = acceptedCount;
@@ -2079,6 +2110,41 @@ function downloadSiteBackupZip() {
   a.click();
   document.body.removeChild(a);
   if (typeof Toast !== 'undefined') Toast.show('success', 'جاري بدء تحميل ملف النسخة الاحتياطية (ZIP)...');
+}
+
+async function restoreSiteBackup() {
+  const confirmed = confirm(
+    '⚠️ تحذير أمني هام:\n\n' +
+    'استعادة النسخة الاحتياطية ستستبدل قاعدة البيانات الحالية ومرفقاتها بمحتويات ملف النسخة الاحتياطية (majarra-site-latest.zip).\n' +
+    'سيتم إنشاء نسخة أمان تلقائية قبل تنفيذ عملية الاستعادة.\n\n' +
+    'هل أنت متأكد تماماً من رغبتك في الاستعادة الآن؟'
+  );
+  if (!confirmed) return;
+
+  try {
+    if (typeof Toast !== 'undefined') Toast.show('info', 'جاري استعادة النسخة الاحتياطية والتحقق من سلامة البيانات...');
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/admin/settings/backup/restore', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ fileName: 'majarra-site-latest.zip' })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', data.message || 'تمت استعادة النسخة الاحتياطية بنجاح!');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1800);
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذرت استعادة النسخة الاحتياطية');
+    }
+  } catch (err) {
+    console.error('Error restoring site backup:', err);
+    if (typeof Toast !== 'undefined') Toast.show('error', 'تعذر الاتصال بالخادم لإتمام الاستعادة');
+  }
 }
 
 function handleLogoFileUpload(event) {
@@ -2882,205 +2948,422 @@ async function savePoliciesSettings(e) {
 // ==========================================================================
 // MAJARRA BOOKING FORM QUESTIONS & CUSTOM FIELDS MANAGER v2.0
 // ==========================================================================
-const DEFAULT_BOOKING_FIELDS = [
-  // الخطوة 2: معلومات الجهة والمسؤول
-  {
-    id: 'organizerName',
-    name: 'organizerName',
-    label: 'الاسم الكامل للمسؤول',
-    target: 'all',
-    step: 2,
-    type: 'text',
-    placeholder: 'الاسم والكنية الكاملة',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  {
-    id: 'whatsappNumber',
-    name: 'whatsappNumber',
-    label: 'رقم الهاتف (واتساب)',
-    target: 'all',
-    step: 2,
-    type: 'text',
-    placeholder: '05XXXXXXXXX',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  {
-    id: 'email',
-    name: 'email',
-    label: 'البريد الإلكتروني',
-    target: 'all',
-    step: 2,
-    type: 'text',
-    placeholder: 'example@domain.com',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  {
-    id: 'executorName',
-    name: 'executorName',
-    label: 'اسم الفريق / المنظمة المنفذة',
-    target: 'all',
-    step: 2,
-    type: 'text',
-    placeholder: 'اسم الفريق أو المنظمة أو الجهة',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  // الخطوة 3: تفاصيل النشاط والفعالية
-  {
-    id: 'eventType',
-    name: 'eventType',
-    label: 'نوع النشاط',
-    target: 'all',
-    step: 3,
-    type: 'select',
-    options: ['ورشة عمل', 'تدريب', 'اجتماع', 'فعالية', 'معرض', 'نادي ثقافي', 'جلسة حوارية', 'أخرى'],
-    placeholder: '-- اختر نوع النشاط --',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  {
-    id: 'attendeesCount',
-    name: 'attendeesCount',
-    label: 'عدد الحضور المتوقع',
-    target: 'all',
-    step: 3,
-    type: 'number',
-    placeholder: 'عدد الحضور المتوقع للنشاط',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  {
-    id: 'eventTitle',
-    name: 'eventTitle',
-    label: 'عنوان النشاط المخطط له',
-    target: 'all',
-    step: 3,
-    type: 'text',
-    placeholder: 'عنوان النشاط أو الفعالية',
-    required: true,
-    active: true,
-    isSystem: true
-  },
-  {
-    id: 'eventDescription',
-    name: 'eventDescription',
-    label: 'وصف النشاط وأجندته وأهدافه',
-    target: 'all',
-    step: 3,
-    type: 'textarea',
-    placeholder: 'اشرح أهداف وأجندة النشاط والفئة المستهدفة...',
-    required: true,
-    active: true,
-    isSystem: true
-  }
-];
+// Dynamic Questions & Custom Fields System for Booking Form (Additive custom fields only)
+const DEFAULT_BOOKING_FIELDS = [];
 
-// Initialize Booking Fields Global Array
+// Initialize Booking Fields Global Array (Additive Custom Fields Only)
 (function initBookingFieldsGlobal() {
   try {
     const cached = localStorage.getItem('majarra_booking_fields');
     if (cached) {
       const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        window.MAJARRA_BOOKING_FIELDS = parsed;
+      if (Array.isArray(parsed)) {
+        const standardKeys = [
+          'organizerName', 'whatsappNumber', 'email', 'executorName',
+          'eventType', 'attendeesCount', 'eventTitle', 'eventDescription'
+        ];
+        const dummyKeys = [
+          'q_media_coverage', 'q_media_package', 'q_extra_chairs', 'q_hall_compliance'
+        ];
+        window.MAJARRA_BOOKING_FIELDS = parsed.filter(f => !standardKeys.includes(f.id) && !dummyKeys.includes(f.id) && !f.isSystem);
         return;
       }
     }
   } catch (e) {}
-  window.MAJARRA_BOOKING_FIELDS = JSON.parse(JSON.stringify(DEFAULT_BOOKING_FIELDS));
+  window.MAJARRA_BOOKING_FIELDS = [];
 })();
 
-let currentBookingCategoryTab = 'organization';
+let currentBookingCategoryTab = 'all';
+
+function toggleRecurringPhoneFields(sourceVal) {
+  const val = sourceVal || document.getElementById('rc-use-default')?.value || 'custom';
+  const phoneGrp = document.getElementById('rc-custom-phone-group');
+  const waGrp = document.getElementById('rc-custom-wa-group');
+  if (phoneGrp) phoneGrp.style.display = (val === 'custom') ? 'block' : 'none';
+  if (waGrp) waGrp.style.display = (val === 'custom') ? 'block' : 'none';
+}
+
+async function loadRecurringCoordinationAdmin() {
+  try {
+    let token = null;
+    try {
+      if (typeof getAdminAuthToken === 'function') token = await getAdminAuthToken();
+    } catch (e) {}
+    if (!token) {
+      token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    }
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/admin/settings/recurring-coordination', { headers });
+    const data = await res.json();
+    if (data && data.success && data.recurringCoordination) {
+      const rc = data.recurringCoordination;
+      const titleEl = document.getElementById('rc-title');
+      const noticeEl = document.getElementById('rc-notice-text');
+      const useDefaultEl = document.getElementById('rc-use-default');
+      const phoneEl = document.getElementById('rc-phone');
+      const waEl = document.getElementById('rc-whatsapp');
+      const waTextEl = document.getElementById('rc-whatsapp-text');
+
+      if (titleEl) titleEl.value = rc.title || 'للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:';
+      if (noticeEl) noticeEl.value = rc.noticeText || '';
+      if (useDefaultEl) useDefaultEl.value = rc.useDefaultPhone ? 'default' : 'custom';
+      if (phoneEl) phoneEl.value = rc.customPhone || '';
+      if (waEl) waEl.value = rc.customWhatsapp || '';
+      if (waTextEl) waTextEl.value = rc.whatsappText || 'مرحباً، أود التنسيق لحجز جلسات متعددة أو دورية في مركز مجرة.';
+      toggleRecurringPhoneFields(useDefaultEl ? useDefaultEl.value : 'custom');
+    }
+  } catch (err) {
+    console.warn('Load recurring coordination error:', err);
+  }
+}
+
+async function saveRecurringCoordinationAdmin(e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const canEditSettings = (typeof window.canEdit === 'function') ? window.canEdit('settings') : (typeof window.canUserEditModule === 'function' ? window.canUserEditModule('settings') : true);
+  if (!canEditSettings) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'عذراً، لديك صلاحية قراءة فقط للإعدادات ولا يمكنك التعديل.');
+    return;
+  }
+
+  const title = (document.getElementById('rc-title')?.value || '').trim() || 'للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:';
+  const noticeText = (document.getElementById('rc-notice-text')?.value || '').trim();
+  const useDefaultPhone = (document.getElementById('rc-use-default')?.value === 'default');
+  const customPhone = (document.getElementById('rc-phone')?.value || '').trim();
+  const customWhatsapp = (document.getElementById('rc-whatsapp')?.value || '').trim();
+  const whatsappText = (document.getElementById('rc-whatsapp-text')?.value || '').trim() || 'مرحباً، أود التنسيق لحجز جلسات متعددة أو دورية في مركز مجرة.';
+
+  const payload = {
+    title,
+    noticeText,
+    useDefaultPhone,
+    customPhone,
+    customWhatsapp,
+    whatsappText
+  };
+
+  let token = null;
+  try {
+    if (typeof getAdminAuthToken === 'function') token = await getAdminAuthToken();
+  } catch (err) {}
+  if (!token) {
+    token = localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  }
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/admin/settings/recurring-coordination', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ recurringCoordination: payload })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', 'تم حفظ وتحديث إعدادات تنسيق الجلسات المتعددة بنجاح ✅');
+      return true;
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر حفظ إعدادات التنسيق الدوري');
+      return false;
+    }
+  } catch (err) {
+    console.error('Error saving recurring coordination:', err);
+    if (typeof Toast !== 'undefined') Toast.show('error', 'خطأ في الاتصال بالخادم لحفظ الإعدادات');
+    return false;
+  }
+}
 
 function switchBookingCategoryTab(tabKey) {
   currentBookingCategoryTab = tabKey;
 
+  const tabAll = document.getElementById('bf-tab-all');
+  const tabCommon = document.getElementById('bf-tab-common');
   const tabOrg = document.getElementById('bf-tab-org');
   const tabVol = document.getElementById('bf-tab-vol');
-  const tabCommon = document.getElementById('bf-tab-common');
   const titleText = document.getElementById('bf-category-title-text');
-  const addBtnText = document.getElementById('bf-add-btn-text');
 
-  if (tabOrg) {
-    const isAct = tabKey === 'organization';
-    tabOrg.style.background = isAct ? 'rgba(168, 85, 247, 0.15)' : 'rgba(255, 255, 255, 0.04)';
-    tabOrg.style.border = isAct ? '1.5px solid rgba(168, 85, 247, 0.6)' : '1px solid rgba(255, 255, 255, 0.1)';
-    tabOrg.style.color = isAct ? '#fff' : '#94a3b8';
-  }
-  if (tabVol) {
-    const isAct = tabKey === 'volunteer';
-    tabVol.style.background = isAct ? 'rgba(52, 211, 153, 0.15)' : 'rgba(255, 255, 255, 0.04)';
-    tabVol.style.border = isAct ? '1.5px solid rgba(52, 211, 153, 0.6)' : '1px solid rgba(255, 255, 255, 0.1)';
-    tabVol.style.color = isAct ? '#fff' : '#94a3b8';
-  }
-  if (tabCommon) {
-    const isAct = tabKey === 'common';
-    tabCommon.style.background = isAct ? 'rgba(56, 189, 248, 0.15)' : 'rgba(255, 255, 255, 0.04)';
-    tabCommon.style.border = isAct ? '1.5px solid rgba(56, 189, 248, 0.6)' : '1px solid rgba(255, 255, 255, 0.1)';
-    tabCommon.style.color = isAct ? '#fff' : '#94a3b8';
-  }
+  const setBtnStyle = (btn, isAct, activeBorder, activeBg, activeColor) => {
+    if (!btn) return;
+    btn.style.background = isAct ? activeBg : 'rgba(255, 255, 255, 0.04)';
+    btn.style.border = isAct ? `1.5px solid ${activeBorder}` : '1px solid rgba(255, 255, 255, 0.1)';
+    btn.style.color = isAct ? (activeColor || '#fff') : '#94a3b8';
+  };
+
+  setBtnStyle(tabAll, tabKey === 'all', 'rgba(168, 85, 247, 0.7)', 'rgba(168, 85, 247, 0.18)', '#fff');
+  setBtnStyle(tabCommon, tabKey === 'common', 'rgba(56, 189, 248, 0.7)', 'rgba(56, 189, 248, 0.18)', '#fff');
+  setBtnStyle(tabOrg, tabKey === 'organization', 'rgba(168, 85, 247, 0.7)', 'rgba(168, 85, 247, 0.18)', '#fff');
+  setBtnStyle(tabVol, tabKey === 'volunteer', 'rgba(52, 211, 153, 0.7)', 'rgba(52, 211, 153, 0.18)', '#fff');
 
   if (titleText) {
-    if (tabKey === 'organization') {
-      titleText.innerHTML = '<i class="fa-solid fa-building-columns" style="color: #c084fc; margin-left: 6px;"></i> أسئلة المؤسسات';
+    if (tabKey === 'all') {
+      titleText.innerHTML = '<i class="fa-solid fa-layer-group" style="color: #c084fc; margin-left: 6px;"></i> جميع أسئلة وحقول نموذج الحجز';
+    } else if (tabKey === 'common') {
+      titleText.innerHTML = '<i class="fa-solid fa-globe" style="color: #38bdf8; margin-left: 6px;"></i> الأسئلة المشتركة (تظهر لجميع الفئات)';
+    } else if (tabKey === 'organization') {
+      titleText.innerHTML = '<i class="fa-solid fa-building-columns" style="color: #c084fc; margin-left: 6px;"></i> أسئلة مخصصة للمؤسسات والشركات';
     } else if (tabKey === 'volunteer') {
-      titleText.innerHTML = '<i class="fa-solid fa-handshake-angle" style="color: #34d399; margin-left: 6px;"></i> أسئلة الفرق التطوعية';
-    } else {
-      titleText.innerHTML = '<i class="fa-solid fa-globe" style="color: #38bdf8; margin-left: 6px;"></i> أسئلة مشتركة للجميع';
+      titleText.innerHTML = '<i class="fa-solid fa-handshake-angle" style="color: #34d399; margin-left: 6px;"></i> أسئلة مخصصة للفرق التطوعية';
     }
-  }
-
-  if (addBtnText) {
-    if (tabKey === 'organization') addBtnText.textContent = 'إضافة سؤال للمؤسسات';
-    else if (tabKey === 'volunteer') addBtnText.textContent = 'إضافة سؤال للفرق';
-    else addBtnText.textContent = 'إضافة سؤال مشترك';
   }
 
   renderBookingFieldsAdminUI();
 }
 
+// State for current editing modal options
+let currentModalOptions = [];
+
 function handleFieldTypeChange(typeVal) {
+  const placeholderWrap = document.getElementById('bf-modal-placeholder-wrap');
+  const textLimitsWrap = document.getElementById('bf-modal-text-limits-wrap');
+  const numberLimitsWrap = document.getElementById('bf-modal-number-limits-wrap');
+  const consentWrap = document.getElementById('bf-modal-consent-wrap');
   const optionsWrap = document.getElementById('bf-modal-options-wrap');
+  const hasOtherWrap = document.getElementById('bf-modal-has-other-wrap');
+  const typeBadge = document.getElementById('bf-options-type-badge');
+
+  const typeLabels = {
+    visual_cards: '🎴 بطاقات مرئية',
+    radio: '🔘 اختيار فردي',
+    checkbox_group: '☑️ اختيار متعدد',
+    select: '📋 قائمة منسدلة'
+  };
+
+  const isOptionType = ['visual_cards', 'radio', 'checkbox_group', 'select'].includes(typeVal);
+
+  if (placeholderWrap) {
+    placeholderWrap.style.display = ['text', 'textarea', 'number', 'select', 'date', 'time', 'tel', 'email', 'url'].includes(typeVal) ? 'block' : 'none';
+  }
+  if (textLimitsWrap) {
+    textLimitsWrap.style.display = ['text', 'textarea'].includes(typeVal) ? 'block' : 'none';
+  }
+  if (numberLimitsWrap) {
+    numberLimitsWrap.style.display = (typeVal === 'number') ? 'block' : 'none';
+  }
+  if (consentWrap) {
+    consentWrap.style.display = (typeVal === 'consent_checkbox') ? 'block' : 'none';
+  }
   if (optionsWrap) {
-    optionsWrap.style.display = (typeVal === 'select') ? 'block' : 'none';
+    optionsWrap.style.display = isOptionType ? 'block' : 'none';
+  }
+  if (hasOtherWrap) {
+    hasOtherWrap.style.display = (typeVal === 'radio') ? 'block' : 'none';
+  }
+  if (typeBadge && typeLabels[typeVal]) {
+    typeBadge.textContent = typeLabels[typeVal];
+  }
+
+  if (isOptionType) {
+    if (!currentModalOptions || currentModalOptions.length === 0) {
+      currentModalOptions = [
+        { id: 'opt_1', text: 'خيار 1', description: 'وصف توضيحي للخيار الأول', icon: 'fa-solid fa-star' },
+        { id: 'opt_2', text: 'خيار 2', description: 'وصف توضيحي للخيار الثاني', icon: 'fa-solid fa-gem' }
+      ];
+    }
+    renderModalOptionsRows();
   }
 }
 
+function renderModalOptionsRows() {
+  const container = document.getElementById('bf-options-list');
+  if (!container) return;
+  const currentType = document.getElementById('bf-modal-type')?.value || 'select';
+  const isCards = (currentType === 'visual_cards');
+
+  if (!currentModalOptions || currentModalOptions.length === 0) {
+    container.innerHTML = `
+      <div style="padding: 12px; text-align: center; color: #94a3b8; font-size: 0.8rem; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1);">
+        لا توجد خيارات مضافة حالياً. انقر على زر "+ إضافة خيار" لإضافة أول خيار.
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  currentModalOptions.forEach((opt, idx) => {
+    const isFirst = idx === 0;
+    const isLast = idx === currentModalOptions.length - 1;
+    const safeText = escapeHtml ? escapeHtml(opt.text || '') : (opt.text || '');
+    const safeDesc = escapeHtml ? escapeHtml(opt.description || '') : (opt.description || '');
+    const safeIcon = escapeHtml ? escapeHtml(opt.icon || 'fa-solid fa-circle-check') : (opt.icon || 'fa-solid fa-circle-check');
+
+    html += `
+      <div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px 10px; transition: all 0.2s;">
+        <!-- Number Handle -->
+        <span style="font-size: 0.74rem; font-weight: 800; color: #a855f7; width: 22px; text-align: center; flex-shrink: 0;">#${idx + 1}</span>
+
+        <!-- Option Text Input -->
+        <input type="text" class="form-control" placeholder="عنوان / نص الخيار" value="${safeText}" oninput="updateModalOption(${idx}, 'text', this.value)" style="flex: 1.2; font-size: 0.82rem; padding: 6px 10px;" required>
+
+        <!-- Visual Cards: Description & Icon -->
+        ${isCards ? `
+          <input type="text" class="form-control" placeholder="وصف توضيحي مختصر للبطاقة" value="${safeDesc}" oninput="updateModalOption(${idx}, 'description', this.value)" style="flex: 1.5; font-size: 0.8rem; padding: 6px 10px;">
+          
+          <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+            <input type="text" class="form-control" placeholder="fa-solid fa-star" value="${safeIcon}" oninput="updateModalOption(${idx}, 'icon', this.value)" style="width: 135px; font-size: 0.75rem; padding: 6px 8px; font-family: monospace;" dir="ltr">
+            <span style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.18); border-radius: 6px; color: #c084fc; font-size: 0.85rem;" title="معاينة الأيقونة">
+              <i class="${safeIcon}"></i>
+            </span>
+          </div>
+        ` : ''}
+
+        <!-- Order & Delete Actions -->
+        <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+          <button type="button" onclick="moveModalOption(${idx}, -1)" ${isFirst ? 'disabled style="opacity: 0.25; cursor: not-allowed;"' : 'style="cursor: pointer;"'} class="btn" title="تحريك لأعلى" style="padding: 4px 7px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; border-radius: 5px; font-size: 0.7rem;">
+            <i class="fa-solid fa-chevron-up"></i>
+          </button>
+          <button type="button" onclick="moveModalOption(${idx}, 1)" ${isLast ? 'disabled style="opacity: 0.25; cursor: not-allowed;"' : 'style="cursor: pointer;"'} class="btn" title="تحريك لأسفل" style="padding: 4px 7px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; border-radius: 5px; font-size: 0.7rem;">
+            <i class="fa-solid fa-chevron-down"></i>
+          </button>
+          <button type="button" onclick="removeModalOptionRow(${idx})" class="btn" title="حذف الخيار" style="padding: 4px 7px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #f87171; border-radius: 5px; font-size: 0.7rem; cursor: pointer;">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function addModalOptionRow(initialData = null) {
+  if (!currentModalOptions) currentModalOptions = [];
+  const nextNum = currentModalOptions.length + 1;
+  const newOpt = initialData || {
+    id: `opt_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    text: `خيار ${nextNum}`,
+    description: `وصف الخيار ${nextNum}`,
+    icon: 'fa-solid fa-circle-check'
+  };
+  currentModalOptions.push(newOpt);
+  renderModalOptionsRows();
+}
+
+function removeModalOptionRow(idx) {
+  if (!currentModalOptions || idx < 0 || idx >= currentModalOptions.length) return;
+  currentModalOptions.splice(idx, 1);
+  renderModalOptionsRows();
+}
+
+function moveModalOption(idx, dir) {
+  if (!currentModalOptions) return;
+  const targetIdx = idx + dir;
+  if (targetIdx < 0 || targetIdx >= currentModalOptions.length) return;
+  const temp = currentModalOptions[idx];
+  currentModalOptions[idx] = currentModalOptions[targetIdx];
+  currentModalOptions[targetIdx] = temp;
+  renderModalOptionsRows();
+}
+
+function updateModalOption(idx, field, val) {
+  if (!currentModalOptions || !currentModalOptions[idx]) return;
+  currentModalOptions[idx][field] = val;
+  if (field === 'icon') {
+    renderModalOptionsRows();
+  }
+}
+
+function toggleConditionalSection(enabled) {
+  const body = document.getElementById('bf-cond-body');
+  if (body) {
+    body.style.display = enabled ? 'block' : 'none';
+  }
+}
+
+function populateParentQuestionOptions(currentFieldId) {
+  const parentSelect = document.getElementById('bf-cond-parent');
+  if (!parentSelect) return;
+  parentSelect.innerHTML = '';
+
+  const fields = window.MAJARRA_BOOKING_FIELDS || DEFAULT_BOOKING_FIELDS || [];
+  const validParents = fields.filter(f => f.id !== currentFieldId);
+
+  if (validParents.length === 0) {
+    parentSelect.innerHTML = '<option value="">-- لا توجد أسئلة أخرى متاحة للربط --</option>';
+    return;
+  }
+
+  const typeLabels = {
+    text: 'نص',
+    textarea: 'فقرة',
+    number: 'رقم',
+    visual_cards: 'بطاقات',
+    radio: 'فردي',
+    checkbox_group: 'متعدد',
+    select: 'قائمة',
+    boolean_toggle: 'نعم/لا',
+    date: 'تاريخ',
+    time: 'وقت',
+    consent_checkbox: 'إقرار'
+  };
+
+  validParents.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.id;
+    opt.textContent = `${f.label} (${typeLabels[f.type] || f.type || 'حقل'})`;
+    parentSelect.appendChild(opt);
+  });
+}
+
 function openAddBookingFieldModal(targetCat) {
-  const resolvedTarget = targetCat || (currentBookingCategoryTab === 'common' ? 'all' : currentBookingCategoryTab) || 'organization';
+  const resolvedTarget = targetCat || (currentBookingCategoryTab === 'all' || currentBookingCategoryTab === 'common' ? 'all' : currentBookingCategoryTab) || 'all';
   
   const titleEl = document.getElementById('bf-modal-title');
   if (titleEl) {
-    titleEl.innerHTML = `<i class="fa-solid fa-plus-circle" style="color: #c084fc;"></i> <span>إضافة سؤال جديد</span>`;
+    titleEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles" style="color: #c084fc;"></i> <span>إضافة سؤال جديد لنموذج الحجز</span>`;
   }
+
+  currentModalOptions = [];
 
   const idInp = document.getElementById('bf-modal-field-id');
   if (idInp) idInp.value = '';
   const labelInp = document.getElementById('bf-modal-label');
   if (labelInp) labelInp.value = '';
+  const helperInp = document.getElementById('bf-modal-helper');
+  if (helperInp) helperInp.value = '';
   const targetInp = document.getElementById('bf-modal-target');
   if (targetInp) targetInp.value = resolvedTarget;
   const typeInp = document.getElementById('bf-modal-type');
   if (typeInp) typeInp.value = 'text';
+  const widthInp = document.getElementById('bf-modal-width');
+  if (widthInp) widthInp.value = 'full';
   const stepInp = document.getElementById('bf-modal-step');
   if (stepInp) stepInp.value = '3';
   const phInp = document.getElementById('bf-modal-placeholder');
   if (phInp) phInp.value = '';
-  const optInp = document.getElementById('bf-modal-options');
-  if (optInp) optInp.value = '';
+  const minCharsInp = document.getElementById('bf-modal-min-chars');
+  if (minCharsInp) minCharsInp.value = '';
+  const maxCharsInp = document.getElementById('bf-modal-max-chars');
+  if (maxCharsInp) maxCharsInp.value = '';
+  const minValInp = document.getElementById('bf-modal-min-val');
+  if (minValInp) minValInp.value = '';
+  const maxValInp = document.getElementById('bf-modal-max-val');
+  if (maxValInp) maxValInp.value = '';
+  const consentTextInp = document.getElementById('bf-modal-consent-text');
+  if (consentTextInp) consentTextInp.value = '';
+  const hasOtherInp = document.getElementById('bf-modal-has-other');
+  if (hasOtherInp) hasOtherInp.checked = false;
+
+  // Conditional Logic
+  const condEnInp = document.getElementById('bf-cond-enabled');
+  if (condEnInp) condEnInp.checked = false;
+  const condOpInp = document.getElementById('bf-cond-operator');
+  if (condOpInp) condOpInp.value = 'equals';
+  const condValInp = document.getElementById('bf-cond-value');
+  if (condValInp) condValInp.value = '';
+
+  populateParentQuestionOptions(null);
+  toggleConditionalSection(false);
+
+  // Switches
   const reqInp = document.getElementById('bf-modal-required');
   if (reqInp) reqInp.checked = false;
   const actInp = document.getElementById('bf-modal-active');
   if (actInp) actInp.checked = true;
+  const showDetInp = document.getElementById('bf-modal-show-details');
+  if (showDetInp) showDetInp.checked = true;
 
   handleFieldTypeChange('text');
 
@@ -3095,19 +3378,97 @@ function editBookingField(fieldId) {
 
   const titleEl = document.getElementById('bf-modal-title');
   if (titleEl) {
-    titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square" style="color: #c084fc;"></i> <span>تعديل السؤال</span>';
+    titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square" style="color: #c084fc;"></i> <span>تعديل السؤال: ${escapeHtml ? escapeHtml(field.label) : field.label}</span>`;
   }
 
   document.getElementById('bf-modal-field-id').value = field.id;
   document.getElementById('bf-modal-label').value = field.label || '';
+  if (document.getElementById('bf-modal-helper')) {
+    document.getElementById('bf-modal-helper').value = field.helper_text || '';
+  }
   document.getElementById('bf-modal-target').value = field.target || 'all';
   document.getElementById('bf-modal-type').value = field.type || 'text';
+  if (document.getElementById('bf-modal-width')) {
+    document.getElementById('bf-modal-width').value = field.field_width || 'full';
+  }
   document.getElementById('bf-modal-step').value = String(field.step || 3);
   document.getElementById('bf-modal-placeholder').value = field.placeholder || '';
-  document.getElementById('bf-modal-options').value = Array.isArray(field.options) ? field.options.join(', ') : (field.options || '');
+
+  // Limits & Custom Text
+  if (document.getElementById('bf-modal-min-chars')) {
+    document.getElementById('bf-modal-min-chars').value = field.min_chars !== undefined && field.min_chars !== null ? field.min_chars : '';
+  }
+  if (document.getElementById('bf-modal-max-chars')) {
+    document.getElementById('bf-modal-max-chars').value = field.max_chars !== undefined && field.max_chars !== null ? field.max_chars : '';
+  }
+  if (document.getElementById('bf-modal-min-val')) {
+    document.getElementById('bf-modal-min-val').value = field.min_val !== undefined && field.min_val !== null ? field.min_val : '';
+  }
+  if (document.getElementById('bf-modal-max-val')) {
+    document.getElementById('bf-modal-max-val').value = field.max_val !== undefined && field.max_val !== null ? field.max_val : '';
+  }
+  if (document.getElementById('bf-modal-consent-text')) {
+    document.getElementById('bf-modal-consent-text').value = field.consent_text || '';
+  }
+  if (document.getElementById('bf-modal-has-other')) {
+    document.getElementById('bf-modal-has-other').checked = Boolean(field.has_other_option);
+  }
+
+  // Populate options array
+  currentModalOptions = [];
+  if (Array.isArray(field.options)) {
+    currentModalOptions = field.options.map((opt, i) => {
+      if (typeof opt === 'string') {
+        return {
+          id: `opt_${i + 1}`,
+          text: opt,
+          description: '',
+          icon: 'fa-solid fa-circle-check'
+        };
+      }
+      return {
+        id: opt.id || `opt_${i + 1}`,
+        text: opt.text || opt.title || opt.label || '',
+        description: opt.description || opt.desc || '',
+        icon: opt.icon || 'fa-solid fa-circle-check'
+      };
+    });
+  } else if (field.options && typeof field.options === 'string') {
+    currentModalOptions = field.options.split(/[,،\n]+/).map(s => s.trim()).filter(Boolean).map((s, i) => ({
+      id: `opt_${i + 1}`,
+      text: s,
+      description: '',
+      icon: 'fa-solid fa-circle-check'
+    }));
+  }
+
+  // Populate parent questions for conditional logic
+  populateParentQuestionOptions(field.id);
+  const cond = field.conditional || {};
+  const isCondEnabled = Boolean(cond.enabled);
+  if (document.getElementById('bf-cond-enabled')) {
+    document.getElementById('bf-cond-enabled').checked = isCondEnabled;
+  }
+  if (document.getElementById('bf-cond-parent')) {
+    document.getElementById('bf-cond-parent').value = cond.parent_field_id || '';
+  }
+  if (document.getElementById('bf-cond-operator')) {
+    document.getElementById('bf-cond-operator').value = cond.operator || 'equals';
+  }
+  if (document.getElementById('bf-cond-value')) {
+    document.getElementById('bf-cond-value').value = cond.value || '';
+  }
+  toggleConditionalSection(isCondEnabled);
+
+  // Switches
   document.getElementById('bf-modal-required').checked = Boolean(field.required);
   document.getElementById('bf-modal-active').checked = field.active !== false;
+  if (document.getElementById('bf-modal-show-details')) {
+    document.getElementById('bf-modal-show-details').checked = field.show_in_details !== false;
+  }
+
   handleFieldTypeChange(field.type || 'text');
+  renderModalOptionsRows();
 
   const modal = document.getElementById('modal-booking-field-edit');
   if (modal) modal.style.display = 'flex';
@@ -3122,65 +3483,118 @@ async function submitBookingFieldModal(e) {
   if (e && e.preventDefault) e.preventDefault();
   const idInput = (document.getElementById('bf-modal-field-id')?.value || '').trim();
   const label = (document.getElementById('bf-modal-label')?.value || '').trim();
-  const target = document.getElementById('bf-modal-target')?.value || 'organization';
+  const helperText = (document.getElementById('bf-modal-helper')?.value || '').trim();
+  const target = document.getElementById('bf-modal-target')?.value || 'all';
   const type = document.getElementById('bf-modal-type')?.value || 'text';
+  const fieldWidth = document.getElementById('bf-modal-width')?.value || 'full';
   const step = parseInt(document.getElementById('bf-modal-step')?.value, 10) || 3;
   const placeholder = (document.getElementById('bf-modal-placeholder')?.value || '').trim();
-  const optionsRaw = (document.getElementById('bf-modal-options')?.value || '').trim();
+  const minChars = (document.getElementById('bf-modal-min-chars')?.value || '').trim();
+  const maxChars = (document.getElementById('bf-modal-max-chars')?.value || '').trim();
+  const minVal = (document.getElementById('bf-modal-min-val')?.value || '').trim();
+  const maxVal = (document.getElementById('bf-modal-max-val')?.value || '').trim();
+  let consentText = (document.getElementById('bf-modal-consent-text')?.value || '').trim();
+  const hasOther = Boolean(document.getElementById('bf-modal-has-other')?.checked);
+
+  // Conditional Logic
+  const condEnabled = Boolean(document.getElementById('bf-cond-enabled')?.checked);
+  const condParent = document.getElementById('bf-cond-parent')?.value || '';
+  const condOperator = document.getElementById('bf-cond-operator')?.value || 'equals';
+  const condValue = (document.getElementById('bf-cond-value')?.value || '').trim();
+
   const required = Boolean(document.getElementById('bf-modal-required')?.checked);
   const active = Boolean(document.getElementById('bf-modal-active')?.checked);
+  const showInDetails = Boolean(document.getElementById('bf-modal-show-details')?.checked);
 
   if (!label) {
-    if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى كتابة نص السؤال');
+    if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى كتابة نص السؤال / عنوان الحقل');
     return;
   }
 
-  let options = undefined;
-  if (type === 'select') {
-    options = optionsRaw ? optionsRaw.split(/[,،\n]+/).map(s => s.trim()).filter(Boolean) : ['خيار 1', 'خيار 2'];
+  const isOptionType = ['visual_cards', 'radio', 'checkbox_group', 'select'].includes(type);
+  let finalOptions = undefined;
+
+  if (isOptionType) {
+    const validOptions = (currentModalOptions || []).filter(o => o && o.text && o.text.trim() !== '');
+    if (validOptions.length === 0) {
+      if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى إضافة خيار إجابة واحد على الأقل لهذا السؤال');
+      return;
+    }
+    finalOptions = validOptions;
+  }
+
+  if (type === 'consent_checkbox' && !consentText) {
+    consentText = label;
   }
 
   if (!window.MAJARRA_BOOKING_FIELDS || !Array.isArray(window.MAJARRA_BOOKING_FIELDS)) {
     window.MAJARRA_BOOKING_FIELDS = JSON.parse(JSON.stringify(DEFAULT_BOOKING_FIELDS));
   }
 
+  const fieldData = {
+    label,
+    helper_text: helperText,
+    target,
+    step,
+    type,
+    field_width: fieldWidth,
+    placeholder,
+    min_chars: minChars ? parseInt(minChars, 10) : undefined,
+    max_chars: maxChars ? parseInt(maxChars, 10) : undefined,
+    min_val: minVal !== '' ? parseFloat(minVal) : undefined,
+    max_val: maxVal !== '' ? parseFloat(maxVal) : undefined,
+    consent_text: consentText,
+    options: isOptionType ? finalOptions : undefined,
+    has_other_option: (type === 'radio') ? hasOther : false,
+    conditional: {
+      enabled: condEnabled,
+      parent_field_id: condParent,
+      operator: condOperator,
+      value: condValue
+    },
+    required,
+    active,
+    show_in_details: showInDetails
+  };
+
   if (idInput) {
-    // Edit existing field
     const idx = window.MAJARRA_BOOKING_FIELDS.findIndex(f => f.id === idInput);
     if (idx !== -1) {
-      window.MAJARRA_BOOKING_FIELDS[idx] = Object.assign({}, window.MAJARRA_BOOKING_FIELDS[idx], {
-        label,
-        target,
-        type,
-        step,
-        placeholder,
-        options,
-        required,
-        active
-      });
+      window.MAJARRA_BOOKING_FIELDS[idx] = Object.assign({}, window.MAJARRA_BOOKING_FIELDS[idx], fieldData);
     }
   } else {
-    // Create new field
     const newId = `custom_q_${Date.now()}`;
-    window.MAJARRA_BOOKING_FIELDS.push({
+    window.MAJARRA_BOOKING_FIELDS.push(Object.assign({
       id: newId,
       name: newId,
-      label,
-      target,
-      step,
-      type,
-      placeholder,
-      options,
-      required,
-      active,
       isSystem: false
-    });
+    }, fieldData));
   }
 
   localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
   closeBookingFieldModal();
   renderBookingFieldsAdminUI();
   await saveBookingFieldsAdmin(null, false);
+}
+
+async function moveBookingFieldUp(idx) {
+  if (!window.MAJARRA_BOOKING_FIELDS || idx <= 0 || idx >= window.MAJARRA_BOOKING_FIELDS.length) return;
+  const temp = window.MAJARRA_BOOKING_FIELDS[idx];
+  window.MAJARRA_BOOKING_FIELDS[idx] = window.MAJARRA_BOOKING_FIELDS[idx - 1];
+  window.MAJARRA_BOOKING_FIELDS[idx - 1] = temp;
+  localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
+  renderBookingFieldsAdminUI();
+  await saveBookingFieldsAdmin(null, true);
+}
+
+async function moveBookingFieldDown(idx) {
+  if (!window.MAJARRA_BOOKING_FIELDS || idx < 0 || idx >= window.MAJARRA_BOOKING_FIELDS.length - 1) return;
+  const temp = window.MAJARRA_BOOKING_FIELDS[idx];
+  window.MAJARRA_BOOKING_FIELDS[idx] = window.MAJARRA_BOOKING_FIELDS[idx + 1];
+  window.MAJARRA_BOOKING_FIELDS[idx + 1] = temp;
+  localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
+  renderBookingFieldsAdminUI();
+  await saveBookingFieldsAdmin(null, true);
 }
 
 async function toggleBookingFieldActive(fieldId) {
@@ -3204,17 +3618,17 @@ async function deleteBookingField(fieldId) {
 
   const field = window.MAJARRA_BOOKING_FIELDS[idx];
   if (field.isSystem) {
-    if (confirm(`هذا السؤال أساسي في النظام. هل تريد تعطيله وإخفاؤه من الاستمارة بدلاً من حذفه؟`)) {
+    if (confirm(`حقل "${field.label}" هو حقل أساسي في المنظومة (مرتبط بسندات الحجز والتقويم الإلكتروني) ولا يمكن حذفه نهائياً حفاظاً على سلامة البيانات.\n\nهل ترغب في تعطيله وإخفائه من نموذج الحجز بدلاً من الحذف؟`)) {
       field.active = false;
       localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
       renderBookingFieldsAdminUI();
       await saveBookingFieldsAdmin(null, true);
-      if (typeof Toast !== 'undefined') Toast.show('info', 'تم تعطيل السؤال الأساسي بنجاح.');
+      if (typeof Toast !== 'undefined') Toast.show('info', 'تم تعطيل الحقل الأساسي بنجاح.');
     }
     return;
   }
 
-  if (confirm(`هل أنت متأكد من حذف السؤال: "${field.label}" نهائياً من النموذج؟`)) {
+  if (confirm(`هل أنت متأكد من حذف السؤال "${field.label}" نهائياً من النموذج؟`)) {
     window.MAJARRA_BOOKING_FIELDS.splice(idx, 1);
     localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
     renderBookingFieldsAdminUI();
@@ -3278,6 +3692,7 @@ async function saveBookingFieldsAdmin(e, silent = false) {
 
 async function syncBookingFieldsFromServer() {
   try {
+    loadRecurringCoordinationAdmin();
     let token = null;
     try {
       if (typeof getAdminAuthToken === 'function') token = await getAdminAuthToken();
@@ -3291,30 +3706,35 @@ async function syncBookingFieldsFromServer() {
 
     let res = await fetch('/api/admin/settings/booking-fields', { headers });
     let data = await res.json();
-    if (!data || !data.success || !Array.isArray(data.fields) || data.fields.length === 0) {
-      // Fallback to public endpoint
+    if (!data || !data.success || !Array.isArray(data.fields)) {
       res = await fetch('/api/public/settings');
       data = await res.json();
     }
 
-    const loadedFields = data.fields || data.bookingFields;
-    if (loadedFields && Array.isArray(loadedFields) && loadedFields.length > 0) {
-      window.MAJARRA_BOOKING_FIELDS = loadedFields;
-      localStorage.setItem('majarra_booking_fields', JSON.stringify(loadedFields));
-      renderBookingFieldsAdminUI();
-    }
+    const loadedFields = data.fields || data.bookingFields || [];
+    const standardKeys = [
+      'organizerName', 'whatsappNumber', 'email', 'executorName',
+      'eventType', 'attendeesCount', 'eventTitle', 'eventDescription'
+    ];
+    const dummyKeys = [
+      'q_media_coverage', 'q_media_package', 'q_extra_chairs', 'q_hall_compliance'
+    ];
+    const cleanCustom = Array.isArray(loadedFields) ? loadedFields.filter(f => !standardKeys.includes(f.id) && !dummyKeys.includes(f.id) && !f.isSystem) : [];
+    window.MAJARRA_BOOKING_FIELDS = cleanCustom;
+    localStorage.setItem('majarra_booking_fields', JSON.stringify(cleanCustom));
+    renderBookingFieldsAdminUI();
   } catch (e) {
     console.warn('Sync booking fields warning:', e);
   }
 }
 
 async function resetBookingFieldsToDefault() {
-  if (confirm('هل أنت متأكد من استعادة كافة أسئلة نموذج الحجز إلى الحالة الافتراضية؟')) {
-    window.MAJARRA_BOOKING_FIELDS = JSON.parse(JSON.stringify(DEFAULT_BOOKING_FIELDS));
-    localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
+  if (confirm('هل أنت متأكد من تفريغ كافة الأسئلة المخصصة والعودة لنموذج الحجز بالأسئلة الأساسية فقط؟')) {
+    window.MAJARRA_BOOKING_FIELDS = [];
+    localStorage.setItem('majarra_booking_fields', JSON.stringify([]));
     renderBookingFieldsAdminUI();
     await saveBookingFieldsAdmin(null, false);
-    if (typeof Toast !== 'undefined') Toast.show('info', 'تمت استعادة الأسئلة الافتراضية بنجاح.');
+    if (typeof Toast !== 'undefined') Toast.show('info', 'تم تفريغ الأسئلة المخصصة واستعادة النموذج الأصلي بنجاح.');
   }
 }
 
@@ -3322,102 +3742,189 @@ function renderBookingFieldsAdminUI() {
   const container = document.getElementById('booking-fields-cards-container');
   if (!container) return;
 
-  const fields = window.MAJARRA_BOOKING_FIELDS || DEFAULT_BOOKING_FIELDS;
+  const fields = window.MAJARRA_BOOKING_FIELDS || [];
 
-  // Update counts on tabs
+  // Counts
+  const totalCount = fields.length;
+  const countOrg = fields.filter(f => f.target === 'organization').length;
+  const countVol = fields.filter(f => f.target === 'volunteer').length;
+  const countCommon = fields.filter(f => f.target === 'all').length;
+
+  const totalBadge = document.getElementById('bf-total-badge');
+  const countAllEl = document.getElementById('bf-tab-count-all');
+  const countCommonEl = document.getElementById('bf-tab-count-common');
   const countOrgEl = document.getElementById('bf-tab-count-org');
   const countVolEl = document.getElementById('bf-tab-count-vol');
-  const countCommonEl = document.getElementById('bf-tab-count-common');
 
-  if (countOrgEl) countOrgEl.textContent = fields.filter(f => f.target === 'organization').length;
-  if (countVolEl) countVolEl.textContent = fields.filter(f => f.target === 'volunteer').length;
-  if (countCommonEl) countCommonEl.textContent = fields.filter(f => f.target === 'all').length;
+  if (totalBadge) totalBadge.textContent = `${totalCount} أسئلة مخصصة`;
+  if (countAllEl) countAllEl.textContent = totalCount;
+  if (countCommonEl) countCommonEl.textContent = countCommon;
+  if (countOrgEl) countOrgEl.textContent = countOrg;
+  if (countVolEl) countVolEl.textContent = countVol;
 
-  // Filter fields strictly based on active category tab
+  // Filter items
   const filtered = fields.filter(f => {
+    if (currentBookingCategoryTab === 'all') return true;
+    if (currentBookingCategoryTab === 'common') return f.target === 'all';
     if (currentBookingCategoryTab === 'organization') return f.target === 'organization';
     if (currentBookingCategoryTab === 'volunteer') return f.target === 'volunteer';
-    if (currentBookingCategoryTab === 'common') return f.target === 'all';
     return true;
   });
 
   if (filtered.length === 0) {
-    const emptyCatText = currentBookingCategoryTab === 'organization' ? 'للمؤسسات والشركات' : 
-                         (currentBookingCategoryTab === 'volunteer' ? 'للفرق التطوعية' : 'المشتركة');
+    let emptyTitle = 'نموذج الحجز يعمل حالياً بالأسئلة والمسارات الأساسية المعتمدة 100%';
+    let emptySub = 'الأسئلة الأساسية (معلومات المسؤول، رقم الواتساب، البريد، اسم الجهة/الفريق، نوع النشاط، عدد الحضور، عنوان النشاط، ووصف الفعالية) ثابتة ومحمية في النظام ومفصولة تلقائياً لمساري الفرق والمؤسسات. لا توجد أي أسئلة إضافية مخصصة مضافة حالياً.';
+    if (currentBookingCategoryTab === 'organization') {
+      emptyTitle = 'لا توجد أسئلة إضافية مخصصة للمؤسسات حالياً';
+      emptySub = 'يتم تطبيق الأسئلة الأساسية للمؤسسات تلقائياً (بما في ذلك تسعيرة الحجز المعتمدة). يمكنك إضافة سؤال مخصص إضافي للمؤسسات فقط عبر الزر أدناه.';
+    } else if (currentBookingCategoryTab === 'volunteer') {
+      emptyTitle = 'لا توجد أسئلة إضافية مخصصة للفرق التطوعية حالياً';
+      emptySub = 'يتم تطبيق الأسئلة الأساسية للفرق التطوعية تلقائياً. يمكنك إضافة سؤال مخصص إضافي يظهر للفرق التطوعية فقط عبر الزر أدناه.';
+    } else if (currentBookingCategoryTab === 'common') {
+      emptyTitle = 'لا توجد أسئلة إضافية مشتركة حالياً';
+      emptySub = 'الأسئلة الأساسية الثمانية تظهر لكافة الفئات تلقائياً. يمكنك إضافة أي سؤال إضافي مشترك يظهر للجميع.';
+    }
+
     container.innerHTML = `
-      <div style="padding: 30px 16px; text-align: center; color: #94a3b8; background: rgba(255,255,255,0.02); border-radius: 10px; border: 1px dashed rgba(255,255,255,0.1);">
-        <i class="fa-solid fa-list-check" style="font-size: 1.8rem; color: #64748b; margin-bottom: 8px; display: block;"></i>
-        <div style="font-size: 0.9rem; font-weight: 700; color: #cbd5e1;">لا توجد أسئلة مخصصة ${emptyCatText} حالياً</div>
-        <p style="margin: 4px 0 12px; font-size: 0.78rem;">يمكنك إضافة خانة أو سؤال جديد يظهر للمستخدمين مباشرة عند الحجز.</p>
-        <button type="button" onclick="openAddBookingFieldModal('${currentBookingCategoryTab === 'common' ? 'all' : currentBookingCategoryTab}')" style="background: #a855f7; color: #fff; font-weight: 700; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.78rem;">
-          <i class="fa-solid fa-plus"></i> إضافة أول سؤال
+      <div style="padding: 36px 20px; text-align: center; color: #94a3b8; background: rgba(255,255,255,0.02); border-radius: 14px; border: 1px dashed rgba(255,255,255,0.12);">
+        <i class="fa-solid fa-clipboard-check" style="font-size: 2.6rem; color: #A367DC; margin-bottom: 14px; display: inline-block;"></i>
+        <div style="font-size: 1.05rem; font-weight: 850; color: #f8fafc; margin-bottom: 8px;">${emptyTitle}</div>
+        <p style="margin: 0 auto 20px; font-size: 0.84rem; line-height: 1.7; color: #94a3b8; max-width: 620px;">${emptySub}</p>
+        <button type="button" onclick="openAddBookingFieldModal('${currentBookingCategoryTab === 'all' || currentBookingCategoryTab === 'common' ? 'all' : currentBookingCategoryTab}')" style="background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; font-weight: 700; padding: 10px 22px; border-radius: 10px; border: none; cursor: pointer; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(168,85,247,0.35);">
+          <i class="fa-solid fa-plus"></i> إضافة سؤال مخصص جديد
         </button>
       </div>
     `;
     return;
   }
 
-  const typeNames = {
-    text: 'نص قصير',
-    textarea: 'فقرة مفصلة',
-    number: 'أرقام',
-    select: 'قائمة خيارات',
-    yes_no: 'نعم / لا',
-    url: 'رابط ويب'
+  const typeDetails = {
+    text: { label: '📝 نص قصير', color: '#cbd5e1', bg: 'rgba(148, 163, 184, 0.12)' },
+    textarea: { label: '📄 فقرة مفصلة', color: '#e9d5ff', bg: 'rgba(168, 85, 247, 0.14)' },
+    number: { label: '🔢 أرقام وكميات', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' },
+    visual_cards: { label: '🎴 بطاقات مرئية', color: '#c084fc', bg: 'rgba(168, 85, 247, 0.2)' },
+    radio: { label: '🔘 اختيار فردي', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
+    checkbox_group: { label: '☑️ اختيار متعدد', color: '#f472b6', bg: 'rgba(244, 114, 182, 0.14)' },
+    select: { label: '📋 قائمة منسدلة', color: '#94a3b8', bg: 'rgba(255, 255, 255, 0.08)' },
+    boolean_toggle: { label: '🔀 مفتاح نعم/لا', color: '#34d399', bg: 'rgba(52, 211, 153, 0.14)' },
+    date: { label: '📅 تاريخ إضافي', color: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.14)' },
+    time: { label: '⏰ وقت إضافي', color: '#818cf8', bg: 'rgba(129, 140, 248, 0.14)' },
+    consent_checkbox: { label: '📜 إقرار وموافقة', color: '#facc15', bg: 'rgba(250, 204, 21, 0.14)' },
+    tel: { label: '📞 هاتف / واتساب', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)' },
+    email: { label: '✉️ بريد إلكتروني', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)' },
+    url: { label: '🌐 رابط ويب', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)' },
+    yes_no: { label: 'نعم / لا', color: '#34d399', bg: 'rgba(52, 211, 153, 0.12)' }
+  };
+
+  const targetNames = {
+    all: { label: 'مشتركة للجميع', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', icon: 'fa-globe' },
+    organization: { label: 'المؤسسات فقط', color: '#c084fc', bg: 'rgba(168, 85, 247, 0.15)', icon: 'fa-building-columns' },
+    volunteer: { label: 'الفرق التطوعية فقط', color: '#34d399', bg: 'rgba(52, 211, 153, 0.12)', icon: 'fa-handshake-angle' }
   };
 
   let html = '';
   filtered.forEach(f => {
+    const rawIndex = fields.findIndex(item => item.id === f.id);
+    const isFirst = rawIndex === 0;
+    const isLast = rawIndex === fields.length - 1;
     const isActive = f.active !== false;
-    const typeLabel = typeNames[f.type] || (f.type || 'نص');
-    const stepLabel = f.step === 2 ? 'معلومات الجهة والمسؤول' : 'تفاصيل الفعالية والنشاط';
+    const typeInfo = typeDetails[f.type] || { label: f.type || 'نص', color: '#cbd5e1', bg: 'rgba(255,255,255,0.06)' };
+    const stepLabel = f.step === 2 ? 'الخطوة 2: المسؤول' : 'الخطوة 3: الفعالية';
+    const targetInfo = targetNames[f.target] || targetNames.all;
+    const isHalfWidth = (f.field_width === 'half');
+
+    // Conditional rule label
+    let condBadgeHtml = '';
+    if (f.conditional && f.conditional.enabled && f.conditional.parent_field_id) {
+      const parentObj = fields.find(p => p.id === f.conditional.parent_field_id);
+      const parentName = parentObj ? (parentObj.label.length > 25 ? parentObj.label.substring(0, 25) + '...' : parentObj.label) : f.conditional.parent_field_id;
+      const opSign = f.conditional.operator === 'equals' ? '=' : (f.conditional.operator === 'not_equals' ? '!=' : 'يحتوي');
+      condBadgeHtml = `
+        <span style="font-size: 0.68rem; padding: 2px 7px; border-radius: 5px; background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 700; border: 1px solid rgba(56, 189, 248, 0.3); display: inline-flex; align-items: center; gap: 4px;">
+          <i class="fa-solid fa-code-branch"></i> مرتبط بـ: ${parentName} (${opSign} "${f.conditional.value || ''}")
+        </span>
+      `;
+    }
 
     html += `
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; background: ${isActive ? 'rgba(30, 41, 59, 0.45)' : 'rgba(15, 23, 42, 0.4)'}; border: 1px solid ${isActive ? 'rgba(255, 255, 255, 0.07)' : 'rgba(239, 68, 68, 0.2)'}; border-radius: 10px; padding: 10px 14px; transition: all 0.2s; ${isActive ? '' : 'opacity: 0.6;'}">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; background: ${isActive ? 'rgba(30, 41, 59, 0.45)' : 'rgba(15, 23, 42, 0.5)'}; border: 1px solid ${isActive ? 'rgba(255, 255, 255, 0.08)' : 'rgba(239, 68, 68, 0.25)'}; border-radius: 12px; padding: 12px 14px; transition: all 0.2s; ${isActive ? '' : 'opacity: 0.65;'}">
+        
+        <!-- Order & Arrows Column -->
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex-shrink: 0;">
+          <button type="button" onclick="moveBookingFieldUp(${rawIndex})" ${isFirst ? 'disabled style="opacity: 0.25; cursor: not-allowed;"' : 'style="cursor: pointer;"'} title="تحريك لأعلى" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; border-radius: 5px; width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.68rem;">
+            <i class="fa-solid fa-chevron-up"></i>
+          </button>
+          <span style="font-size: 0.72rem; font-weight: 800; color: #94a3b8; padding: 1px 0;">#${rawIndex + 1}</span>
+          <button type="button" onclick="moveBookingFieldDown(${rawIndex})" ${isLast ? 'disabled style="opacity: 0.25; cursor: not-allowed;"' : 'style="cursor: pointer;"'} title="تحريك لأسفل" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; border-radius: 5px; width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.68rem;">
+            <i class="fa-solid fa-chevron-down"></i>
+          </button>
+        </div>
+
+        <!-- Field Info Column -->
         <div style="flex: 1; min-width: 220px;">
-          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px;">
             <span style="font-size: 0.7rem; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.06); color: #94a3b8; font-weight: 600;">
               ${stepLabel}
             </span>
-            <span style="font-size: 0.7rem; padding: 2px 7px; border-radius: 5px; background: rgba(56, 189, 248, 0.1); color: #38bdf8; font-weight: 600;">
-              ${typeLabel}
+            <span style="font-size: 0.7rem; padding: 2px 7px; border-radius: 5px; background: ${targetInfo.bg}; color: ${targetInfo.color}; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-solid ${targetInfo.icon}"></i> ${targetInfo.label}
             </span>
+            <span style="font-size: 0.7rem; padding: 2px 7px; border-radius: 5px; background: ${typeInfo.bg}; color: ${typeInfo.color}; font-weight: 700;">
+              ${typeInfo.label}
+            </span>
+            <span style="font-size: 0.68rem; padding: 2px 7px; border-radius: 5px; background: ${isHalfWidth ? 'rgba(52, 211, 153, 0.12)' : 'rgba(255,255,255,0.05)'}; color: ${isHalfWidth ? '#34d399' : '#94a3b8'}; font-weight: 600;">
+              ${isHalfWidth ? '50% نصف عرض' : '100% عرض كامل'}
+            </span>
+            ${condBadgeHtml}
+            ${f.isSystem ? '<span style="font-size: 0.68rem; padding: 2px 7px; border-radius: 5px; background: rgba(234, 179, 8, 0.15); color: #fde047; font-weight: 800; border: 1px solid rgba(234, 179, 8, 0.3);"><i class="fa-solid fa-shield-halved"></i> حقل أساسي</span>' : ''}
             ${f.required ? '<span style="font-size: 0.7rem; color: #f87171; font-weight: 700;">* إلزامي</span>' : '<span style="font-size: 0.7rem; color: #64748b;">اختياري</span>'}
           </div>
 
-          <div style="font-size: 0.88rem; font-weight: 750; color: #fff; line-height: 1.4;">
+          <div style="font-size: 0.9rem; font-weight: 750; color: #fff; line-height: 1.4;">
             ${escapeHtml ? escapeHtml(f.label) : f.label}
           </div>
 
-          ${f.placeholder ? `
-            <div style="font-size: 0.75rem; color: #64748b; margin-top: 3px;">
-              <span>التلميح: <em>${escapeHtml ? escapeHtml(f.placeholder) : f.placeholder}</em></span>
+          ${f.helper_text ? `
+            <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 2px;">
+              <i class="fa-solid fa-circle-info" style="color: #38bdf8; font-size: 0.7rem;"></i> ${escapeHtml ? escapeHtml(f.helper_text) : f.helper_text}
             </div>
           ` : ''}
 
-          ${(f.type === 'select' && Array.isArray(f.options) && f.options.length > 0) ? `
-            <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 3px; display: flex; gap: 4px; flex-wrap: wrap;">
-              <span>الخيارات:</span>
-              ${f.options.map(opt => `<span style="background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: #cbd5e1;">${opt}</span>`).join('')}
+          ${f.placeholder ? `
+            <div style="font-size: 0.74rem; color: #64748b; margin-top: 3px;">
+              <span>التلميح: <em style="color: #94a3b8;">${escapeHtml ? escapeHtml(f.placeholder) : f.placeholder}</em></span>
+            </div>
+          ` : ''}
+
+          ${(Array.isArray(f.options) && f.options.length > 0) ? `
+            <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 5px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center;">
+              <span style="color: #cbd5e1; font-weight: 600;">الخيارات (${f.options.length}):</span>
+              ${f.options.map(opt => {
+                const optText = typeof opt === 'string' ? opt : (opt.text || opt.title || '');
+                const optIcon = (typeof opt === 'object' && opt.icon) ? `<i class="${opt.icon}" style="color: #c084fc; margin-left: 3px;"></i>` : '';
+                return `<span style="background: rgba(255,255,255,0.06); padding: 1px 7px; border-radius: 4px; color: #cbd5e1; font-size: 0.7rem; display: inline-flex; align-items: center;">${optIcon}${escapeHtml ? escapeHtml(optText) : optText}</span>`;
+              }).join('')}
+              ${f.has_other_option ? '<span style="background: rgba(168,85,247,0.15); color: #c084fc; padding: 1px 6px; border-radius: 4px; font-size: 0.68rem;">+ خيار "أخرى"</span>' : ''}
             </div>
           ` : ''}
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <!-- Action Buttons Column -->
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
           <!-- Toggle Button -->
-          <button type="button" onclick="toggleBookingFieldActive('${f.id}')" title="${isActive ? 'تعطيل وإخفاء من النموذج' : 'تفعيل وإظهار بالنموذج'}" style="padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; ${isActive ? 'background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);' : 'background: rgba(255, 255, 255, 0.05); color: #64748b; border: 1px solid rgba(255, 255, 255, 0.1);'}">
+          <button type="button" onclick="toggleBookingFieldActive('${f.id}')" title="${isActive ? 'تعطيل وإخفاء من النموذج' : 'تفعيل وإظهار بالنموذج'}" style="padding: 6px 12px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; ${isActive ? 'background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);' : 'background: rgba(255, 255, 255, 0.05); color: #64748b; border: 1px solid rgba(255, 255, 255, 0.1);'}">
             <i class="fa-solid ${isActive ? 'fa-check' : 'fa-ban'}"></i>
             <span>${isActive ? 'مُفعّل' : 'مُعطّل'}</span>
           </button>
 
           <!-- Edit Button -->
-          <button type="button" onclick="editBookingField('${f.id}')" title="تعديل السؤال" style="padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.05); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; font-size: 0.78rem;">
+          <button type="button" onclick="editBookingField('${f.id}')" title="تعديل السؤال" style="padding: 6px 10px; border-radius: 7px; background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); cursor: pointer; font-size: 0.8rem;">
             <i class="fa-solid fa-pen"></i>
           </button>
 
           <!-- Delete Button -->
-          <button type="button" onclick="deleteBookingField('${f.id}')" title="${f.isSystem ? 'تعطيل السؤال الأساسي' : 'حذف السؤال نهائياً'}" style="padding: 5px 8px; border-radius: 6px; background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); cursor: pointer; font-size: 0.78rem;">
-            <i class="fa-solid fa-trash-can"></i>
+          <button type="button" onclick="deleteBookingField('${f.id}')" title="${f.isSystem ? 'حقل أساسي (انقر للتعطيل بدلاً من الحذف)' : 'حذف السؤال نهائياً'}" style="padding: 6px 10px; border-radius: 7px; background: ${f.isSystem ? 'rgba(234, 179, 8, 0.08)' : 'rgba(239, 68, 68, 0.1)'}; color: ${f.isSystem ? '#fde047' : '#f87171'}; border: 1px solid ${f.isSystem ? 'rgba(234, 179, 8, 0.25)' : 'rgba(239, 68, 68, 0.25)'}; cursor: pointer; font-size: 0.8rem;">
+            <i class="fa-solid ${f.isSystem ? 'fa-lock' : 'fa-trash-can'}"></i>
           </button>
         </div>
       </div>
@@ -3428,12 +3935,19 @@ function renderBookingFieldsAdminUI() {
 }
 
 function updateModalGuidanceBanner(val) {
-  // Explanatory banners removed as requested
+  // Explanatory banner
 }
 
 // Global exports for inline HTML onclick handlers
 window.switchBookingCategoryTab = switchBookingCategoryTab;
 window.handleFieldTypeChange = handleFieldTypeChange;
+window.renderModalOptionsRows = renderModalOptionsRows;
+window.addModalOptionRow = addModalOptionRow;
+window.removeModalOptionRow = removeModalOptionRow;
+window.moveModalOption = moveModalOption;
+window.updateModalOption = updateModalOption;
+window.toggleConditionalSection = toggleConditionalSection;
+window.populateParentQuestionOptions = populateParentQuestionOptions;
 window.updateModalGuidanceBanner = updateModalGuidanceBanner;
 window.openAddBookingFieldModal = openAddBookingFieldModal;
 window.editBookingField = editBookingField;
@@ -3441,10 +3955,18 @@ window.closeBookingFieldModal = closeBookingFieldModal;
 window.submitBookingFieldModal = submitBookingFieldModal;
 window.toggleBookingFieldActive = toggleBookingFieldActive;
 window.deleteBookingField = deleteBookingField;
+window.moveBookingFieldUp = moveBookingFieldUp;
+window.moveBookingFieldDown = moveBookingFieldDown;
+window.saveBookingFieldsAdmin = saveBookingFieldsAdmin;
+window.resetBookingFieldsToDefault = resetBookingFieldsToDefault;
+window.moveBookingFieldDown = moveBookingFieldDown;
 window.saveBookingFieldsAdmin = saveBookingFieldsAdmin;
 window.syncBookingFieldsFromServer = syncBookingFieldsFromServer;
 window.resetBookingFieldsToDefault = resetBookingFieldsToDefault;
 window.renderBookingFieldsAdminUI = renderBookingFieldsAdminUI;
+window.toggleRecurringPhoneFields = toggleRecurringPhoneFields;
+window.loadRecurringCoordinationAdmin = loadRecurringCoordinationAdmin;
+window.saveRecurringCoordinationAdmin = saveRecurringCoordinationAdmin;
 
 
 // --- STATS DASHBOARD WITH DEFENSIVE CALCULATION ---
@@ -5352,7 +5874,7 @@ async function saveEditEvent(event) {
     id: id,
     eventTitle: document.getElementById('editTitle')?.value || '',
     organizerName: document.getElementById('editOrganizer')?.value || '',
-    whatsappNumber: phoneVal || (booking ? booking.whatsappNumber : (siteSettings.adminPhone || '+905385062989')),
+    whatsappNumber: phoneVal || (booking ? booking.whatsappNumber : (siteSettings.adminPhone || '05000000000')),
     executorName: document.getElementById('editExecutor')?.value || document.getElementById('editOrganizer')?.value || '',
     hallName: document.getElementById('editHall')?.value || 'قاعة أفــُـق (سعة 25 شخصاً)',
     status: document.getElementById('editStatus')?.value || 'accepted',
@@ -5383,7 +5905,7 @@ async function saveEditEvent(event) {
   } else {
     booking = {
       ...payload,
-      whatsappNumber: phoneVal || siteSettings.adminPhone || '+905385062989',
+      whatsappNumber: phoneVal || siteSettings.adminPhone || '05000000000',
       email: document.getElementById('editEmail')?.value || 'admin@majarra.org',
       entityType: 'منظمة غير ربحية',
       eventType: 'فعالية',
@@ -5583,11 +6105,11 @@ function renderBookingsTable() {
     const formattedId = rawId.startsWith('MJR-') ? `#${rawId}` : `#MJR-${rawId}`;
 
     tr.innerHTML = `
-      <td style="padding: 16px 14px; vertical-align: middle; text-align: center; white-space: nowrap;">
-        <span class="booking-code-pill" dir="ltr" onclick="event.stopPropagation(); copyBookingIdToClipboard('${rawId}', '${formattedId}')" title="انقر لنسخ كود الحجز (${formattedId})">
-          <i class="fa-solid fa-hashtag" style="font-size: 0.72rem; color: var(--brand-gold); opacity: 0.85;"></i>
-          <span>${formattedId.replace(/^#/, '')}</span>
-        </span>
+      <td style="padding: 16px 14px; vertical-align: middle; text-align: center; white-space: nowrap; min-width: 155px;">
+        <button type="button" class="unified-code-pill btn-copy-code" onclick="copyBookingCode('${rawId}', this, event)" title="نسخ الكود (${rawId})" dir="ltr">
+          <span class="code-text">${rawId}</span>
+          <i class="code-copy-icon fa-regular fa-copy"></i>
+        </button>
       </td>
       <td style="padding: 16px 16px; vertical-align: middle;">
         <div style="font-weight: 700; color: #ffffff; font-size: 0.94rem; line-height: 1.35; margin-bottom: 4px;">
@@ -5650,6 +6172,75 @@ function renderBookingsTable() {
     tbody.appendChild(tr);
   });
 }
+
+// Global One-Click Copy Function
+window.copyBookingCode = function(code, btnEl, event) {
+  if (event) {
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+  }
+  const cleanCode = String(code || '').trim().replace(/^#\s*/, '');
+  if (!cleanCode) return;
+
+  const fallbackCopy = (text) => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const res = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return res;
+    } catch (e) {
+      console.warn('Fallback copy error:', e);
+      return false;
+    }
+  };
+
+  const setCopiedState = () => {
+    if (!btnEl) return;
+
+    const iconEl = btnEl.querySelector('.code-copy-icon') || btnEl.querySelector('i');
+
+    if (btnEl.classList.contains('unified-code-pill') && iconEl) {
+      const origClass = iconEl.className;
+      iconEl.className = 'code-copy-icon fa-solid fa-check';
+      btnEl.classList.add('is-copied');
+
+      setTimeout(() => {
+        iconEl.className = origClass;
+        btnEl.classList.remove('is-copied');
+      }, 2000);
+    } else {
+      const originalHtml = btnEl.innerHTML;
+      btnEl.innerHTML = '<i class="fa-solid fa-check"></i> <span>تم النسخ</span>';
+      btnEl.classList.add('is-copied');
+
+      setTimeout(() => {
+        btnEl.innerHTML = originalHtml;
+        btnEl.classList.remove('is-copied');
+      }, 2000);
+    }
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cleanCode).then(() => {
+      setCopiedState();
+    }).catch(() => {
+      if (fallbackCopy(cleanCode)) {
+        setCopiedState();
+      }
+    });
+  } else {
+    if (fallbackCopy(cleanCode)) {
+      setCopiedState();
+    }
+  }
+};
 
 function copyBookingIdToClipboard(rawId, formattedId) {
   const text = formattedId || (`#MJR-${rawId}`);
@@ -5862,12 +6453,36 @@ function showBookingDetailsModal(id) {
         customWrap.style.display = 'block';
         displayItems.forEach(item => {
           const row = document.createElement('div');
-          row.style.cssText = 'display: flex; justify-content: space-between; align-items: flex-start; padding: 7px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; font-size: 0.84rem; gap: 12px;';
+          row.style.cssText = 'display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; font-size: 0.84rem; gap: 12px;';
           const labelText = escapeHtml ? escapeHtml(item.label || item.name || item.id) : (item.label || item.name || item.id);
-          const valText = escapeHtml ? escapeHtml(String(item.value)) : String(item.value);
+          
+          let valDisplayHtml = '';
+          const rawVal = item.value;
+
+          // Check if value is JSON array
+          let valArr = null;
+          if (Array.isArray(rawVal)) {
+            valArr = rawVal;
+          } else if (typeof rawVal === 'string' && rawVal.startsWith('[') && rawVal.endsWith(']')) {
+            try { valArr = JSON.parse(rawVal); } catch (e) {}
+          }
+
+          if (valArr && Array.isArray(valArr)) {
+            valDisplayHtml = `<div style="display: flex; gap: 4px; flex-wrap: wrap;">${valArr.map(v => `<span style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); padding: 1px 7px; border-radius: 5px; font-size: 0.76rem; font-weight: 600;">${escapeHtml ? escapeHtml(String(v)) : String(v)}</span>`).join('')}</div>`;
+          } else if (rawVal === true || rawVal === 'نعم' || rawVal === 'yes') {
+            valDisplayHtml = `<span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-check"></i> نعم</span>`;
+          } else if (rawVal === false || rawVal === 'لا' || rawVal === 'no') {
+            valDisplayHtml = `<span style="background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-xmark"></i> لا</span>`;
+          } else if (rawVal === 'تمت الموافقة والإقرار' || rawVal === 'تم الإقرار والموافقة') {
+            valDisplayHtml = `<span style="background: rgba(234, 179, 8, 0.15); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.3); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-file-signature"></i> تمت الموافقة والإقرار</span>`;
+          } else {
+            const valText = escapeHtml ? escapeHtml(String(rawVal)) : String(rawVal);
+            valDisplayHtml = `<span style="color: #fff; font-weight: 600; text-align: left; word-break: break-word;" dir="auto">${valText}</span>`;
+          }
+
           row.innerHTML = `
             <span style="color: #cbd5e1; font-weight: 700; flex: 1;"><i class="fa-solid fa-angle-left" style="color: #c084fc; margin-left: 6px;"></i> ${labelText}:</span>
-            <span style="color: #fff; font-weight: 600; flex: 1.5; text-align: left; word-break: break-word;" dir="auto">${valText}</span>
+            <div style="flex: 1.5; text-align: left;" dir="auto">${valDisplayHtml}</div>
           `;
           customList.appendChild(row);
         });
@@ -6255,7 +6870,7 @@ async function deleteBooking(id) {
 // ==========================================================================
 // MASTER ARCHIVE & DATA CENTER ENGINE
 // ==========================================================================
-let currentArchiveSubTab = 'members';
+let currentArchiveSubTab = 'bookings';
 let currentArchiveEventFilter = 'all';
 let currentArchiveSelectedEventObj = { id: 'all', title: 'all', slug: '' };
 let masterEventRegistrationsCache = [];
@@ -6628,15 +7243,14 @@ function openCurrentEventInNewTab() {
 
 function switchArchiveSubTab(tab) {
   if (tab === 'attendance' || tab === 'eventAttendance') tab = 'events';
-  const validTabs = ['members', 'events', 'dashboard', 'bookings'];
-  if (!validTabs.includes(tab)) tab = 'members';
+  const validTabs = ['bookings', 'events', 'members'];
+  if (!validTabs.includes(tab)) tab = 'bookings';
   currentArchiveSubTab = tab;
 
   const archMap = {
-    members: { icon: 'fa-solid fa-users', text: 'أرشيف الرواد' },
-    bookings: { icon: 'fa-solid fa-box-archive', text: 'سجل الحجوزات' },
-    events: { icon: 'fa-solid fa-calendar-check', text: 'أرشيف الفعاليات' },
-    dashboard: { icon: 'fa-solid fa-chart-line', text: 'مؤشرات الأرشيف' }
+    bookings: { icon: 'fa-solid fa-building-columns', text: 'سجل الحجوزات' },
+    events: { icon: 'fa-solid fa-calendar-days', text: 'سجل الفعاليات' },
+    members: { icon: 'fa-solid fa-users', text: 'سجل الأعضاء' }
   };
   if (archMap[tab] && typeof updateMobileSectionBadge === 'function') {
     updateMobileSectionBadge(archMap[tab].icon, archMap[tab].text);
@@ -6645,15 +7259,13 @@ function switchArchiveSubTab(tab) {
   const tabs = {
     bookings: document.getElementById('arch-subtab-bookings'),
     events: document.getElementById('arch-subtab-events'),
-    members: document.getElementById('arch-subtab-members'),
-    dashboard: document.getElementById('arch-subtab-dashboard')
+    members: document.getElementById('arch-subtab-members')
   };
 
   const panels = {
     bookings: document.getElementById('archive-panel-bookings'),
     events: document.getElementById('archive-panel-events'),
-    members: document.getElementById('archive-panel-members'),
-    dashboard: document.getElementById('archive-panel-dashboard')
+    members: document.getElementById('archive-panel-members')
   };
 
   // Reset tab button states
@@ -6685,46 +7297,44 @@ function switchArchiveSubTab(tab) {
     }
   });
 
-  // Contextual Toolbar Visibility
+  // Contextual Toolbar & Unified Header Updates
+  const primaryBtn = document.getElementById('archive-primary-action-btn');
+  const primaryLabel = document.getElementById('archive-primary-btn-label');
   const hallFilter = document.getElementById('archive-hall-filter');
-  const evFilter = document.getElementById('archive-event-filter');
   const yearFilter = document.getElementById('archive-year-filter');
   const revEl = document.getElementById('archive-stat-revenue');
-  const pdfBtn = document.getElementById('archive-pdf-btn');
-
-  const attMonthFilter = document.getElementById('archive-attendance-month-filter');
-  const attStatusFilter = document.getElementById('archive-attendance-status-filter');
-
-  const primaryBtn = document.getElementById('archive-primary-action-btn');
   const contextBadge = document.getElementById('archive-subtab-context-text');
 
   // Ensure removed member filters are purged from DOM if present
   document.getElementById('archive-member-status-filter')?.remove();
   document.getElementById('archive-member-type-filter')?.remove();
 
-  if (tab === 'members') {
-    if (contextBadge) contextBadge.innerText = 'سجل أعضاء مجتمع مجرة المعتمد';
-    loadArchiveCommunityMembers();
-  } else if (tab === 'dashboard') {
-    if (contextBadge) contextBadge.innerText = 'لوحة تحكم مؤشرات التفاعل الشهري';
-    loadArchiveMonthlyDashboard();
-  } else if (tab === 'bookings') {
-    if (contextBadge) contextBadge.innerText = 'سجل حجوزات قاعات المركز والفعاليات';
+  if (tab === 'bookings') {
+    if (contextBadge) contextBadge.innerText = 'سجل حجوزات قاعات وفعاليات مركز مجرّة المعتمد';
+    if (primaryBtn) primaryBtn.onclick = () => window.open('/book.html', '_blank');
+    if (primaryLabel) primaryLabel.innerText = 'حجز جديد';
+    if (hallFilter) hallFilter.style.display = 'inline-block';
+    if (yearFilter) yearFilter.style.display = 'inline-block';
     renderArchiveView();
   } else if (tab === 'events') {
-    if (contextBadge) contextBadge.innerText = 'كشوفات الفعاليات وقوائم الحضور';
+    if (contextBadge) contextBadge.innerText = 'كشوفات وسجلات حضور الفعاليات والأنشطة';
+    if (primaryBtn) primaryBtn.onclick = () => handleArchivePrimaryAction();
+    if (primaryLabel) primaryLabel.innerText = 'فعالية جديدة';
+    if (hallFilter) hallFilter.style.display = 'none';
+    if (yearFilter) yearFilter.style.display = 'inline-block';
     renderArchiveEventsList();
+  } else if (tab === 'members') {
+    if (contextBadge) contextBadge.innerText = 'سجل الأعضاء والمستفيدين المعتمد';
+    if (primaryBtn) primaryBtn.onclick = () => openAddCommunityMemberModal();
+    if (primaryLabel) primaryLabel.innerText = 'إضافة عضو';
+    if (hallFilter) hallFilter.style.display = 'none';
+    if (yearFilter) yearFilter.style.display = 'none';
+    loadArchiveCommunityMembers();
   }
 }
 
 function handleArchivePrimaryAction() {
-  if (currentArchiveSubTab === 'members') {
-    openAddCommunityMemberModal();
-  } else if (currentArchiveSubTab === 'attendance') {
-    openManualAttendanceModal();
-  } else if (currentArchiveSubTab === 'dashboard') {
-    loadArchiveMonthlyDashboard();
-  } else if (currentArchiveSubTab === 'bookings') {
+  if (currentArchiveSubTab === 'bookings') {
     window.open('/book.html', '_blank');
   } else if (currentArchiveSubTab === 'events') {
     if (typeof openDynamicEventModal === 'function') {
@@ -6732,22 +7342,47 @@ function handleArchivePrimaryAction() {
     } else if (typeof switchAdminTab === 'function') {
       switchAdminTab('events');
     }
+  } else if (currentArchiveSubTab === 'members') {
+    openAddCommunityMemberModal();
+  }
+}
+
+function handleArchiveUnifiedExportExcel() {
+  if (currentArchiveSubTab === 'bookings') {
+    exportArchiveBookings('excel');
+  } else if (currentArchiveSubTab === 'events') {
+    if (currentArchiveViewingEvent) {
+      exportSelectedEventArchiveExcel();
+    } else {
+      exportArchiveEvents('excel');
+    }
+  } else if (currentArchiveSubTab === 'members') {
+    exportCommunityMembersExcel();
+  }
+}
+
+function handleArchiveUnifiedExportPDF() {
+  if (currentArchiveSubTab === 'bookings') {
+    exportArchiveBookings('pdf');
+  } else if (currentArchiveSubTab === 'events') {
+    if (currentArchiveViewingEvent) {
+      exportSelectedEventArchivePDF();
+    } else {
+      exportArchiveEvents('pdf');
+    }
+  } else if (currentArchiveSubTab === 'members') {
+    exportCommunityMembersPDF();
   }
 }
 
 function handleArchiveUnifiedExport() {
-  if (currentArchiveSubTab === 'members') {
-    exportCommunityMembersExcel();
-  } else if (currentArchiveSubTab === 'attendance') {
-    exportAttendanceLogsExcel();
-  } else if (currentArchiveSubTab === 'dashboard') {
-    exportMonthlyDashboardExcel();
-  } else if (currentArchiveSubTab === 'bookings') {
-    exportArchiveBookings('excel');
-  } else if (currentArchiveSubTab === 'events') {
-    exportArchiveEvents('excel');
-  }
+  handleArchiveUnifiedExportExcel();
 }
+
+window.handleArchivePrimaryAction = handleArchivePrimaryAction;
+window.handleArchiveUnifiedExportExcel = handleArchiveUnifiedExportExcel;
+window.handleArchiveUnifiedExportPDF = handleArchiveUnifiedExportPDF;
+window.handleArchiveUnifiedExport = handleArchiveUnifiedExport;
 
 function handleArchiveMasterSearch(query) {
   if (currentArchiveSubTab === 'bookings') {
@@ -6940,6 +7575,13 @@ function renderArchiveMembers() {
   if (countEl) countEl.innerText = total;
   if (badgeEl) badgeEl.innerText = `${total} عضواً مسجلاً`;
 
+  if (currentArchiveSubTab === 'members') {
+    const sumCountEl = document.getElementById('archive-stat-summary-count');
+    const sumRevEl = document.getElementById('archive-stat-summary-revenue');
+    if (sumCountEl) sumCountEl.innerText = `${total} عضو`;
+    if (sumRevEl) sumRevEl.innerText = `${activeCount} نشط`;
+  }
+
   // Update quick filter buttons counts
   const btnAll = document.getElementById('mem-filter-all');
   const btnActive = document.getElementById('mem-filter-active');
@@ -6986,8 +7628,8 @@ function renderArchiveMembers() {
       return sortDir === 'asc' ? (dateA - dateB) : (dateB - dateA);
     }
     // Default 'code': Sort sequentially by Member Code numeric order
-    const codeA = String(a.member_id || ('MEM-' + String(a.id || '0').padStart(3, '0')));
-    const codeB = String(b.member_id || ('MEM-' + String(b.id || '0').padStart(3, '0')));
+    const codeA = String(a.member_id || ('MEM-' + String(a.id || '0').padStart(4, '0')));
+    const codeB = String(b.member_id || ('MEM-' + String(b.id || '0').padStart(4, '0')));
     const numA = parseInt(codeA.replace(/\D+/g, ''), 10) || (a.id || 0);
     const numB = parseInt(codeB.replace(/\D+/g, ''), 10) || (b.id || 0);
     return sortDir === 'asc' ? (numA - numB) : (numB - numA);
@@ -7120,7 +7762,7 @@ function renderArchiveMembers() {
       ? `<span class="badge" style="background: rgba(34, 197, 94, 0.08); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.25); font-weight: 700; font-size: 0.76rem; padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-circle-check" style="font-size: 0.7rem;"></i> ${attCount} حضور</span>`
       : `<span style="color: #64748b; font-weight: 600; font-size: 0.76rem;">0 حضور</span>`;
 
-    const memberCode = m.member_id || ('MEM-' + String(m.id || '000').padStart(3, '0'));
+    const memberCode = m.member_id || ('MEM-' + String(m.id || '0000').padStart(4, '0'));
 
     let dt = '-';
     if (m.join_date) {
@@ -7523,7 +8165,7 @@ async function loadArchiveMonthlyDashboard() {
 let currentViewingMemberData = null;
 
 function switchProfSubTab(tabName) {
-  const tabs = ['attendance', 'events', 'notes'];
+  const tabs = ['attendance', 'events', 'pc', 'halls', 'notes'];
   tabs.forEach(t => {
     const btn = document.getElementById(`prof-tab-btn-${t}`);
     const panel = document.getElementById(`prof-tab-panel-${t}`);
@@ -7555,6 +8197,8 @@ async function openMemberProfilePage(memberId) {
     const m = data.member;
     const history = Array.isArray(data.history) ? data.history : [];
     const attLogs = Array.isArray(data.attendance_logs) ? data.attendance_logs : [];
+    const pcBookings = Array.isArray(data.pc_bookings) ? data.pc_bookings : [];
+    const hallBookings = Array.isArray(data.hall_bookings) ? data.hall_bookings : [];
 
     // Switch view to dedicated profile page
     const allViews = [
@@ -7658,14 +8302,36 @@ async function openMemberProfilePage(memberId) {
     const kpiBar = document.getElementById('prof-page-kpi-bar');
     if (kpiBar) kpiBar.style.width = ratio + '%';
 
+    const kpiPc = document.getElementById('prof-page-kpi-pc');
+    if (kpiPc) kpiPc.innerText = String(pcBookings.length);
+
+    const kpiHalls = document.getElementById('prof-page-kpi-halls');
+    if (kpiHalls) kpiHalls.innerText = String(hallBookings.length);
+
     const evBadge = document.getElementById('prof-page-events-count-badge');
     if (evBadge) evBadge.innerText = String(regCount);
 
     const logBadge = document.getElementById('prof-page-logs-count-badge');
     if (logBadge) logBadge.innerText = String(attLogs.length);
 
-    // Initial sub-tab: show attendance log by default, or events if attendance is empty
-    switchProfSubTab(attLogs.length > 0 ? 'attendance' : (history.length > 0 ? 'events' : 'attendance'));
+    const pcBadge = document.getElementById('prof-page-pc-count-badge');
+    if (pcBadge) pcBadge.innerText = String(pcBookings.length);
+
+    const hallBadge = document.getElementById('prof-page-halls-count-badge');
+    if (hallBadge) hallBadge.innerText = String(hallBookings.length);
+
+    // Initial sub-tab selection:
+    if (attLogs.length > 0) {
+      switchProfSubTab('attendance');
+    } else if (history.length > 0) {
+      switchProfSubTab('events');
+    } else if (pcBookings.length > 0) {
+      switchProfSubTab('pc');
+    } else if (hallBookings.length > 0) {
+      switchProfSubTab('halls');
+    } else {
+      switchProfSubTab('attendance');
+    }
 
     // Render Website Events Table
     const evTbody = document.getElementById('prof-page-events-tbody');
@@ -7741,6 +8407,119 @@ async function openMemberProfilePage(memberId) {
             </td>
           </tr>
         `).join('');
+      }
+    }
+
+    // Render PC Workstations Bookings Table (سجل حجوزات محطات العمل)
+    const pcTbody = document.getElementById('prof-page-pc-tbody');
+    if (pcTbody) {
+      if (pcBookings.length === 0) {
+        pcTbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.82rem;">
+              <i class="fa-solid fa-desktop" style="font-size: 1.4rem; margin-bottom: 6px; display: block; opacity: 0.5;"></i>
+              لا توجد حجوزات لمحطات الـ PC مسجلة لهذا العضو حتى الآن
+            </td>
+          </tr>
+        `;
+      } else {
+        pcTbody.innerHTML = pcBookings.map(b => {
+          let statusBadge = '<span style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">قيد المراجعة ⏳</span>';
+          if (b.status === 'accepted') {
+            statusBadge = '<span style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مؤكد ✓</span>';
+          } else if (b.status === 'completed') {
+            statusBadge = '<span style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مكتمل 🏁</span>';
+          } else if (b.status === 'rejected' || b.status === 'cancelled') {
+            statusBadge = '<span style="background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">ملغي ✗</span>';
+          }
+
+          const durationText = (b.duration_hours == 1 || b.duration_hours === '1') ? 'ساعة واحدة' : ((b.duration_hours == 2 || b.duration_hours === '2') ? 'ساعتان' : (b.duration_hours ? `${b.duration_hours} ساعات` : 'ساعة واحدة'));
+
+          return `
+            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s; cursor: pointer;" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='transparent'" onclick="showPcBookingDetailsModal('${b.id}')">
+              <td style="padding: 10px 12px; text-align: center;">
+                <span class="attendance-code-pill" style="font-size: 0.76rem !important; padding: 2px 8px !important; letter-spacing: 0.5px !important; color: #c084fc !important; background: rgba(163, 103, 220, 0.12) !important; border: 1px solid rgba(163, 103, 220, 0.28) !important; border-radius: 6px;">${b.id}</span>
+              </td>
+              <td style="padding: 10px 12px; text-align: center; font-weight: 800; color: #ffffff;">
+                ${b.station_id || '-'}
+              </td>
+              <td style="padding: 10px 12px; text-align: center; color: #cbd5e1; font-size: 0.78rem;">
+                ${b.booking_date || '-'}
+              </td>
+              <td style="padding: 10px 12px; text-align: center; color: #38bdf8; font-family: monospace; font-size: 0.82rem; direction: ltr;">
+                ${b.start_time || '-'} – ${b.end_time || '-'}
+              </td>
+              <td style="padding: 10px 12px; text-align: center; color: #94a3b8; font-size: 0.78rem;">
+                ${durationText}
+              </td>
+              <td style="padding: 10px 14px; font-weight: 600; color: #cbd5e1; font-size: 0.82rem;">
+                ${b.purpose || '-'}${b.purpose_details ? ' - ' + b.purpose_details : ''}
+              </td>
+              <td style="padding: 10px 12px; text-align: center;">
+                ${statusBadge}
+              </td>
+              <td style="padding: 10px 12px; text-align: center;">
+                <button type="button" class="btn btn-sm" onclick="event.stopPropagation(); showPcBookingDetailsModal('${b.id}')" style="height: 28px; background: rgba(163, 103, 220, 0.12); color: #c084fc; font-weight: 700; border: 1px solid rgba(163, 103, 220, 0.3); border-radius: 6px; padding: 0 10px; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
+                  <i class="fa-solid fa-eye"></i> <span>تفاصيل</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // Render Hall Bookings Table (سجل حجوزات القاعات)
+    const hallTbody = document.getElementById('prof-page-halls-tbody');
+    if (hallTbody) {
+      if (hallBookings.length === 0) {
+        hallTbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.82rem;">
+              <i class="fa-solid fa-building-user" style="font-size: 1.4rem; margin-bottom: 6px; display: block; opacity: 0.5;"></i>
+              لا توجد حجوزات للقاعات مسجلة لهذا العضو حتى الآن
+            </td>
+          </tr>
+        `;
+      } else {
+        hallTbody.innerHTML = hallBookings.map(b => {
+          let statusBadge = '<span style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">قيد المراجعة ⏳</span>';
+          if (b.status === 'accepted') {
+            statusBadge = '<span style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مؤكد ✓</span>';
+          } else if (b.status === 'completed') {
+            statusBadge = '<span style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مكتمل 🏁</span>';
+          } else if (b.status === 'rejected' || b.status === 'cancelled') {
+            statusBadge = '<span style="background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">ملغي ✗</span>';
+          }
+
+          return `
+            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s; cursor: pointer;" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='transparent'" onclick="showBookingDetailsModal('${b.id}')">
+              <td style="padding: 10px 12px; text-align: center;">
+                <span class="attendance-code-pill" style="font-size: 0.76rem !important; padding: 2px 8px !important; letter-spacing: 0.5px !important; color: #fbbf24 !important; background: rgba(245, 158, 11, 0.12) !important; border: 1px solid rgba(245, 158, 11, 0.28) !important; border-radius: 6px;">${b.id}</span>
+              </td>
+              <td style="padding: 10px 14px; font-weight: 700; color: #ffffff; font-size: 0.84rem;">
+                ${b.eventTitle || 'حجز قاعة'}
+              </td>
+              <td style="padding: 10px 12px; text-align: center; color: #cbd5e1; font-size: 0.80rem;">
+                ${b.hallName || '-'}
+              </td>
+              <td style="padding: 10px 12px; text-align: center; color: #94a3b8; font-size: 0.78rem;">
+                ${b.startDate || '-'}
+              </td>
+              <td style="padding: 10px 12px; text-align: center; color: #38bdf8; font-family: monospace; font-size: 0.82rem; direction: ltr;">
+                ${b.startTime || ''} – ${b.endTime || ''}
+              </td>
+              <td style="padding: 10px 12px; text-align: center;">
+                ${statusBadge}
+              </td>
+              <td style="padding: 10px 12px; text-align: center;">
+                <button type="button" class="btn btn-sm" onclick="event.stopPropagation(); showBookingDetailsModal('${b.id}')" style="height: 28px; background: rgba(245, 158, 11, 0.12); color: #fbbf24; font-weight: 700; border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; padding: 0 10px; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
+                  <i class="fa-solid fa-eye"></i> <span>تفاصيل</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
       }
     }
 
@@ -8091,6 +8870,8 @@ async function exportCurrentMemberProfileReport() {
   const m = currentViewingMemberData.member;
   const history = currentViewingMemberData.history || [];
   const attLogs = currentViewingMemberData.attendance_logs || [];
+  const pcBookings = currentViewingMemberData.pc_bookings || [];
+  const hallBookings = currentViewingMemberData.hall_bookings || [];
 
   const headers = ['النوع / السجل', 'الفعالية / الحدث', 'التاريخ والوقت', 'رمز الحضور / المعرف', 'الحالة'];
   const rows = [];
@@ -8115,16 +8896,41 @@ async function exportCurrentMemberProfileReport() {
     ]);
   });
 
+  pcBookings.forEach(p => {
+    const durLabel = (p.duration_hours == 1 || p.duration_hours === '1') ? 'ساعة واحدة' : ((p.duration_hours == 2 || p.duration_hours === '2') ? 'ساعتان' : (p.duration_hours ? `${p.duration_hours} ساعات` : 'ساعة واحدة'));
+    const stLabel = p.status === 'accepted' ? 'مؤكد 🟢' : (p.status === 'pending' ? 'قيد المراجعة 🟡' : (p.status === 'completed' ? 'مكتمل 🏁' : 'ملغي 🔴'));
+    rows.push([
+      'حجز محطة PC',
+      `محطة ${p.station_id || '-'} - ${p.purpose || 'استخدام محطة'} (${durLabel})`,
+      `${p.booking_date || '-'} (${p.start_time || ''} - ${p.end_time || ''})`,
+      p.id || '-',
+      stLabel
+    ]);
+  });
+
+  hallBookings.forEach(hb => {
+    const stLabel = hb.status === 'accepted' ? 'مؤكد 🟢' : (hb.status === 'pending' ? 'قيد المراجعة 🟡' : (hb.status === 'completed' ? 'مكتمل 🏁' : 'ملغي 🔴'));
+    rows.push([
+      'حجز قاعة',
+      `${hb.hallName || 'قاعة'} - ${hb.eventTitle || 'فعالية'}`,
+      `${hb.startDate || '-'} (${hb.startTime || ''} - ${hb.endTime || ''})`,
+      hb.id || '-',
+      stLabel
+    ]);
+  });
+
   const kpis = [
     { label: 'اسم العضو', value: m.full_name || '-' },
     { label: 'معرف العضو', value: m.member_id || '-' },
     { label: 'رقم الهاتف', value: m.phone || '-' },
     { label: 'إجمالي الفعاليات المسجل بها', value: history.length },
-    { label: 'إجمالي مرات الحضور المؤكدة', value: Math.max(history.filter(h => h.attended == 1).length, attLogs.length) }
+    { label: 'إجمالي مرات الحضور المؤكدة', value: Math.max(history.filter(h => h.attended == 1).length, attLogs.length) },
+    { label: 'إجمالي حجوزات محطات الـ PC', value: pcBookings.length },
+    { label: 'إجمالي حجوزات القاعات', value: hallBookings.length }
   ];
 
   await MajarraExportEngine.exportExcel({
-    title: `كشف وسجل مشاركات العضو: ${m.full_name}`,
+    title: `كشف وسجل الأنشطة الشامل للعضو: ${m.full_name}`,
     subtitle: `المعرف: ${m.member_id} | الهاتف: ${m.phone || '-'} | نوع العضوية: ${m.membership_type || '-'}`,
     filename: `كشف_العضو_${(m.full_name || 'member').replace(/\s+/g, '_')}_${getTodayISO()}.xlsx`,
     sheetName: 'سجل العضو',
@@ -8132,7 +8938,7 @@ async function exportCurrentMemberProfileReport() {
     headers,
     rows,
     summaryRow: ['الإجمالي', `إجمالي السجلات: ${rows.length}`, '', '', ''],
-    colWidths: [24, 30, 24, 20, 18]
+    colWidths: [24, 34, 26, 20, 18]
   });
 }
 
@@ -8581,9 +9387,13 @@ async function renderArchiveView() {
   const bHeaderBadge = document.getElementById('archive-bookings-header-badge');
   const rCountEl = document.getElementById('archive-stat-registrations-count');
   const revEl = document.getElementById('archive-stat-revenue');
+  const sumCountEl = document.getElementById('archive-stat-summary-count');
+  const sumRevEl = document.getElementById('archive-stat-summary-revenue');
 
   if (bCountEl) bCountEl.innerText = totalBookingsCount;
   if (bHeaderBadge) bHeaderBadge.innerText = `${totalBookingsCount} حجوزات مؤكدة`;
+  if (sumCountEl) sumCountEl.innerText = `${totalBookingsCount} سجل`;
+  if (sumRevEl) sumRevEl.innerText = `إجمالي ${totalRevenue.toLocaleString('en-US')} TL`;
   if (rCountEl) {
     if (window.archiveEventsCache && window.archiveEventsCache.length > 0) {
       rCountEl.innerText = window.archiveEventsCache.length;
@@ -8653,7 +9463,7 @@ async function renderArchiveView() {
     if (filteredBookings.length === 0) {
       bTbody.innerHTML = `
         <tr>
-          <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">
+          <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
             <i class="fa-solid fa-building-columns" style="font-size: 2rem; margin-bottom: 10px; display: block; color: #818cf8;"></i>
             لا توجد حجوزات قاعات مطابقة لمعايير البحث
           </td>
@@ -8662,20 +9472,12 @@ async function renderArchiveView() {
     } else {
       filteredBookings.forEach(b => {
         const tr = document.createElement('tr');
-        let statusBadge = '<span class="status-pill status-pending"><span class="status-dot pending"></span> معلق</span>';
-        if (b.status === 'accepted') statusBadge = '<span class="status-pill status-active"><span class="status-dot online"></span> مقبول</span>';
-        else if (b.status === 'rejected') statusBadge = '<span class="status-pill status-inactive"><span class="status-dot offline"></span> مرفوض</span>';
-
         const phoneVal = (b.executorPhone || b.organizerPhone || b.phone || b.whatsappNumber || '').trim();
         const cleanWa = phoneVal.replace(/[^0-9]/g, '');
         const cleanHall = typeof getCleanHallName === 'function' ? getCleanHallName(b.hallName) : safeStr(b.hallName).split('(')[0].trim();
         const cleanPkg = safeStr(b.packageType || 'حجز قاعة معتمد').split('(')[0].replace('باقة:', '').trim();
 
         const feeInfo = parseBookingFeeValue(b.feeAmount);
-        const feeHtml = feeInfo.isPaid
-          ? `<span class="booking-fee-badge paid" dir="ltr"><strong>${feeInfo.formatted}</strong></span>`
-          : `<span class="booking-fee-badge free">مجاني</span>`;
-
         const rawId = String(b.id || '').replace(/^#/, '');
         const formattedId = rawId.startsWith('MJR-') ? `#${rawId}` : `#MJR-${rawId}`;
 
@@ -8691,87 +9493,94 @@ async function renderArchiveView() {
           }
         }
 
+        tr.style.cursor = 'pointer';
+        tr.onclick = () => showBookingDetailsModal(b.id);
         tr.innerHTML = `
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            <div onclick="event.stopPropagation(); copyBookingIdToClipboard('${rawId}', '${formattedId}')" class="member-code-pill" title="انقر لنسخ كود الحجز (${formattedId})" style="height: 26px; padding: 0 8px; border-radius: 6px; font-size: 0.76rem;">
-              <i class="fa-solid fa-hashtag" style="font-size: 0.65rem; color: var(--brand-gold); opacity: 0.85;"></i>
-              <span>${formattedId.replace(/^#/, '')}</span>
-            </div>
+          <!-- 1. الكود -->
+          <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle; min-width: 155px;">
+            <button type="button" class="unified-code-pill btn-copy-code" onclick="copyBookingCode('${rawId}', this, event)" title="نسخ الكود (${rawId})" dir="ltr">
+              <span class="code-text">${rawId}</span>
+              <i class="code-copy-icon fa-regular fa-copy"></i>
+            </button>
           </td>
-          <td style="padding: 10px 12px; text-align: right; vertical-align: middle;">
-            <div style="font-weight: 700; color: #ffffff; font-size: 0.88rem; line-height: 1.35; margin-bottom: 2px;">
+
+          <!-- 2. الفعالية والجهة المنظمة -->
+          <td style="padding: 12px 16px; text-align: right; vertical-align: middle;">
+            <div style="font-weight: 700; color: #ffffff; font-size: 14px; line-height: 1.4; margin-bottom: 3px;">
               ${b.eventTitle || 'حجز قاعة'}
             </div>
-            <div style="color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
-              <span style="color: #cbd5e1; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-user" style="font-size: 0.68rem; color: #a855f7;"></i> ${b.organizerName || '-'}</span>
-              ${b.executorName && b.executorName !== b.organizerName ? `<span style="color: rgba(255,255,255,0.2);">•</span><span>${b.executorName}</span>` : ''}
+            <div style="color: #9ca3af; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span>${b.organizerName || '-'}</span>
+              ${b.entityType ? `<span style="color: rgba(255,255,255,0.2);">•</span><span>${b.entityType}</span>` : ''}
+              ${b.executorName && b.executorName !== b.organizerName ? `<span style="color: rgba(255,255,255,0.2);">•</span><span>المشرف: ${b.executorName}</span>` : ''}
             </div>
           </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            <span style="height: 26px; padding: 0 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; display: inline-flex; align-items: center; gap: 4px;">
-              <i class="fa-solid fa-users" style="font-size: 0.7rem; color: #c084fc;"></i>
-              <span>${b.attendeesCount || 1} شخص</span>
-            </span>
-          </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            ${cleanWa ? `
-              <a href="${waLink}" target="_blank" style="height: 28px; padding: 0 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; font-size: 0.76rem; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;" title="مراسلة واتساب">
-                <i class="fa-brands fa-whatsapp" style="color: #22c55e;"></i>
-                <span dir="ltr">${waPhoneDisplay}</span>
-              </a>
-            ` : `<span style="color: #64748b; font-size: 0.8rem;">-</span>`}
-          </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            <div style="font-weight: 700; color: #f8fafc; font-size: 0.84rem; display: flex; align-items: center; justify-content: center; gap: 5px;">
-              <i class="fa-solid fa-door-open" style="color: #818cf8; font-size: 0.76rem;"></i>
+
+          <!-- 3. القاعة والتاريخ -->
+          <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle;">
+            <div style="font-weight: 700; color: #f3f4f6; font-size: 13px; margin-bottom: 3px; display: flex; align-items: center; justify-content: center; gap: 6px;">
               <span>${cleanHall}</span>
+              <span style="color: rgba(255,255,255,0.2);">•</span>
+              <span style="color: #9ca3af; font-size: 12px; font-weight: 500;">${cleanPkg}</span>
             </div>
-            <span style="display: inline-block; margin-top: 2px; font-size: 0.72rem; font-weight: 600; color: #fbbf24; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); padding: 1px 6px; border-radius: 4px;">باقة: ${cleanPkg}</span>
-          </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            <div style="font-weight: 700; color: #ffffff; font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; display: flex; align-items: center; justify-content: center; gap: 4px;">
-              <i class="fa-regular fa-calendar" style="color: #94a3b8; font-size: 0.72rem;"></i>
-              <span dir="ltr">${b.startDate || '-'}</span>
-            </div>
-            <div style="color: #94a3b8; font-size: 0.72rem; font-family: 'JetBrains Mono', monospace; margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 3px;" dir="ltr">
-              <i class="fa-regular fa-clock" style="color: #c084fc; font-size: 0.7rem;"></i>
-              <span>${b.startTime || ''} - ${b.endTime || ''}</span>
+            <div style="color: #9ca3af; font-size: 12px; font-family: 'JetBrains Mono', monospace; display: flex; align-items: center; justify-content: center; gap: 6px;" dir="ltr">
+              <span>${b.startDate || '-'}</span>
+              ${(b.startTime || b.endTime) ? `<span style="color: rgba(255,255,255,0.2);">•</span><span>${b.startTime || ''} - ${b.endTime || ''}</span>` : ''}
             </div>
           </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            ${feeInfo.isPaid ? `
-              <span style="height: 26px; padding: 0 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(239, 68, 68, 0.08); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); display: inline-flex; align-items: center; justify-content: center;" dir="ltr">
-                ${feeInfo.formatted}
-              </span>
-            ` : `
-              <span style="height: 26px; padding: 0 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(168, 85, 247, 0.08); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.25); display: inline-flex; align-items: center; justify-content: center;">
-                مجاني
-              </span>
-            `}
+
+          <!-- 4. التواصل والحضور -->
+          <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle;">
+            <div style="margin-bottom: 3px;">
+              ${cleanWa ? `
+                <a href="${waLink}" target="_blank" onclick="event.stopPropagation();" style="display: inline-flex; align-items: center; gap: 5px; color: #e2e8f0; font-size: 12px; font-family: 'JetBrains Mono', monospace; text-decoration: none; padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); transition: background 0.2s;" title="مراسلة واتساب">
+                  <i class="fa-brands fa-whatsapp" style="color: #22c55e; font-size: 12px;"></i>
+                  <span dir="ltr">${waPhoneDisplay}</span>
+                </a>
+              ` : `<span style="color: #64748b; font-size: 12px;">-</span>`}
+            </div>
+            <div style="font-size: 12px; color: #9ca3af; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <i class="fa-solid fa-users" style="font-size: 11px; color: #a367dc;"></i>
+              <span>${b.attendeesCount || 1} شخص</span>
+            </div>
           </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            ${b.status === 'accepted' ? `
-              <span style="height: 26px; padding: 0 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(34, 197, 94, 0.08); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.25); display: inline-flex; align-items: center; justify-content: center;">
-                مقبول
-              </span>
-            ` : (b.status === 'rejected' ? `
-              <span style="height: 26px; padding: 0 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(244, 63, 94, 0.08); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.25); display: inline-flex; align-items: center; justify-content: center;">
-                مرفوض
-              </span>
-            ` : `
-              <span style="height: 26px; padding: 0 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(245, 158, 11, 0.08); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); display: inline-flex; align-items: center; justify-content: center;">
-                معلق
-              </span>
-            `)}
+
+          <!-- 5. الرسوم والحالة -->
+          <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle;">
+            <div style="margin-bottom: 3px;">
+              ${feeInfo.isPaid ? `
+                <span style="font-size: 13px; font-weight: 700; color: #f9fafb; font-family: 'JetBrains Mono', monospace;" dir="ltr">
+                  ${feeInfo.formatted}
+                </span>
+              ` : `
+                <span style="font-size: 12px; font-weight: 600; color: #a367dc;">
+                  مجاني
+                </span>
+              `}
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 5px;">
+              ${b.status === 'accepted' ? `
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.6); display: inline-block;"></span>
+                <span style="font-size: 12px; font-weight: 600; color: #34d399;">مقبول</span>
+              ` : (b.status === 'rejected' ? `
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #f87171; display: inline-block;"></span>
+                <span style="font-size: 12px; font-weight: 600; color: #f87171;">مرفوض</span>
+              ` : `
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #fbbf24; display: inline-block;"></span>
+                <span style="font-size: 12px; font-weight: 600; color: #fbbf24;">معلق</span>
+              `)}
+            </div>
           </td>
-          <td style="padding: 10px 8px; text-align: center; white-space: nowrap; vertical-align: middle;">
-            <div style="display: inline-flex; gap: 4px; align-items: center; justify-content: center;">
-              <button type="button" onclick="showTicketModal('${b.id}')" title="عرض الإيصال" style="width: 28px; height: 28px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
-                <i class="fa-solid fa-receipt" style="font-size: 0.74rem;"></i>
+
+          <!-- 6. الإجراءات -->
+          <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle;">
+            <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: center;" onclick="event.stopPropagation();">
+              <button type="button" onclick="window.open('/voucher/${rawId}?admin=1&from=archive', '_blank')" title="عرض الإيصال الرسمي" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
+                <i class="fa-solid fa-receipt" style="font-size: 13px; color: #a367dc;"></i>
               </button>
               ${((typeof window.canEdit === 'function' ? window.canEdit('archive') : (typeof window.canUserEditModule === 'function' ? window.canUserEditModule('archive') : true))) ? `
-              <button type="button" onclick="deleteBooking('${b.id}')" title="حذف الحجز" style="width: 28px; height: 28px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: #f87171; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
-                <i class="fa-solid fa-trash-can" style="font-size: 0.74rem;"></i>
+              <button type="button" onclick="deleteBooking('${b.id}')" title="حذف السجل" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(244, 63, 94, 0.04); border: 1px solid rgba(244, 63, 94, 0.12); color: #f87171; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
+                <i class="fa-solid fa-trash-can" style="font-size: 12px;"></i>
               </button>` : ''}
             </div>
           </td>
@@ -9055,6 +9864,13 @@ async function renderArchiveEventsList() {
     if (kpiAcceptedEl) kpiAcceptedEl.innerText = totalAllAccepted;
     if (kpiAttendedEl) kpiAttendedEl.innerText = totalAllAttended;
     if (kpiRateEl) kpiRateEl.innerText = `${overallRate}%`;
+
+    if (currentArchiveSubTab === 'events') {
+      const sumCountEl = document.getElementById('archive-stat-summary-count');
+      const sumRevEl = document.getElementById('archive-stat-summary-revenue');
+      if (sumCountEl) sumCountEl.innerText = `${events.length} فعالية`;
+      if (sumRevEl) sumRevEl.innerText = `إجمالي ${totalAllAccepted} مشارك`;
+    }
 
     // Filters & Search
     const searchInput = document.getElementById('archive-master-search');
@@ -10251,8 +11067,14 @@ function showTicketModal(bookingDataOrId) {
 
   // 1. Direct Open in Standalone Page (as requested: opens in dedicated standalone page directly)
   if (cleanId) {
-    const isAdmin = window.location.pathname.includes('admin') || typeof activeAdminUser !== 'undefined' || !!localStorage.getItem('majarra_admin_token');
-    const adminParam = isAdmin ? '?admin=1' : '';
+    const isAdmin = window.location.pathname.includes('admin') || typeof activeAdminUser !== 'undefined' || !!localStorage.getItem('majarra_admin_token') || !!localStorage.getItem('adminToken') || !!localStorage.getItem('superAdminToken');
+    let fromSource = 'public';
+    if (isAdmin) {
+      const archiveView = document.getElementById('admin-archive-view');
+      const isArchive = archiveView && (archiveView.style.display !== 'none');
+      fromSource = isArchive ? 'archive' : 'admin';
+    }
+    const adminParam = isAdmin ? `?admin=1&from=${fromSource}` : `?from=public`;
     const win = window.open(`/voucher/${cleanId}${adminParam}`, '_blank');
     if (win) {
       return;
@@ -10371,7 +11193,7 @@ function addEventToGoogleCalendar(bookingParam) {
 function sendClientWhatsAppConfirmation() {
   if (!activeTicketBooking) return;
   const b = activeTicketBooking;
-  const adminPhone = safeStr(siteSettings.adminPhone || '+905385062989').replace(/[^0-9]/g, '');
+  const adminPhone = safeStr(siteSettings.adminPhone || '05000000000').replace(/[^0-9]/g, '');
 
   const text = `مرحباً إدارة مركز مجرة المجتمعي👋✨\n\nقمت للتو بتقديم طلب حجز رقم (#${b.id}).\n\n📌 *تفاصيل طلب الحجز*:\n- *المسؤول*: ${b.organizerName}\n- *الجهة*: ${b.executorName}\n- *القاعة*: ${b.hallName}\n- *عنوان النشاط*: ${b.eventTitle}\n- *التاريخ*: ${b.startDate}\n- *التوقيت*: ${formatTime12h(b.startTime)} إلى ${formatTime12h(b.endTime)}\n\nأرجو متابعة واعتماد الطلب، وشكراً لكم! 🌸`;
 
@@ -11118,8 +11940,8 @@ async function loadBioAdminManager() {
       videoTitle: 'جولة تعريفية بقاعات ومرافق المركز 🎥',
       videoUrl: 'https://www.youtube.com/',
       instagramUrl: 'https://www.instagram.com/majarracommunity/',
-      whatsappUrl: 'https://wa.me/905385062989',
-      emailUrl: 'mailto:nur.beik1237@gmail.com'
+      whatsappUrl: 'https://wa.me/905000000000',
+      emailUrl: 'mailto:contact@majarra.org'
     },
     events: [
       { id: 1, event_date: 'كل يوم إثنين', title: 'جلسات نادي القرّاء الأسبوعية', hall_name: 'قاعة أفــُـق', time_slot: '05:00 م - 07:30 م', is_active: 1 },
@@ -12273,8 +13095,8 @@ function populateBioProfileForm(profile) {
     document.getElementById('bio-cfg-showvideo').value = (profile.showVideo === 0 || profile.showVideo === false) ? '0' : '1';
   }
   if (document.getElementById('bio-cfg-insta')) document.getElementById('bio-cfg-insta').value = profile.instagramUrl || 'https://www.instagram.com/majarracommunity/';
-  if (document.getElementById('bio-cfg-wa')) document.getElementById('bio-cfg-wa').value = profile.whatsappUrl || 'https://wa.me/905385062989';
-  if (document.getElementById('bio-cfg-email')) document.getElementById('bio-cfg-email').value = profile.emailUrl || 'mailto:nur.beik1237@gmail.com';
+  if (document.getElementById('bio-cfg-wa')) document.getElementById('bio-cfg-wa').value = profile.whatsappUrl || 'https://wa.me/905000000000';
+  if (document.getElementById('bio-cfg-email')) document.getElementById('bio-cfg-email').value = profile.emailUrl || 'mailto:contact@majarra.org';
 }
 
 async function saveBioProfileAdmin(e) {
@@ -13831,12 +14653,12 @@ const MajarraExportEngine = {
     topBar.style.gap = '12px';
 
     topBar.innerHTML = `
-      <div style="background: #17365a; color: #ffffff; padding: 9px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);">
+      <div style="background: #74214D; color: #ffffff; padding: 9px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(116, 33, 77, 0.25);">
         <i class="fa-solid fa-spinner fa-spin" id="pdf-spinner-icon"></i>
         <span id="pdf-status-text">جاري تجهيز وتصدير وثيقة A4 الرسمية...</span>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;">
-        <button id="pdf-direct-print-btn" type="button" style="background: #ffffff; border: 1px solid #C9D1E0; color: #17365a; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+        <button id="pdf-direct-print-btn" type="button" style="background: #ffffff; border: 1px solid #74214D; color: #74214D; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
           <i class="fa-solid fa-print"></i> طباعة A4 / حفظ PDF
         </button>
         <button id="pdf-close-preview-btn" type="button" style="background: #ffffff; border: 1px solid #C9D1E0; color: #51607c; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
@@ -13877,7 +14699,7 @@ const MajarraExportEngine = {
           const formattedVal = (typeof k.value === 'number') ? k.value.toLocaleString('en-US') : fixAr(k.value);
           trsHtml += `
             <td style="background-color: #F6F8FB; color: #51607c; font-weight: 700; font-size: 9.5px; border: 1px solid #C9D1E0; padding: 5px 8px; text-align: right; width: 18%; white-space: nowrap;">${fixAr(k.label)}</td>
-            <td dir="ltr" style="background-color: #ffffff; color: #17365a; font-weight: 800; font-size: 10.5px; border: 1px solid #C9D1E0; padding: 5px 8px; text-align: center; width: 15.3%; white-space: nowrap;">${formattedVal}</td>
+            <td dir="ltr" style="background-color: #ffffff; color: #74214D; font-weight: 800; font-size: 10.5px; border: 1px solid #C9D1E0; padding: 5px 8px; text-align: center; width: 15.3%; white-space: nowrap;">${formattedVal}</td>
           `;
         });
         for (let p = chunk.length; p < pairsPerRow; p++) {
@@ -13897,11 +14719,11 @@ const MajarraExportEngine = {
 
     // Colgroup & Table Header (Strictly locked column widths for A4 Portrait, NO word-break: break-word!)
     let colgroupHtml = '<colgroup>';
-    let theadHtml = '<tr style="background-color: #EEF2F8; color: #17365a; page-break-inside: avoid; break-inside: avoid;">';
+    let theadHtml = '<tr style="background-color: #74214D; color: #ffffff; page-break-inside: avoid; break-inside: avoid;">';
     headers.forEach((h, idx) => {
       const wPct = (colWidthsPercents && colWidthsPercents[idx]) ? colWidthsPercents[idx] : (100 / headers.length).toFixed(1);
       colgroupHtml += `<col style="width: ${wPct}%;">`;
-      theadHtml += `<th style="background-color: #EEF2F8; color: #17365a; padding: 6px 2px; font-weight: 800; font-size: 8.8px; border: 1px solid #C9D1E0; text-align: center; line-height: 1.3; overflow: hidden; white-space: nowrap;">${fixAr(h)}</th>`;
+      theadHtml += `<th style="background-color: #74214D; color: #ffffff; padding: 6px 2px; font-weight: 800; font-size: 8.8px; border: 1px solid #5d1a3e; text-align: center; line-height: 1.3; overflow: hidden; white-space: nowrap;">${fixAr(h)}</th>`;
     });
     colgroupHtml += '</colgroup>';
     theadHtml += '</tr>';
@@ -13913,7 +14735,7 @@ const MajarraExportEngine = {
 
       // 1. Booking / Registration Code (#MJR-... or #...)
       if (raw.startsWith('#')) {
-        return `<span dir="ltr" style="display: inline-block; font-weight: 700; font-size: 8.2px; color: #17365a; white-space: nowrap;">${raw}</span>`;
+        return `<span dir="ltr" style="display: inline-block; font-weight: 700; font-size: 8.2px; color: #74214D; white-space: nowrap;">${raw}</span>`;
       }
 
       // 2. Time range ("من 11:00 ص إلى 2:00 م") -> split into 2 compact lines for A4 Portrait
@@ -13930,7 +14752,7 @@ const MajarraExportEngine = {
       // 4. Pure numbers (Fees, Attendees, Row Index)
       if (/^\d+(\.\d+)?$/.test(raw)) {
         const num = Number(raw);
-        return `<span dir="ltr" style="font-weight: 700; font-size: 8.5px; color: #17365a; white-space: nowrap;">${num.toLocaleString('en-US')}</span>`;
+        return `<span dir="ltr" style="font-weight: 700; font-size: 8.5px; color: #74214D; white-space: nowrap;">${num.toLocaleString('en-US')}</span>`;
       }
 
       // 5. Multi-word text columns (Event Title, Organizer, Hall Name) -> wrap cleanly every ~15 chars via <br>
@@ -13959,9 +14781,9 @@ const MajarraExportEngine = {
     if (summaryCells && summaryCells.length > 0) {
       tfootHtml = `
         <tfoot>
-          <tr style="background-color: #EEF2F8; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
+          <tr style="background-color: #fdf2f8; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
             ${summaryCells.map(sc => `
-              <td ${sc.colspan ? `colspan="${sc.colspan}"` : ''} style="background-color: #EEF2F8; padding: 6px 5px; font-size: 9px; border: 1px solid #C9D1E0; text-align: ${sc.align || 'center'}; color: #17365a; font-weight: 800; overflow: hidden; white-space: nowrap;">
+              <td ${sc.colspan ? `colspan="${sc.colspan}"` : ''} style="background-color: #fdf2f8; padding: 6px 5px; font-size: 9px; border: 1px solid #C9D1E0; text-align: ${sc.align || 'center'}; color: #74214D; font-weight: 800; overflow: hidden; white-space: nowrap;">
                 ${fixAr(sc.text)}
               </td>
             `).join('')}
@@ -13990,21 +14812,21 @@ const MajarraExportEngine = {
         <div style="text-align: right; font-size: 10px; line-height: 1.55;">
           <div style="display: flex; justify-content: flex-start; gap: 6px;">
             <span style="color: #51607c; font-weight: 700;">${fixAr('تاريخ التوثيق:')}</span>
-            <strong dir="ltr" style="color: #17365a; font-weight: 800;">${dateStr}</strong>
+            <strong dir="ltr" style="color: #74214D; font-weight: 800;">${dateStr}</strong>
           </div>
           <div style="display: flex; justify-content: flex-start; gap: 6px;">
             <span style="color: #51607c; font-weight: 700;">${fixAr('وقت الاستخراج:')}</span>
-            <strong style="color: #17365a; font-weight: 800;">${timeStr}</strong>
+            <strong style="color: #74214D; font-weight: 800;">${timeStr}</strong>
           </div>
         </div>
       </div>
 
-      <!-- HEADER DIVIDER (Exact #17365a rule from booking-voucher.ejs) -->
-      <div style="border-bottom: 2px solid #17365a; margin: 8px 0 10px 0; width: 100%;"></div>
+      <!-- HEADER DIVIDER (Official Royal Purple #74214D rule) -->
+      <div style="border-bottom: 2px solid #74214D; margin: 8px 0 10px 0; width: 100%;"></div>
 
       <!-- DOCUMENT TITLE -->
       <div style="text-align: center; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid;">
-        <div style="font-size: 16.5px; font-weight: 800; color: #17365a; margin: 0 0 3px 0; line-height: 1.3;">${fixAr(title)}</div>
+        <div style="font-size: 16.5px; font-weight: 800; color: #74214D; margin: 0 0 3px 0; line-height: 1.3;">${fixAr(title)}</div>
         <div style="font-size: 10.5px; color: #51607c; margin: 0; font-weight: 700;">${fixAr(subtitle)}</div>
       </div>
 
@@ -14019,10 +14841,10 @@ const MajarraExportEngine = {
         ${tfootHtml}
       </table>
 
-      <!-- OFFICIAL FOOTER (Matches .receipt-footer in booking-voucher.ejs) -->
+      <!-- OFFICIAL FOOTER (Matches official identity) -->
       <div class="official-footer" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #C9D1E0; display: flex; justify-content: space-between; align-items: center; font-size: 9px; color: #51607c; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
-        <div>${fixAr('مركز مجرة — النظام الإلكتروني المركزي لتوثيق الفعاليات والحجوزات')}</div>
-        <div style="color: #17365a; font-weight: 800;">${fixAr('وثيقة إلكترونية رسمية معتمدة')}</div>
+        <div>${fixAr('مركز مجرّة المجتمعي — التقرير معتمد رسمياً من المنظومة الرقمية')}</div>
+        <div style="color: #74214D; font-weight: 800;">${fixAr('وثيقة إلكترونية رسمية معتمدة')}</div>
       </div>
     `;
 
@@ -14738,6 +15560,75 @@ async function exportCommunityMembersExcel() {
   } catch (err) {
     console.error('Community export error:', err);
     window.open('/api/admin/community-members/export', '_blank');
+  }
+}
+
+async function exportCommunityMembersPDF() {
+  try {
+    const headersReq = {};
+    const token = (typeof getAdminAuthToken === 'function' ? await getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headersReq['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch('/api/admin/community-members', { headers: headersReq });
+    const data = await res.json();
+    const members = (data.success && Array.isArray(data.members)) ? data.members : [];
+
+    if (members.length === 0) {
+      if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا يوجد أعضاء في قاعدة بيانات المجتمع حالياً');
+      else alert('لا يوجد أعضاء في قاعدة بيانات المجتمع حالياً');
+      return;
+    }
+
+    const headers = [
+      'الكود المرجعي',
+      'نوع العضوية',
+      'الاسم الكامل',
+      'بيانات الاتصال',
+      'تاريخ الانضمام',
+      'الحالة',
+      'حضور الفعاليات'
+    ];
+
+    const rows = members.map(m => {
+      const contactInfo = [m.phone, m.email].filter(Boolean).join(' | ');
+      let statusLabel = 'نشط';
+      if (m.status === 'pending') statusLabel = 'معلق';
+      else if (m.status === 'inactive') statusLabel = 'غير نشط';
+
+      return [
+        m.member_id || '',
+        m.membership_type || 'عضو مجتمع',
+        m.full_name || '',
+        contactInfo || '-',
+        m.join_date || '-',
+        statusLabel,
+        parseInt(m.attendance_count, 10) || 0
+      ];
+    });
+
+    const totalAttendance = members.reduce((acc, m) => acc + (parseInt(m.attendance_count, 10) || 0), 0);
+    const activeCount = members.filter(m => m.status === 'active').length;
+
+    const kpis = [
+      { label: 'إجمالي الأعضاء', value: members.length },
+      { label: 'الأعضاء النشطين', value: activeCount },
+      { label: 'إجمالي مرات الحضور', value: `${totalAttendance} مشاركة` }
+    ];
+
+    const colWidthsPercents = [14, 16, 22, 22, 12, 10, 10];
+
+    await MajarraExportEngine.exportPDF({
+      title: 'قاعدة بيانات أعضاء ومستفيدي مركز مجرة',
+      subtitle: 'السجل الرسمي المعتمد لأعضاء المجتمع والمستفيدين وسجلات الحضور',
+      filename: `قاعدة_بيانات_أعضاء_مجتمع_مجرة_${getTodayISO()}.pdf`,
+      kpis,
+      headers,
+      rows,
+      colWidthsPercents
+    });
+  } catch (err) {
+    console.error('Community PDF export error:', err);
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('error', 'حدث خطأ أثناء تصدير وثيقة PDF للأعضاء');
   }
 }
 
@@ -15781,11 +16672,66 @@ function handleZenOmnibarBackdropClick(e) {
   }
 }
 
+let zenOmniDebounceTimer = null;
+let zenOmniLatestReqId = 0;
+
 function handleZenOmnibarSearch(val) {
-  renderZenOmnibarResults(val || '');
+  const rawQuery = safeStr(val).trim();
+  zenOmniLatestReqId++;
+  const thisReqId = zenOmniLatestReqId;
+
+  if (zenOmniDebounceTimer) {
+    clearTimeout(zenOmniDebounceTimer);
+    zenOmniDebounceTimer = null;
+  }
+
+  // If query is empty, render default quick actions & shortcut pills immediately
+  if (rawQuery.length === 0) {
+    renderZenOmnibarResults('', []);
+    return;
+  }
+
+  // Render fast local hits immediately while debouncing server query
+  renderZenOmnibarResults(rawQuery, null);
+
+  // Debounce deep backend query across all database tables (120ms)
+  zenOmniDebounceTimer = setTimeout(async () => {
+    try {
+      const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || 
+                    localStorage.getItem('adminToken') || 
+                    localStorage.getItem('superAdminToken') || '';
+      
+      const headers = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/admin/omnisearch?q=${encodeURIComponent(rawQuery)}`, { headers });
+      if (!res.ok) return;
+
+      const data = await res.json();
+
+      // Guard against race conditions if user has typed further
+      if (thisReqId !== zenOmniLatestReqId) return;
+
+      if (data && data.success && Array.isArray(data.results)) {
+        renderZenOmnibarResults(rawQuery, data.results);
+      }
+    } catch (e) {
+      console.warn('[ZenOmnibar] Backend deep search fetch failed:', e);
+    }
+  }, 120);
 }
 
-function renderZenOmnibarResults(rawQuery = '') {
+window.insertZenOmniPrefix = function(prefix) {
+  const input = document.getElementById('zen-omni-input') || document.getElementById('cmd-palette-input');
+  if (!input) return;
+  input.value = prefix;
+  input.focus();
+  if (typeof handleZenOmnibarSearch === 'function') {
+    handleZenOmnibarSearch(prefix);
+  }
+};
+
+function renderZenOmnibarResults(rawQuery = '', serverResults = null) {
   const container = document.getElementById('zen-omnibar-dropdown') || document.getElementById('cmd-palette-results');
   if (!container) return;
 
@@ -15794,387 +16740,120 @@ function renderZenOmnibarResults(rawQuery = '') {
 
   const isQueryEmpty = (query.length === 0);
 
-  const isMemberPrefix = /^mem/i.test(query);
-  const isAttendeePrefix = /^(mjr-att|att)/i.test(query);
-  const isBookingPrefix = !isAttendeePrefix && /^(mjr|#mjr)/i.test(query);
-
-  // 1. Community Members (أعضاء المجتمع)
-  const allMembers = (typeof archiveMembersCache !== 'undefined' && Array.isArray(archiveMembersCache))
-    ? archiveMembersCache
-    : [];
-
-  let matchedMembers = [];
-  if (!isQueryEmpty) {
-    if (isBookingPrefix || isAttendeePrefix) {
-      matchedMembers = []; // Isolated: do not mix members into booking/attendee code searches!
-    } else {
-      matchedMembers = allMembers.filter(m => {
-        const name = safeStr(m.full_name || m.name);
-        const nameTr = safeStr(m.full_name_tr);
-        const code = safeStr(m.member_id || ('MEM-' + String(m.id).padStart(3, '0')));
-        const cleanCode = code.toUpperCase();
-        const phone = safeStr(m.phone);
-        const email = safeStr(m.email);
-        const type = safeStr(m.membership_type);
-
-        if (isMemberPrefix) {
-          const qUpper = query.toUpperCase().replace(/\s+/g, '');
-          const qNoDash = qUpper.replace(/[-_]/g, '');
-          const codeNoDash = cleanCode.replace(/[-_]/g, '');
-          return cleanCode === qUpper || codeNoDash.startsWith(qNoDash) || cleanCode.startsWith(qUpper);
-        }
-
-        return matchMultilingual(query, name, nameTr, code, phone, email, type);
-      }).slice(0, 8);
-    }
-  } else {
-    matchedMembers = allMembers.slice(0, 3);
-  }
-
-  // 2. Bookings (حجوزات القاعات)
-  const allBookings = (typeof bookings !== 'undefined' && Array.isArray(bookings))
-    ? bookings
-    : [];
-
-  let matchedBookings = [];
-  if (!isQueryEmpty) {
-    if (isMemberPrefix || isAttendeePrefix) {
-      matchedBookings = []; // Isolated: do not mix bookings into member/attendee code searches!
-    } else {
-      matchedBookings = allBookings.filter(b => {
-        const org = safeStr(b.organizerName || b.organizer || b.name);
-        const ev = safeStr(b.eventTitle || b.title);
-        const hall = safeStr(b.hallName || b.hall);
-        const date = safeStr(b.startDate || b.date);
-        const phone = safeStr(b.whatsappNumber || b.phone);
-        const rawId = safeStr(b.id).trim();
-        const cleanId = rawId.replace(/^(#|MJR-)+/i, '');
-        const idCode = `MJR-${cleanId}`;
-
-        if (isBookingPrefix) {
-          const qClean = query.toUpperCase().replace(/^(#|MJR-)+/i, '').replace(/[-_]/g, '');
-          const bClean = cleanId.toUpperCase().replace(/[-_]/g, '');
-          return bClean.startsWith(qClean) || idCode.toLowerCase().startsWith(query);
-        }
-
-        return matchMultilingual(query, org, ev, hall, date, phone, idCode);
-      }).slice(0, 6);
-    }
-  } else {
-    matchedBookings = allBookings.slice(0, 3);
-  }
-
-  // 3. Attendees & Attendance Logs (المسجلون في الفعاليات وسجلات الحضور)
-  const allRegs = (typeof masterEventRegistrationsCache !== 'undefined' && Array.isArray(masterEventRegistrationsCache))
-    ? masterEventRegistrationsCache.map(r => ({
-        type: 'attendee',
-        raw: r,
-        name: safeStr(r.fullName || r.name || r.full_name || r.attendeeName).trim() || 'مشارك',
-        phone: safeStr(r.phone || r.whatsapp || r.mobile).trim(),
-        evTitle: safeStr(r.event_title || r.eventTitle || r.title || '').trim(),
-        code: safeStr(r.ticketCode || r.checkin_code || ('ATT-' + r.id)).replace('MJR-ATT-', 'ATT-').trim(),
-        badge: 'مشارك فعالية',
-        icon: 'fa-user-check'
-      }))
-    : [];
-
-  const allLogs = (typeof archiveAttendanceCache !== 'undefined' && Array.isArray(archiveAttendanceCache))
-    ? archiveAttendanceCache.map(l => ({
-        type: 'attendance_log',
-        raw: l,
-        name: safeStr(l.member_name || 'حاضر').trim(),
-        phone: safeStr(l.phone).trim(),
-        evTitle: safeStr(l.event_title || (l.attendance_date ? 'بتاريخ ' + l.attendance_date : '') || l.month_label || 'سجل حضور مجتمعي').trim(),
-        code: safeStr(l.record_id || ('ATT-' + l.id)).trim(),
-        badge: 'سجل حضور',
-        icon: 'fa-clipboard-user'
-      }))
-    : [];
-
-  const allCombinedAttendees = [...allLogs, ...allRegs];
-
-  let matchedAttendees = [];
-  if (!isQueryEmpty) {
-    if (isMemberPrefix || isBookingPrefix) {
-      matchedAttendees = []; // Isolated: do not mix attendees into member/booking code searches!
-    } else {
-      const qUpper = query.toUpperCase().replace(/\s+/g, '');
-      const qCleanNum = qUpper.replace(/^(#|MJR[-_]?ATT|ATT)[-_]?/i, '').replace(/[-_\s]/g, '');
-
-      matchedAttendees = allCombinedAttendees.filter(a => {
-        const aCodeUpper = a.code.toUpperCase().replace(/\s+/g, '');
-        const aCleanNum = aCodeUpper.replace(/^(#|MJR[-_]?ATT|ATT)[-_]?/i, '').replace(/[-_\s]/g, '');
-
-        if (isAttendeePrefix) {
-          if (qCleanNum === '') {
-            return true; // typing "ATT" or "ATT-" or "MJR-ATT" lists all attendees
-          }
-          return aCleanNum.startsWith(qCleanNum) || aCleanNum === qCleanNum || aCodeUpper.startsWith(qUpper) || aCodeUpper.includes(qUpper);
-        }
-
-        return matchMultilingual(query, a.name, a.phone, a.evTitle, a.code);
-      }).slice(0, 8);
-    }
-  } else {
-    matchedAttendees = allCombinedAttendees.slice(0, 3);
-  }
-
-  // 4. Dynamic Events & Forms (استمارات وفعاليات المركز)
-  const allDynamicEvents = (typeof masterDynamicEventsCache !== 'undefined' && Array.isArray(masterDynamicEventsCache))
-    ? masterDynamicEventsCache
-    : [];
-
-  let matchedEvents = [];
-  if (!isQueryEmpty) {
-    if (isMemberPrefix || isBookingPrefix || isAttendeePrefix) {
-      matchedEvents = []; // Code searches do not show generic forms
-    } else {
-      matchedEvents = allDynamicEvents.filter(ev => {
-        const title = safeStr(ev.title);
-        const slug = safeStr(ev.slug);
-        const desc = safeStr(ev.description);
-        return matchMultilingual(query, title, slug, desc);
-      }).slice(0, 4);
-    }
-  } else {
-    matchedEvents = allDynamicEvents.slice(0, 2);
-  }
-
-  // 5. Halls (القاعات والمساحات)
-  let matchedHalls = [];
-  if (!isQueryEmpty) {
-    if (isMemberPrefix || isBookingPrefix || isAttendeePrefix) {
-      matchedHalls = [];
-    } else {
-      matchedHalls = CMD_STANDARD_HALLS.filter(h => {
-        return matchMultilingual(query, h.name, h.enName, h.desc, h.keywords, h.key);
-      });
-    }
-  } else {
-    matchedHalls = CMD_STANDARD_HALLS.slice(0, 3);
-  }
-
-  // 6. Quick Actions (إجراءات سريعة)
-  let matchedActions = [];
-  if (!isQueryEmpty) {
-    if (isMemberPrefix || isBookingPrefix || isAttendeePrefix) {
-      matchedActions = [];
-    } else {
-      matchedActions = CMD_QUICK_ACTIONS.filter(act => {
-        return matchMultilingual(query, act.title, act.subtitle, act.keywords, act.id);
-      });
-    }
-  } else {
-    matchedActions = CMD_QUICK_ACTIONS.slice(0, 4);
-  }
-
-  // Priority sorting: if query looks like a member code, show members first!
-  const isMemberCodeQuery = isMemberPrefix || (matchedMembers.length > 0 && /^\d+$/.test(query));
-  const isBookingCodeQuery = isBookingPrefix;
-
   let html = '';
 
-  // Function to render members
-  const renderMembersBlock = () => {
-    if (matchedMembers.length === 0) return '';
-    let blk = '';
-    matchedMembers.forEach(m => {
-      const flatIndex = zenOmniFlatItems.length;
-      const memName = safeStr(m.full_name || m.name || 'عضو مجتمع').trim();
-      const memCode = safeStr(m.member_id || ('MEM-' + String(m.id).padStart(3, '0'))).trim();
-
-      zenOmniFlatItems.push({
-        type: 'member',
-        raw: m,
-        title: `${memName} (${memCode})`
-      });
-
-      blk += `
-        <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
-          <div class="zen-col-main">
-            <div class="zen-row-icon" style="color: var(--brand-gold, #e8c677);">
-              <i class="fa-solid fa-id-card"></i>
-            </div>
-            <span class="zen-row-title">${escapeHtml(memName)}</span>
+  // ── SCENARIO A: Empty Query -> Clean & Focused Direct Search Shortcuts Grid
+  if (isQueryEmpty) {
+    html += `
+      <div class="zen-omni-shortcuts-panel">
+        <div class="zen-omni-shortcuts-header">
+          <i class="fa-solid fa-magnifying-glass" style="color: var(--brand-gold, #e8c677); font-size: 0.72rem;"></i>
+          <span>اختصارات البحث السريع المباشر في النظام:</span>
+        </div>
+        <div class="zen-omni-shortcuts-grid">
+          <div class="zen-omni-shortcut-item shortcut-pc" onclick="insertZenOmniPrefix('PC-')" title="بحث في محطات العمل">
+            <span class="zen-shortcut-tag tag-pc">PC-</span>
+            <span class="zen-shortcut-desc">محطات العمل</span>
           </div>
-          <div class="zen-col-code">
-            <span class="unified-code-pill">${escapeHtml(memCode)}</span>
+          <div class="zen-omni-shortcut-item shortcut-mjr" onclick="insertZenOmniPrefix('MJR-')" title="بحث في حجوزات القاعات">
+            <span class="zen-shortcut-tag tag-mjr">MJR-</span>
+            <span class="zen-shortcut-desc">حجوزات القاعات</span>
           </div>
-          <div class="zen-col-type">
-            <span class="zen-row-badge zen-badge-member">عضو مجتمع</span>
+          <div class="zen-omni-shortcut-item shortcut-mem" onclick="insertZenOmniPrefix('MEM-')" title="بحث في أعضاء مجتمع مجرة">
+            <span class="zen-shortcut-tag tag-mem">MEM-</span>
+            <span class="zen-shortcut-desc">أعضاء المجتمع</span>
+          </div>
+          <div class="zen-omni-shortcut-item shortcut-att" onclick="insertZenOmniPrefix('ATT-')" title="بحث في المسجلين والاستمارات">
+            <span class="zen-shortcut-tag tag-att">ATT-</span>
+            <span class="zen-shortcut-desc">المسجلون والاستمارات</span>
           </div>
         </div>
-      `;
-    });
-    return blk;
-  };
+      </div>
+    `;
 
-  // Function to render bookings
-  const renderBookingsBlock = () => {
-    if (matchedBookings.length === 0) return '';
-    let blk = '';
-    matchedBookings.forEach(b => {
+    container.innerHTML = html;
+    selectedZenIndex = 0;
+    updateZenSelectionUI();
+    return;
+  }
+
+  // ── SCENARIO B: Server Results Provided (Deep Full-DB Match)
+  if (Array.isArray(serverResults)) {
+    serverResults.forEach(item => {
       const flatIndex = zenOmniFlatItems.length;
-      const orgName = safeStr(b.organizerName || b.organizer || b.name).trim() || 'حجز';
-      const evTitle = safeStr(b.eventTitle || b.title).trim();
-      let mainText = orgName;
-      if (evTitle && evTitle.toLowerCase() !== orgName.toLowerCase()) {
-        mainText = `${evTitle} - ${orgName}`;
+      zenOmniFlatItems.push(item);
+
+      let iconColor = '#94a3b8';
+      if (item.type === 'hall_booking') iconColor = '#38bdf8';
+      else if (item.type === 'pc_booking') iconColor = '#38bdf8';
+      else if (item.type === 'event_registration' || item.type === 'form_response') iconColor = '#34d399';
+      else if (item.type === 'community_member') iconColor = 'var(--brand-gold, #e8c677)';
+      else if (item.type === 'admin_user') iconColor = '#f43f5e';
+      else if (item.type === 'event_form') iconColor = '#fbbf24';
+
+      const badgeClass = item.badgeClass || (
+        item.type === 'hall_booking' ? 'zen-badge-booking' :
+        item.type === 'pc_booking' ? 'zen-badge-pc' :
+        (item.type === 'event_registration' || item.type === 'form_response') ? 'zen-badge-attendee' :
+        item.type === 'community_member' ? 'zen-badge-member' :
+        item.type === 'admin_user' ? 'zen-badge-admin' :
+        item.type === 'event_form' ? 'zen-badge-event' : ''
+      );
+
+      let cleanCode = item.code || '';
+      if (item.type === 'pc_booking' && cleanCode) {
+        const digits = cleanCode.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
+        cleanCode = cleanCode.startsWith('MJR-PC-') ? cleanCode : (digits ? `MJR-PC-${digits.padStart(4, '0')}` : cleanCode);
+      } else if (item.type === 'hall_booking' && cleanCode) {
+        const digits = cleanCode.replace(/^(#|MJR[-_]?)+/gi, '').trim();
+        cleanCode = digits ? `MJR-${digits}` : cleanCode;
       }
-      const rawId = safeStr(b.id).trim();
-      const cleanId = rawId.replace(/^(#|MJR-)+/i, '');
-      const idCode = `MJR-${cleanId}`;
 
-      zenOmniFlatItems.push({
-        type: 'booking',
-        raw: b,
-        title: mainText
-      });
-
-      blk += `
+      html += `
         <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
           <div class="zen-col-main">
-            <div class="zen-row-icon" style="color: #38bdf8;">
-              <i class="fa-regular fa-calendar-check"></i>
+            <div class="zen-row-icon" style="color: ${iconColor};">
+              <i class="${escapeHtml(item.icon || 'fa-solid fa-magnifying-glass')}"></i>
             </div>
-            <span class="zen-row-title">${escapeHtml(mainText)}</span>
+            <div class="zen-col-text">
+              <span class="zen-row-title">${escapeHtml(item.title)}</span>
+              ${item.subline ? `<span class="zen-row-subline">${escapeHtml(item.subline)}</span>` : ''}
+            </div>
           </div>
           <div class="zen-col-code">
-            <span class="unified-code-pill">${escapeHtml(idCode)}</span>
+            ${cleanCode ? `<span class="unified-code-pill">${escapeHtml(cleanCode)}</span>` : '<span style="color: #475569; font-size: 0.72rem;">—</span>'}
           </div>
           <div class="zen-col-type">
-            <span class="zen-row-badge zen-badge-booking">حجز قاعة</span>
+            <span class="zen-row-badge ${badgeClass}">${escapeHtml(item.badge || 'سجل')}</span>
           </div>
         </div>
       `;
     });
-    return blk;
-  };
 
-  // Function to render attendees
-  const renderAttendeesBlock = () => {
-    if (matchedAttendees.length === 0) return '';
-    let blk = '';
-    matchedAttendees.forEach(a => {
-      const flatIndex = zenOmniFlatItems.length;
-
-      zenOmniFlatItems.push({
-        type: a.type,
-        raw: a.raw,
-        title: `${a.name} (${a.code})`
-      });
-
-      const badgeText = a.type === 'attendance_log' ? 'سجل حضور' : 'مسجل فعالية';
-
-      blk += `
-        <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
-          <div class="zen-col-main">
-            <div class="zen-row-icon" style="color: #34d399;">
-              <i class="fa-solid ${a.icon || 'fa-user-check'}"></i>
-            </div>
-            <span class="zen-row-title">${escapeHtml(a.name)}</span>
-          </div>
-          <div class="zen-col-code">
-            <span class="unified-code-pill">${escapeHtml(a.code)}</span>
-          </div>
-          <div class="zen-col-type">
-            <span class="zen-row-badge zen-badge-attendee">${escapeHtml(badgeText)}</span>
-          </div>
-        </div>
-      `;
+    // Also append matching quick actions if any
+    const matchedActions = CMD_QUICK_ACTIONS.filter(act => {
+      return matchMultilingual(query, act.title, act.subtitle, act.keywords, act.id);
     });
-    return blk;
-  };
-
-  // Function to render dynamic events
-  const renderEventsBlock = () => {
-    if (matchedEvents.length === 0) return '';
-    let blk = '';
-    matchedEvents.forEach(ev => {
-      const flatIndex = zenOmniFlatItems.length;
-      const evTitle = safeStr(ev.title || 'فعالية').trim();
-
-      zenOmniFlatItems.push({
-        type: 'event',
-        raw: ev,
-        title: evTitle
-      });
-
-      blk += `
-        <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
-          <div class="zen-col-main">
-            <div class="zen-row-icon" style="color: #fbbf24;">
-              <i class="fa-solid fa-shapes"></i>
-            </div>
-            <span class="zen-row-title">${escapeHtml(evTitle)}</span>
-          </div>
-          <div class="zen-col-code">
-            ${ev.slug ? `<span class="unified-code-pill" style="opacity: 0.85; font-size: 0.7rem;">/${escapeHtml(ev.slug)}</span>` : '<span style="color: #475569; font-size: 0.72rem;">—</span>'}
-          </div>
-          <div class="zen-col-type">
-            <span class="zen-row-badge zen-badge-event">فعالية</span>
-          </div>
-        </div>
-      `;
-    });
-    return blk;
-  };
-
-  // Function to render halls
-  const renderHallsBlock = () => {
-    if (matchedHalls.length === 0) return '';
-    let blk = '';
-    matchedHalls.forEach(h => {
-      const flatIndex = zenOmniFlatItems.length;
-      zenOmniFlatItems.push({
-        type: 'hall',
-        raw: h,
-        title: h.name
-      });
-
-      blk += `
-        <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
-          <div class="zen-col-main">
-            <div class="zen-row-icon" style="color: #38bdf8;">
-              <i class="fa-solid ${h.icon}"></i>
-            </div>
-            <span class="zen-row-title">${escapeHtml(h.name)}</span>
-          </div>
-          <div class="zen-col-code">
-            <span class="unified-code-pill" style="opacity: 0.85;">${escapeHtml(h.key.toUpperCase())}</span>
-          </div>
-          <div class="zen-col-type">
-            <span class="zen-row-badge">قاعة</span>
-          </div>
-        </div>
-      `;
-    });
-    return blk;
-  };
-
-  // Function to render actions
-  const renderActionsBlock = () => {
-    if (matchedActions.length === 0) return '';
-    let blk = '';
     matchedActions.forEach(act => {
       const flatIndex = zenOmniFlatItems.length;
       zenOmniFlatItems.push({
         type: 'action',
         raw: act,
         action: act.action,
-        title: act.title
+        title: act.title,
+        icon: act.icon
       });
 
-      blk += `
-        <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
+      html += `
+        <div class="zen-result-row zen-action-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
           <div class="zen-col-main">
-            <div class="zen-row-icon">
+            <div class="zen-row-icon" style="color: #38bdf8;">
               <i class="fa-solid ${act.icon}"></i>
             </div>
-            <span class="zen-row-title">${escapeHtml(act.title)}</span>
-          </div>
-          <div class="zen-col-code">
-            <span style="color: #475569; font-size: 0.72rem;">—</span>
+            <div class="zen-col-text">
+              <span class="zen-row-title">${escapeHtml(act.title)}</span>
+              ${act.subtitle ? `<span class="zen-row-subline">${escapeHtml(act.subtitle)}</span>` : ''}
+            </div>
           </div>
           <div class="zen-col-type">
             <span class="zen-row-badge">إجراء</span>
@@ -16182,68 +16861,209 @@ function renderZenOmnibarResults(rawQuery = '') {
         </div>
       `;
     });
-    return blk;
-  };
 
-  // Dynamic ordering based on query type
-  if (isMemberCodeQuery) {
-    html += renderMembersBlock();
-    html += renderBookingsBlock();
-    html += renderAttendeesBlock();
-    html += renderEventsBlock();
-    html += renderHallsBlock();
-    html += renderActionsBlock();
-  } else if (isBookingCodeQuery) {
-    html += renderBookingsBlock();
-    html += renderMembersBlock();
-    html += renderAttendeesBlock();
-    html += renderEventsBlock();
-    html += renderHallsBlock();
-    html += renderActionsBlock();
-  } else if (isAttendeePrefix) {
-    html += renderAttendeesBlock();
-    html += renderEventsBlock();
-    html += renderBookingsBlock();
-    html += renderMembersBlock();
-    html += renderActionsBlock();
-  } else if (isQueryEmpty) {
-    html += renderActionsBlock();
-    html += `
-      <div style="padding: 12px 14px; margin: 8px 4px 4px; background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px;">
-        <div style="font-size: 0.74rem; font-weight: 700; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
-          <i class="fa-solid fa-magnifying-glass" style="margin-left: 6px; color: var(--brand-gold, #e8c677);"></i> اختصارات البحث الموحد:
+    if (zenOmniFlatItems.length === 0) {
+      html = `<div class="zen-empty-hint">لا توجد نتائج تطابق "${escapeHtml(rawQuery)}"</div>`;
+    }
+
+    container.innerHTML = html;
+    selectedZenIndex = 0;
+    updateZenSelectionUI();
+    return;
+  }
+
+  // ── SCENARIO C: Immediate Local Hits (Fast in-memory preview while backend request flies)
+  const allMembers = (typeof archiveMembersCache !== 'undefined' && Array.isArray(archiveMembersCache)) ? archiveMembersCache : [];
+  const allBookings = (typeof bookings !== 'undefined' && Array.isArray(bookings)) ? bookings : [];
+  const allPcBookings = (typeof pcBookingsCache !== 'undefined' && Array.isArray(pcBookingsCache)) ? pcBookingsCache : [];
+  const allRegs = (typeof masterEventRegistrationsCache !== 'undefined' && Array.isArray(masterEventRegistrationsCache)) ? masterEventRegistrationsCache : [];
+
+  const localItems = [];
+  const isExplicitBookingCode = /^(#)?(pc[-_]?\d+|mjr[-_]?pc[-_]?\d+|mjr[-_]?\d+|\d{4}$)/i.test(query.trim());
+
+  // Local Members (suppressed when user searches specifically for a booking code)
+  if (!isExplicitBookingCode) {
+    allMembers.filter(m => {
+      const name = safeStr(m.full_name || m.name);
+      const code = safeStr(m.member_id || ('MEM-' + m.id));
+      const phone = safeStr(m.phone);
+      const email = safeStr(m.email);
+      return matchMultilingual(query, name, code, phone, email);
+    }).slice(0, 4).forEach(m => {
+      localItems.push({
+        type: 'community_member',
+        id: m.id,
+        code: m.member_id || ('MEM-' + String(m.id).padStart(3, '0')),
+        badge: 'عضو مجتمع',
+        badgeClass: 'zen-badge-member',
+        icon: 'fa-solid fa-id-card',
+        title: m.full_name || m.name || 'عضو مجتمع',
+        subline: [m.email || null, m.phone || null].filter(Boolean).join(' • '),
+        raw: m
+      });
+    });
+  }
+
+  // Local PC Bookings
+  allPcBookings.filter(pc => {
+    const name = safeStr(pc.user_name);
+    const phone = safeStr(pc.whatsapp_number);
+    const code = safeStr(pc.id);
+    const station = safeStr(pc.station_id);
+    const purpose = safeStr(pc.purpose);
+    const rawNum = code.replace(/\D/g, '');
+    return matchMultilingual(query, name, phone, code, station, purpose, rawNum);
+  }).slice(0, 4).forEach(pc => {
+    const rawId = String(pc.id || '');
+    const cleanNum = rawId.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
+    const cleanCode = rawId.startsWith('MJR-PC-') ? rawId : (cleanNum ? `MJR-PC-${cleanNum.padStart(4, '0')}` : rawId);
+    localItems.push({
+      type: 'pc_booking',
+      id: pc.id,
+      code: cleanCode,
+      badge: `حجز PC (${pc.station_id || 'محطة عمل'})`,
+      badgeClass: 'zen-badge-pc',
+      icon: 'fa-solid fa-desktop',
+      title: pc.user_name || 'حجز PC',
+      subline: [pc.station_id ? `محطة: ${pc.station_id}` : null, pc.whatsapp_number || null, pc.purpose || null].filter(Boolean).join(' • '),
+      raw: pc
+    });
+  });
+
+  // Local Bookings
+  allBookings.filter(b => {
+    const org = safeStr(b.organizerName || b.organizer || b.name);
+    const ev = safeStr(b.eventTitle || b.title);
+    const phone = safeStr(b.whatsappNumber || b.phone);
+    const email = safeStr(b.email);
+    const code = 'MJR-' + String(b.id).replace(/^(#|MJR-)+/i, '');
+    return matchMultilingual(query, org, ev, phone, email, code);
+  }).slice(0, 4).forEach(b => {
+    const cleanCode = 'MJR-' + String(b.id).replace(/^(#|MJR-)+/i, '');
+    localItems.push({
+      type: 'hall_booking',
+      id: b.id,
+      code: cleanCode,
+      badge: 'حجز قاعة',
+      badgeClass: 'zen-badge-booking',
+      icon: 'fa-regular fa-calendar-check',
+      title: b.eventTitle ? `${b.eventTitle} - ${b.organizerName || ''}` : (b.organizerName || 'حجز قاعة'),
+      subline: [b.email || null, b.whatsappNumber || null, b.hallName || null].filter(Boolean).join(' • '),
+      raw: b
+    });
+  });
+
+  // Local Registrations
+  allRegs.filter(r => {
+    const name = safeStr(r.fullName || r.name);
+    const phone = safeStr(r.phone);
+    const email = safeStr(r.email);
+    const ev = safeStr(r.event_title);
+    const code = safeStr(r.checkin_code || ('ATT-' + r.id));
+    return matchMultilingual(query, name, phone, email, ev, code);
+  }).slice(0, 4).forEach(r => {
+    const cleanCode = (r.checkin_code ? String(r.checkin_code).replace('MJR-ATT-', 'ATT-') : ('ATT-' + r.id));
+    localItems.push({
+      type: 'event_registration',
+      id: r.id,
+      code: cleanCode,
+      badge: r.event_title ? `استمارة: ${r.event_title}` : 'مسجل في استمارة',
+      badgeClass: 'zen-badge-attendee',
+      icon: 'fa-solid fa-user-check',
+      title: r.fullName || r.name || 'مشارك',
+      subline: [r.event_title || null, r.email || null, r.phone || null].filter(Boolean).join(' • '),
+      raw: r
+    });
+  });
+
+  // Local Actions & Halls
+  CMD_QUICK_ACTIONS.filter(act => matchMultilingual(query, act.title, act.subtitle, act.keywords, act.id)).slice(0, 3).forEach(act => {
+    localItems.push({
+      type: 'action',
+      raw: act,
+      action: act.action,
+      title: act.title,
+      subline: act.subtitle || '',
+      icon: act.icon || 'fa-solid fa-bolt'
+    });
+  });
+
+  localItems.forEach(item => {
+    const flatIndex = zenOmniFlatItems.length;
+    zenOmniFlatItems.push(item);
+
+    if (item.type === 'action') {
+      html += `
+        <div class="zen-result-row zen-action-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
+          <div class="zen-col-main">
+            <div class="zen-row-icon" style="color: #38bdf8;">
+              <i class="${escapeHtml(item.icon || 'fa-solid fa-bolt')}"></i>
+            </div>
+            <div class="zen-col-text">
+              <span class="zen-row-title">${escapeHtml(item.title)}</span>
+              ${item.subline ? `<span class="zen-row-subline">${escapeHtml(item.subline)}</span>` : ''}
+            </div>
+          </div>
+          <div class="zen-col-type">
+            <span class="zen-row-badge">إجراء</span>
+          </div>
         </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          <div style="display: flex; align-items: center; gap: 6px; background: rgba(232, 198, 119, 0.08); border: 1px solid rgba(232, 198, 119, 0.25); padding: 4px 10px; border-radius: 8px; font-size: 0.78rem;">
-            <span style="font-family: monospace; font-weight: 800; color: var(--brand-gold, #e8c677);">MEM-</span>
-            <span style="color: #cbd5e1;">أعضاء مجتمع مجرة</span>
+      `;
+      return;
+    }
+
+    let iconColor = '#94a3b8';
+    if (item.type === 'hall_booking') iconColor = '#38bdf8';
+    else if (item.type === 'pc_booking') iconColor = '#38bdf8';
+    else if (item.type === 'event_registration') iconColor = '#34d399';
+    else if (item.type === 'community_member') iconColor = 'var(--brand-gold, #e8c677)';
+
+    const badgeClass = item.badgeClass || (
+      item.type === 'hall_booking' ? 'zen-badge-booking' :
+      item.type === 'event_registration' ? 'zen-badge-attendee' :
+      item.type === 'community_member' ? 'zen-badge-member' : ''
+    );
+
+    let cleanCode = item.code || '';
+    if (item.type === 'pc_booking' && cleanCode) {
+      const digits = cleanCode.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
+      cleanCode = cleanCode.startsWith('MJR-PC-') ? cleanCode : (digits ? `MJR-PC-${digits.padStart(4, '0')}` : cleanCode);
+    } else if (item.type === 'hall_booking' && cleanCode) {
+      const digits = cleanCode.replace(/^(#|MJR[-_]?)+/gi, '').trim();
+      cleanCode = digits ? `MJR-${digits}` : cleanCode;
+    }
+
+    html += `
+      <div class="zen-result-row" data-zen-idx="${flatIndex}" onclick="executeZenItemByIndex(${flatIndex})">
+        <div class="zen-col-main">
+          <div class="zen-row-icon" style="color: ${iconColor};">
+            <i class="${escapeHtml(item.icon || 'fa-solid fa-magnifying-glass')}"></i>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px; background: rgba(232, 198, 119, 0.08); border: 1px solid rgba(232, 198, 119, 0.25); padding: 4px 10px; border-radius: 8px; font-size: 0.78rem;">
-            <span style="font-family: monospace; font-weight: 800; color: var(--brand-gold, #e8c677);">MJR-</span>
-            <span style="color: #cbd5e1;">حجوزات القاعات</span>
+          <div class="zen-col-text">
+            <span class="zen-row-title">${escapeHtml(item.title)}</span>
+            ${item.subline ? `<span class="zen-row-subline">${escapeHtml(item.subline)}</span>` : ''}
           </div>
-          <div style="display: flex; align-items: center; gap: 6px; background: rgba(232, 198, 119, 0.08); border: 1px solid rgba(232, 198, 119, 0.25); padding: 4px 10px; border-radius: 8px; font-size: 0.78rem;">
-            <span style="font-family: monospace; font-weight: 800; color: var(--brand-gold, #e8c677);">ATT-</span>
-            <span style="color: #cbd5e1;">سجلات الحضور والفعاليات</span>
-          </div>
+        </div>
+        <div class="zen-col-code">
+          ${cleanCode ? `<span class="unified-code-pill">${escapeHtml(cleanCode)}</span>` : '<span style="color: #475569; font-size: 0.72rem;">—</span>'}
+        </div>
+        <div class="zen-col-type">
+          <span class="zen-row-badge ${badgeClass}">${escapeHtml(item.badge || 'سجل')}</span>
         </div>
       </div>
     `;
-  } else {
-    html += renderMembersBlock();
-    html += renderBookingsBlock();
-    html += renderAttendeesBlock();
-    html += renderEventsBlock();
-    html += renderActionsBlock();
-    html += renderHallsBlock();
-  }
+  });
 
   if (zenOmniFlatItems.length === 0) {
-    html = `<div class="zen-empty-hint">لا توجد نتائج تطابق "${escapeHtml(query)}"</div>`;
+    html = `
+      <div class="zen-empty-hint" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <i class="fa-solid fa-spinner fa-spin" style="color: var(--brand-gold, #e8c677);"></i>
+        <span>جارٍ البحث العميق في كافة سجلات النظام...</span>
+      </div>
+    `;
   }
 
   container.innerHTML = html;
-
   selectedZenIndex = 0;
   updateZenSelectionUI();
 }
@@ -16289,50 +17109,116 @@ function executeZenItemByIndex(index) {
   closeZenOmnibar();
 
   setTimeout(() => {
-    if (item.type === 'member') {
+    // 1. Community Member
+    if (item.type === 'community_member' || item.type === 'member') {
+      const memberId = (item.raw && (item.raw.member_id || item.raw.id)) || item.id;
       if (typeof openMemberProfilePage === 'function') {
-        openMemberProfilePage(item.raw.member_id || item.raw.id);
+        openMemberProfilePage(memberId);
       }
-    } else if (item.type === 'attendance_log') {
+    } 
+    // 2. Hall Booking
+    else if (item.type === 'hall_booking' || item.type === 'booking') {
       if (typeof switchAdminSubTab === 'function') {
-        switchAdminSubTab('archive');
+        switchAdminSubTab('requests');
       }
-      if (typeof switchArchiveSubTab === 'function') {
-        switchArchiveSubTab('attendance');
+      const bookingId = (item.raw && item.raw.id) || item.id;
+      if (typeof showBookingDetailsModal === 'function') {
+        showBookingDetailsModal(bookingId);
       }
+    } 
+    // 3. PC Workstation Booking
+    else if (item.type === 'pc_booking') {
+      if (typeof switchAdminSubTab === 'function') {
+        switchAdminSubTab('pc');
+      }
+      const pcStatus = (item.raw && item.raw.status) || '';
+      if (typeof switchPcAdminTab === 'function') {
+        if (pcStatus === 'pending') {
+          switchPcAdminTab('pending');
+        } else {
+          switchPcAdminTab('all');
+        }
+      }
+      const pcId = (item.raw && item.raw.id) || item.id;
+      if (pcId && typeof showPcBookingDetailsModal === 'function') {
+        setTimeout(() => {
+          showPcBookingDetailsModal(pcId);
+        }, 180);
+      }
+    } 
+    // 4. Event & Form Registrations
+    else if (item.type === 'event_registration' || item.type === 'attendee') {
+      if (item.raw) {
+        if (typeof masterEventRegistrationsCache !== 'undefined' && Array.isArray(masterEventRegistrationsCache)) {
+          if (!masterEventRegistrationsCache.some(r => String(r.id) === String(item.raw.id))) {
+            masterEventRegistrationsCache.push(item.raw);
+          }
+        }
+        if (typeof currentEventRegistrationsList !== 'undefined' && Array.isArray(currentEventRegistrationsList)) {
+          if (!currentEventRegistrationsList.some(r => String(r.id) === String(item.raw.id))) {
+            currentEventRegistrationsList.push(item.raw);
+          }
+        }
+      }
+      const regId = (item.raw && item.raw.id) || item.id;
+      if (typeof showRegistrationAnswersModal === 'function') {
+        showRegistrationAnswersModal(regId);
+      } else if (typeof showAttendeeQrPassModal === 'function') {
+        showAttendeeQrPassModal(regId);
+      }
+    } 
+    // 5. Form Submissions
+    else if (item.type === 'form_response') {
+      const respId = (item.raw && item.raw.id) || item.id;
+      if (item.raw && typeof masterEventRegistrationsCache !== 'undefined' && Array.isArray(masterEventRegistrationsCache)) {
+        if (!masterEventRegistrationsCache.some(r => String(r.id) === String(item.raw.id))) {
+          masterEventRegistrationsCache.push(item.raw);
+        }
+      }
+      if (typeof showRegistrationAnswersModal === 'function') {
+        showRegistrationAnswersModal(respId);
+      }
+    } 
+    // 6. Community Attendance Log
+    else if (item.type === 'attendance_log') {
+      if (typeof switchAdminSubTab === 'function') switchAdminSubTab('archive');
+      if (typeof switchArchiveSubTab === 'function') switchArchiveSubTab('attendance');
       setTimeout(() => {
         const searchInput = document.getElementById('archive-master-search');
         if (searchInput && item.raw && (item.raw.record_id || item.raw.id)) {
           searchInput.value = item.raw.record_id || ('ATT-' + item.raw.id);
-          if (typeof renderArchiveAttendance === 'function') {
-            renderArchiveAttendance();
-          }
+          if (typeof renderArchiveAttendance === 'function') renderArchiveAttendance();
         }
       }, 150);
-    } else if (item.type === 'attendee') {
-      if (item.raw && typeof showAttendeeQrPassModal === 'function') {
-        if (typeof masterEventRegistrationsCache !== 'undefined' && !masterEventRegistrationsCache.some(r => String(r.id) === String(item.raw.id))) {
-          masterEventRegistrationsCache.push(item.raw);
-        }
-        showAttendeeQrPassModal(item.raw.id);
-      } else if (typeof showRegistrationAnswersModal === 'function') {
-        showRegistrationAnswersModal(item.raw.id);
+    } 
+    // 7. Team & Admin Users
+    else if (item.type === 'admin_user') {
+      if (typeof switchAdminSubTab === 'function') {
+        switchAdminSubTab('settings');
       }
-    } else if (item.type === 'booking') {
-      if (typeof showBookingDetailsModal === 'function') {
-        showBookingDetailsModal(item.raw.id);
+      if (typeof switchSettingsSubTab === 'function') {
+        switchSettingsSubTab('team');
       }
-    } else if (item.type === 'event') {
+    } 
+    // 8. Dynamic Events & Forms
+    else if (item.type === 'event_form' || item.type === 'event') {
+      const evId = (item.raw && item.raw.id) || item.id;
+      const evTitle = (item.raw && item.raw.title) || item.title || '';
+      const evSlug = (item.raw && item.raw.slug) || item.slug || '';
       if (typeof openArchiveEventDetails === 'function') {
-        openArchiveEventDetails(item.raw.id, item.raw.title, item.raw.slug);
+        openArchiveEventDetails(evId, evTitle, evSlug);
       } else if (typeof openEventRegistrationsFullview === 'function') {
-        openEventRegistrationsFullview(item.raw.id, item.raw.title, item.raw.slug);
+        openEventRegistrationsFullview(evId, evTitle, evSlug);
       }
-    } else if (item.type === 'hall') {
+    } 
+    // 9. Hall Details
+    else if (item.type === 'hall') {
       if (typeof switchAdminSubTab === 'function') {
         switchAdminSubTab('hub');
       }
-    } else if (item.type === 'action') {
+    } 
+    // 10. Quick Action
+    else if (item.type === 'action') {
       if (typeof item.action === 'function') {
         item.action();
       }
@@ -17873,7 +18759,1055 @@ window.goToMonthlyActivity = goToMonthlyActivity;
 window.populateTeamTaskActivityDropdown = populateTeamTaskActivityDropdown;
 window.updateHubTopHeaderGreeting = updateHubTopHeaderGreeting;
 
+// ============================================================================
+// 🖥️ PC WORKSTATIONS MANAGEMENT & LIVE MONITORING (ADMIN)
+// ============================================================================
+let pcBookingsCache = [];
+let pcLiveMonitorCache = null;
 
+async function loadAdminPcData() {
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
 
+  try {
+    const [monRes, bookRes] = await Promise.all([
+      fetch('/api/admin/pc/live-monitor', { headers }),
+      fetch('/api/admin/pc/bookings', { headers })
+    ]);
 
+    const monData = await monRes.json();
+    const bookData = await bookRes.json();
 
+    if (monData.success) {
+      pcLiveMonitorCache = monData;
+      renderPcLiveMonitor();
+    }
+
+    if (bookData.success && Array.isArray(bookData.bookings)) {
+      pcBookingsCache = bookData.bookings;
+      window.pcBookingsCache = pcBookingsCache;
+      
+      const totalCount = pcBookingsCache.length;
+      const pendingCount = pcBookingsCache.filter(b => b.status === 'pending').length;
+      const acceptedCount = pcBookingsCache.filter(b => b.status === 'accepted').length;
+      const totalHours = pcBookingsCache
+        .filter(b => b.status === 'accepted' || b.status === 'completed')
+        .reduce((sum, b) => sum + (Number(b.duration_hours) || 1), 0);
+
+      // Update 4 Sleek Compact KPI Cards (matching Hall Bookings)
+      const totEl = document.getElementById('pc-stat-total');
+      if (totEl) totEl.innerText = totalCount;
+
+      const pendEl = document.getElementById('pc-stat-pending');
+      if (pendEl) pendEl.innerText = pendingCount;
+
+      const accEl = document.getElementById('pc-stat-accepted');
+      if (accEl) accEl.innerText = acceptedCount;
+
+      const hoursEl = document.getElementById('pc-stat-hours');
+      if (hoursEl) hoursEl.innerText = `${totalHours} ساعة`;
+
+      // Update Sidebar Badge
+      const sidebarBadge = document.getElementById('pc-sidebar-badge');
+      if (sidebarBadge) {
+        sidebarBadge.innerText = pendingCount;
+        sidebarBadge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+      }
+
+      renderPcBookingsTable();
+    }
+  } catch (err) {
+    console.error('Error loading admin PC data:', err);
+  }
+}
+
+function filterPcBookings() {
+  renderPcBookingsTable();
+}
+
+function filterPcByStat(stat) {
+  const statusFilter = document.getElementById('pc-status-filter');
+  if (statusFilter) {
+    statusFilter.value = stat;
+  }
+  const searchInput = document.getElementById('pc-search-input');
+  if (searchInput && stat === 'all') {
+    searchInput.value = '';
+  }
+  renderPcBookingsTable();
+}
+
+function renderPcBookingsTable() {
+  const tbody = document.getElementById('pcArchiveTableBody');
+  if (!tbody) return;
+
+  const searchVal = (document.getElementById('pc-search-input')?.value || document.getElementById('pc-archive-search')?.value || '').toLowerCase().trim();
+  const stationVal = document.getElementById('pc-station-filter')?.value || document.getElementById('pc-archive-station-filter')?.value || 'all';
+  const statusVal = document.getElementById('pc-status-filter')?.value || document.getElementById('pc-archive-status-filter')?.value || 'all';
+
+  let filtered = pcBookingsCache.filter(b => {
+    if (statusVal !== 'all') {
+      if (statusVal === 'rejected') {
+        if (b.status !== 'rejected' && b.status !== 'cancelled') return false;
+      } else if (b.status !== statusVal) {
+        return false;
+      }
+    }
+    if (stationVal !== 'all' && b.station_id !== stationVal) return false;
+
+    if (searchVal) {
+      const matchName = (b.user_name || '').toLowerCase().includes(searchVal);
+      const matchPhone = (b.whatsapp_number || '').includes(searchVal);
+      const matchCode = (b.id || '').toLowerCase().includes(searchVal);
+      const matchPurpose = (b.purpose || '').toLowerCase().includes(searchVal) || (b.purpose_details || '').toLowerCase().includes(searchVal);
+      const matchMember = (b.is_community_member || '').toLowerCase().includes(searchVal);
+      if (!matchName && !matchPhone && !matchCode && !matchPurpose && !matchMember) return false;
+    }
+
+    return true;
+  });
+
+  // Sort: Pending requests always appear at the top!
+  filtered.sort((a, b) => {
+    if (a.status === 'pending' && b.status !== 'pending') return -1;
+    if (a.status !== 'pending' && b.status === 'pending') return 1;
+    const dateComp = (b.booking_date || '').localeCompare(a.booking_date || '');
+    if (dateComp !== 0) return dateComp;
+    return (b.start_time || '').localeCompare(a.start_time || '');
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
+          <i class="fa-solid fa-inbox" style="font-size: 2.2rem; margin-bottom: 10px; display: block; color: #64748b;"></i>
+          لا توجد حجوزات محطات PC مطابقة لمعايير البحث حالياً
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(b => {
+    const isPending = b.status === 'pending';
+    const isAccepted = b.status === 'accepted';
+    const isCompleted = b.status === 'completed';
+    const isRejected = b.status === 'rejected';
+    const isCancelled = b.status === 'cancelled';
+    const isCommunityMember = b.is_community_member === 'نعم' || (b.is_community_member && b.is_community_member.includes('نعم'));
+
+    let statusBadge = '<span class="status-pill status-pending"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span>';
+    if (isAccepted) {
+      statusBadge = '<span class="status-pill status-accepted"><i class="fa-solid fa-circle-check"></i> مقبول ومؤكد</span>';
+    } else if (isCompleted) {
+      statusBadge = '<span class="status-pill" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);"><i class="fa-solid fa-flag-checkered"></i> مكتمل</span>';
+    } else if (isRejected) {
+      statusBadge = '<span class="status-pill status-rejected"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
+    } else if (isCancelled) {
+      statusBadge = '<span class="status-pill" style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3);"><i class="fa-solid fa-ban"></i> ملغى</span>';
+    }
+
+    const cleanPhone = (b.whatsapp_number || '').replace(/[^0-9]/g, '');
+    const waText = encodeURIComponent(`مرحباً ${b.user_name}، بخصوص طلب حجز محطة العمل (${b.station_id}) كود: ${b.id} في مركز مجرة المجتمعي...`);
+    const waLink = `https://wa.me/${cleanPhone}?text=${waText}`;
+
+    // Standardized 5-Slot Action Matrix (matching Hall Bookings)
+    const whatsappBtn = `
+      <a href="${waLink}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="محادثة واتساب مباشرة" class="action-icon-pill whatsapp-pill">
+        <i class="fa-brands fa-whatsapp"></i>
+      </a>
+    `;
+
+    const viewBtn = `
+      <button type="button" onclick="event.stopPropagation(); showPcBookingDetailsModal('${b.id}')" title="عرض التفاصيل الشاملة" class="action-icon-pill eye-pill">
+        <i class="fa-solid fa-eye"></i>
+      </button>
+    `;
+
+    let acceptBtn = '';
+    if (isPending) {
+      acceptBtn = `
+        <button type="button" onclick="event.stopPropagation(); openPcActionModal('${b.id}', 'accept')" title="قبول وتأكيد الحجز" class="action-icon-pill accept-pill">
+          <i class="fa-solid fa-check"></i>
+        </button>
+      `;
+    }
+
+    let rejectOrReleaseBtn = '';
+    if (isPending) {
+      rejectOrReleaseBtn = `
+        <button type="button" onclick="event.stopPropagation(); openPcActionModal('${b.id}', 'reject')" title="رفض الحجز" class="action-icon-pill reject-pill">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      `;
+    } else if (isAccepted) {
+      rejectOrReleaseBtn = `
+        <button type="button" onclick="event.stopPropagation(); releasePcSlotAdmin('${b.id}')" title="تحرير المحطة الآن (مغادرة مبكرة)" class="action-icon-pill" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">
+          <i class="fa-solid fa-person-walking-arrow-right"></i>
+        </button>
+      `;
+    }
+
+    const deleteBtn = `
+      <button type="button" onclick="event.stopPropagation(); deletePcBookingAdmin('${b.id}')" title="حذف السجل" class="action-icon-pill more-pill" style="color: #f43f5e; border-color: rgba(244, 63, 94, 0.25);">
+        <i class="fa-solid fa-trash"></i>
+      </button>
+    `;
+
+    const purposeSummary = b.purpose ? `${b.purpose}${b.purpose_details ? ' - ' + b.purpose_details : ''}` : 'استخدام مكتبي عام';
+
+    return `
+      <tr onclick="showPcBookingDetailsModal('${b.id}')" style="cursor: pointer; transition: all 0.18s ease; ${isPending ? 'background: rgba(245, 158, 11, 0.02);' : ''}">
+        <td style="text-align: center; white-space: nowrap; min-width: 155px;">
+          <div style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;">
+            <button type="button" class="unified-code-pill btn-copy-code" onclick="copyBookingCode('${b.id}', this, event)" title="نسخ الكود (${b.id})" dir="ltr">
+              <span class="code-text">${b.id}</span>
+              <i class="code-copy-icon fa-regular fa-copy"></i>
+            </button>
+            ${isPending ? '<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 6px #f59e0b;" title="طلب جديد بانتظار الموافقة"></span>' : ''}
+          </div>
+        </td>
+        <td>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <strong style="color: #ffffff; font-size: 0.92rem;">${b.user_name}</strong>
+              ${isCommunityMember ? `
+                <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.68rem; padding: 1px 7px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" title="عضو مسجل في مجتمع مجرّة">
+                  <i class="fa-solid fa-star" style="font-size: 0.6rem;"></i> عضو مجتمع مجرّة
+                </span>
+              ` : ''}
+            </div>
+            <span style="font-size: 0.77rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
+              <i class="fa-solid fa-briefcase" style="font-size: 0.7rem; color: #a367dc;"></i>
+              <span>${purposeSummary}</span>
+            </span>
+          </div>
+        </td>
+        <td style="text-align: center;">
+          <span style="background: rgba(163, 103, 220, 0.12); color: #c084fc; border: 1px solid rgba(163, 103, 220, 0.3); font-size: 0.76rem; font-weight: 800; padding: 3px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-desktop" style="font-size: 0.65rem;"></i> ${b.station_id}
+          </span>
+        </td>
+        <td style="text-align: center;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <strong style="color: #f1f5f9; font-size: 0.84rem;">${b.booking_date}</strong>
+            <span style="font-size: 0.75rem; color: #94a3b8;">
+              <i class="fa-regular fa-clock" style="font-size: 0.7rem;"></i> ${b.start_time} — ${b.end_time} (${b.duration_hours}h)
+            </span>
+          </div>
+        </td>
+        <td style="text-align: center;">
+          ${statusBadge}
+        </td>
+        <td style="text-align: left;">
+          <div style="display: flex; align-items: center; gap: 6px; justify-content: flex-end;">
+            ${whatsappBtn}
+            ${viewBtn}
+            ${acceptBtn}
+            ${rejectOrReleaseBtn}
+            ${deleteBtn}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Backward compatibility aliases
+function renderPcArchive() {
+  renderPcBookingsTable();
+}
+function renderPcPendingQueue() {
+  renderPcBookingsTable();
+}
+function switchPcAdminTab(tab) {
+  if (tab === 'pending') filterPcByStat('pending');
+  else filterPcByStat('all');
+}
+
+function openPcMaintenanceModal() {
+  const modal = document.getElementById('pcMaintenanceModal');
+  if (modal) modal.style.display = 'flex';
+  renderPcLiveMonitor();
+}
+
+function closePcMaintenanceModal() {
+  const modal = document.getElementById('pcMaintenanceModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function renderPcLiveMonitor() {
+  const container = document.getElementById('pc-live-stations-container');
+  if (!container || !pcLiveMonitorCache || !pcLiveMonitorCache.stations) return;
+
+  container.innerHTML = pcLiveMonitorCache.stations.map(st => {
+    let statusBadge = '<span style="color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.76rem; padding: 3px 10px; border-radius: 20px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-circle" style="font-size: 0.45rem;"></i> متاح الآن</span>';
+    let occupantHtml = '<div style="color: #64748b; font-size: 0.82rem; margin-top: 4px;">المحطة شاغرة حالياً وجاهزة للاستخدام</div>';
+    let actionBtnHtml = '';
+
+    if (st.status === 'maintenance') {
+      statusBadge = '<span style="color: #f59e0b; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.76rem; padding: 3px 10px; border-radius: 20px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-wrench" style="font-size: 0.55rem;"></i> تحت الصيانة</span>';
+      occupantHtml = '<div style="color: #f59e0b; font-size: 0.82rem; margin-top: 4px;">المحطة معطلة مؤقتاً لأعمال الصيانة والترقية</div>';
+    } else if (st.status === 'occupied' && st.current_booking) {
+      const b = st.current_booking;
+      statusBadge = `<span style="color: #ef4444; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); font-size: 0.76rem; padding: 3px 10px; border-radius: 20px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;"><i class="fa-solid fa-circle-play" style="font-size: 0.45rem;"></i> مشغول حتى ${b.end_time}</span>`;
+      occupantHtml = `
+        <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px; margin-top: 6px;">
+          <div style="font-weight: 800; color: #fff; font-size: 0.84rem;">${b.user_name}</div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #94a3b8; margin-top: 2px;">
+            <span><i class="fa-solid fa-clock"></i> ${b.start_time} - ${b.end_time}</span>
+            <span dir="ltr">${b.whatsapp_number}</span>
+          </div>
+        </div>
+      `;
+      actionBtnHtml = `
+        <button class="btn btn-outline btn-sm" onclick="releasePcSlotAdmin('${b.id}')" style="border-color: #f59e0b; color: #f59e0b; font-size: 0.74rem; font-weight: 700; width: 100%; margin-top: 6px; padding: 4px 8px;">
+          <i class="fa-solid fa-person-walking-arrow-right"></i> تحرير المحطة الآن (مغادرة مبكرة)
+        </button>
+      `;
+    }
+
+    return `
+      <div style="padding: 14px 16px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); border-radius: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(163, 103, 220, 0.15); border: 1px solid rgba(163, 103, 220, 0.3); display: flex; align-items: center; justify-content: center;">
+              <i class="fa-solid fa-desktop" style="font-size: 1.1rem; color: #c084fc;"></i>
+            </div>
+            <div>
+              <h4 style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #fff;">${st.name}</h4>
+              <span style="font-size: 0.72rem; color: #94a3b8;">${st.id} • RTX 4070 • 32GB</span>
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        ${occupantHtml}
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06);">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #cbd5e1; cursor: pointer;">
+            <input type="checkbox" ${st.status === 'maintenance' ? 'checked' : ''} onchange="togglePcMaintenanceAdmin('${st.id}', this.checked)" style="accent-color: #f59e0b; width: 16px; height: 16px;">
+            <span>وضع الصيانة</span>
+          </label>
+          <span style="font-size: 0.72rem; color: #64748b;">${st.specs?.display || '27" 165Hz'}</span>
+        </div>
+
+        ${actionBtnHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function showPcBookingDetailsModal(id) {
+  const b = pcBookingsCache.find(item => item.id === id);
+  if (!b) return;
+
+  const modal = document.getElementById('pcBookingDetailsModal');
+  const codeEl = document.getElementById('pc-detail-code');
+  const bodyEl = document.getElementById('pc-detail-body');
+  const footerEl = document.getElementById('pc-detail-footer');
+  if (!modal || !bodyEl || !footerEl) return;
+
+  if (codeEl) codeEl.innerText = b.id;
+
+  const cleanPhone = (b.whatsapp_number || '').replace(/[^0-9]/g, '');
+  const waText = encodeURIComponent(`مرحباً ${b.user_name}، بخصوص حجز محطة العمل (${b.station_id}) كود ${b.id}...`);
+  const waLink = `https://wa.me/${cleanPhone}?text=${waText}`;
+
+  let statusBadge = '<span class="status-pill status-pending"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span>';
+  if (b.status === 'accepted') statusBadge = '<span class="status-pill status-accepted"><i class="fa-solid fa-circle-check"></i> مقبول ومؤكد</span>';
+  else if (b.status === 'completed') statusBadge = '<span class="status-pill" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);"><i class="fa-solid fa-flag-checkered"></i> مكتمل</span>';
+  else if (b.status === 'rejected') statusBadge = '<span class="status-pill status-rejected"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
+  else if (b.status === 'cancelled') statusBadge = '<span class="status-pill" style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3);"><i class="fa-solid fa-ban"></i> ملغى</span>';
+
+  const isMember = b.is_community_member === 'نعم' || (b.is_community_member && b.is_community_member.includes('نعم'));
+
+  bodyEl.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+      <span style="font-size: 0.85rem; color: #94a3b8;">حالة الطلب:</span>
+      ${statusBadge}
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div>
+        <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">اسم المستفيد</label>
+        <strong style="color: #ffffff; font-size: 0.95rem;">${b.user_name}</strong>
+      </div>
+      <div>
+        <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">رقم الواتساب</label>
+        <a href="${waLink}" target="_blank" rel="noopener noreferrer" style="color: #22c55e; text-decoration: none; font-size: 0.9rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;" dir="ltr">
+          <i class="fa-brands fa-whatsapp"></i> ${b.whatsapp_number}
+        </a>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div>
+        <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">المحطة المطلوبة</label>
+        <span style="background: rgba(163, 103, 220, 0.15); color: #c084fc; border: 1px solid rgba(163, 103, 220, 0.3); font-size: 0.82rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;">
+          <i class="fa-solid fa-desktop"></i> ${b.station_id}
+        </span>
+      </div>
+      <div>
+        <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">تاريخ الحجز</label>
+        <strong style="color: #ffffff; font-size: 0.9rem;">${b.booking_date}</strong>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div>
+        <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">الفترة الزمنية والمدة</label>
+        <strong style="color: #ffffff; font-size: 0.9rem;">${b.start_time} — ${b.end_time} (${b.duration_hours}h)</strong>
+      </div>
+      <div>
+        <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">عضوية مجتمع مجرّة</label>
+        ${isMember ? `
+          <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.76rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+            <i class="fa-solid fa-circle-check"></i> عضو مجتمع مجرّة
+          </span>
+        ` : `
+          <span style="color: #94a3b8; font-size: 0.82rem;">غير مسجل كعضو</span>
+        `}
+      </div>
+    </div>
+
+    <div>
+      <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">الغرض من الاستخدام</label>
+      <div style="color: #f1f5f9; font-size: 0.88rem; font-weight: 700;">${b.purpose || 'استخدام مكتبي عام'}</div>
+      ${b.purpose_details ? `
+        <div style="margin-top: 6px; padding: 8px 12px; background: rgba(163, 103, 220, 0.08); border: 1px solid rgba(163, 103, 220, 0.2); border-radius: 8px; font-size: 0.82rem; color: #e2e8f0; line-height: 1.5;">
+          <strong style="color: #c084fc; font-size: 0.76rem; display: block; margin-bottom: 2px;">تفاصيل إضافية:</strong>
+          ${b.purpose_details}
+        </div>
+      ` : ''}
+    </div>
+
+    ${b.rejection_reason ? `
+      <div style="padding: 10px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px;">
+        <span style="color: #f87171; font-size: 0.78rem; font-weight: 700; display: block;">سبب الرفض:</span>
+        <span style="color: #fca5a5; font-size: 0.82rem;">${b.rejection_reason}</span>
+      </div>
+    ` : ''}
+
+    <div style="font-size: 0.74rem; color: #64748b; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
+      تاريخ إنشاء الطلب: ${b.created_at || 'غير متوفر'}
+    </div>
+  `;
+
+  let actionBtnsHtml = '';
+  if (b.status === 'pending') {
+    actionBtnsHtml = `
+      <button type="button" class="btn btn-primary" onclick="closePcBookingDetailsModal(); openPcActionModal('${b.id}', 'accept')" style="background: linear-gradient(135deg, #10b981, #059669); border: none; font-weight: 800; font-size: 0.84rem;">
+        <i class="fa-solid fa-check"></i> قبول واعتماد الطلب
+      </button>
+      <button type="button" class="btn btn-outline" onclick="closePcBookingDetailsModal(); openPcActionModal('${b.id}', 'reject')" style="border-color: rgba(244, 63, 94, 0.4); color: #f43f5e; font-weight: 700; font-size: 0.84rem;">
+        <i class="fa-solid fa-xmark"></i> رفض
+      </button>
+    `;
+  } else if (b.status === 'accepted') {
+    actionBtnsHtml = `
+      <button type="button" class="btn btn-outline" onclick="closePcBookingDetailsModal(); releasePcSlotAdmin('${b.id}')" style="border-color: #f59e0b; color: #f59e0b; font-weight: 700; font-size: 0.84rem;">
+        <i class="fa-solid fa-person-walking-arrow-right"></i> تحرير المحطة (مغادرة مبكرة)
+      </button>
+    `;
+  }
+
+  footerEl.innerHTML = `
+    <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="border-color: #22c55e; color: #22c55e; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 5px;">
+      <i class="fa-brands fa-whatsapp"></i> واتساب
+    </a>
+    ${actionBtnsHtml}
+    <button type="button" class="btn btn-outline" onclick="closePcBookingDetailsModal()" style="font-size: 0.84rem;">إغلاق</button>
+  `;
+
+  modal.style.display = 'flex';
+}
+
+function closePcBookingDetailsModal() {
+  const modal = document.getElementById('pcBookingDetailsModal');
+  if (modal) modal.style.display = 'none';
+}
+
+// ==========================================================================
+// UNIFIED PC ACTION & WHATSAPP MODAL WORKFLOW (ACCEPT / REJECT)
+// Matches Hall Bookings Dark Luxury Design with Zero Native Popups
+// ==========================================================================
+let currentPcActionBooking = null;
+
+function openPcActionModal(bookingId, mode = 'accept') {
+  // Hide details modal if open so user focuses on action modal
+  const detailsModal = document.getElementById('pcBookingDetailsModal');
+  if (detailsModal) detailsModal.style.display = 'none';
+
+  const modal = document.getElementById('pcActionModal');
+  if (!modal) return;
+
+  const b = (pcBookingsCache || []).find(item => String(item.id) === String(bookingId));
+  if (!b) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'تعذر العثور على بيانات الحجز');
+    return;
+  }
+
+  currentPcActionBooking = b;
+
+  // Set hidden inputs
+  const idInput = document.getElementById('pc-action-booking-id');
+  const modeInput = document.getElementById('pc-action-mode');
+  if (idInput) idInput.value = b.id;
+  if (modeInput) modeInput.value = mode;
+
+  // Views Reset
+  const confirmView = document.getElementById('pc-action-confirm-view');
+  const successView = document.getElementById('pc-action-success-view');
+  if (confirmView) confirmView.style.display = 'block';
+  if (successView) successView.style.display = 'none';
+
+  // Fill Summary Card
+  const codeText = document.getElementById('pc-action-code-text');
+  if (codeText) codeText.innerText = b.id;
+
+  const userName = document.getElementById('pc-action-user-name');
+  if (userName) userName.innerText = b.user_name || '-';
+
+  const stationId = document.getElementById('pc-action-station-id');
+  if (stationId) stationId.innerText = b.station_id || 'PC-01';
+
+  const dtEl = document.getElementById('pc-action-datetime');
+  if (dtEl) dtEl.innerText = `${b.booking_date || ''} | ${b.start_time || ''} - ${b.end_time || ''} (${b.duration_hours || 2}h)`;
+
+  const purposeEl = document.getElementById('pc-action-purpose');
+  if (purposeEl) purposeEl.innerText = b.purpose || 'استخدام مكتبي عام';
+
+  // Header & Mode styling
+  const header = document.getElementById('pc-action-header');
+  const iconBox = document.getElementById('pc-action-icon-box');
+  const title = document.getElementById('pc-action-title');
+  const subtitle = document.getElementById('pc-action-subtitle');
+  const reasonBox = document.getElementById('pc-action-reject-reason-box');
+  const reasonInput = document.getElementById('pc-action-reject-reason-input');
+  const submitBtn = document.getElementById('pc-action-submit-btn');
+
+  if (reasonInput) reasonInput.value = '';
+
+  if (mode === 'accept') {
+    if (header) header.style.background = 'rgba(16, 185, 129, 0.08)';
+    if (iconBox) {
+      iconBox.style.background = 'rgba(16, 185, 129, 0.15)';
+      iconBox.style.border = '1px solid rgba(16, 185, 129, 0.35)';
+      iconBox.style.color = '#10b981';
+      iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+    }
+    if (title) title.innerText = 'اعتماد وقبول طلب حجز المحطة';
+    if (subtitle) subtitle.innerText = 'مراجعة وتأكيد اعتماد طلب الحجز لمحطة العمل وتثبيتها للمستفيد';
+    if (reasonBox) reasonBox.style.display = 'none';
+    if (submitBtn) {
+      submitBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+      submitBtn.style.boxShadow = '0 4px 16px rgba(16, 185, 129, 0.35)';
+      submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>تأكيد الاعتماد</span>';
+      submitBtn.disabled = false;
+    }
+  } else {
+    // Reject mode
+    if (header) header.style.background = 'rgba(244, 63, 94, 0.08)';
+    if (iconBox) {
+      iconBox.style.background = 'rgba(244, 63, 94, 0.15)';
+      iconBox.style.border = '1px solid rgba(244, 63, 94, 0.35)';
+      iconBox.style.color = '#f43f5e';
+      iconBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+    }
+    if (title) title.innerText = 'رفض طلب حجز المحطة';
+    if (subtitle) subtitle.innerText = 'يرجى مراجعة بيانات الطلب وتحديد سبب الرفض لإبلاغ المستفيد';
+    if (reasonBox) reasonBox.style.display = 'flex';
+    if (submitBtn) {
+      submitBtn.style.background = 'linear-gradient(135deg, #e11d48, #f43f5e)';
+      submitBtn.style.boxShadow = '0 4px 16px rgba(244, 63, 94, 0.35)';
+      submitBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> <span>تأكيد الرفض</span>';
+      submitBtn.disabled = false;
+    }
+  }
+
+  modal.style.display = 'flex';
+}
+
+function closePcActionModal() {
+  const modal = document.getElementById('pcActionModal');
+  if (modal) modal.style.display = 'none';
+  currentPcActionBooking = null;
+}
+
+// Aliases for seamless backward compatibility
+function approvePcBookingAdmin(bookingId) {
+  openPcActionModal(bookingId, 'accept');
+}
+function openPcRejectModal(bookingId) {
+  openPcActionModal(bookingId, 'reject');
+}
+function closePcRejectModal() {
+  closePcActionModal();
+}
+function confirmPcRejectBooking() {
+  executePcStatusAction();
+}
+
+async function executePcStatusAction() {
+  const bookingId = document.getElementById('pc-action-booking-id')?.value;
+  const mode = document.getElementById('pc-action-mode')?.value || 'accept';
+  const b = currentPcActionBooking || (pcBookingsCache || []).find(item => String(item.id) === String(bookingId));
+  if (!bookingId || !b) return;
+
+  const submitBtn = document.getElementById('pc-action-submit-btn');
+  const originalHtml = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التنفيذ...';
+  }
+
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  try {
+    let endpoint = '';
+    let body = null;
+    let customReason = '';
+
+    if (mode === 'accept') {
+      endpoint = `/api/admin/pc/booking/${bookingId}/approve`;
+    } else {
+      endpoint = `/api/admin/pc/booking/${bookingId}/reject`;
+      customReason = document.getElementById('pc-action-reject-reason-input')?.value.trim() || 'تعذر قبول الطلب بسبب انشغال المحطة أو صيانة طارئة';
+      body = JSON.stringify({ reason: customReason, rejection_reason: customReason });
+    }
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      ...(body ? { body } : {})
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+      }
+      if (typeof Toast !== 'undefined') {
+        Toast.show('error', data.message || 'فشلت العملية');
+      } else {
+        alert(data.message || 'فشلت العملية');
+      }
+      return;
+    }
+
+    // Success: Refresh backend cache
+    if (typeof Toast !== 'undefined') {
+      Toast.show('success', mode === 'accept' ? 'تم اعتماد وتأكيد الحجز بنجاح' : 'تم تسجيل الرفض بنجاح');
+    }
+    await loadAdminPcData();
+
+    // Prepare WhatsApp Text & Link
+    let cleanPhone = (b.whatsapp_number || '').replace(/\D/g, '');
+    if (cleanPhone.startsWith('05') && cleanPhone.length === 11) {
+      cleanPhone = '90' + cleanPhone.substring(1);
+    } else if (cleanPhone.startsWith('5') && cleanPhone.length === 10) {
+      cleanPhone = '90' + cleanPhone;
+    }
+
+    let waMessage = '';
+    if (mode === 'accept') {
+      waMessage = `مرحباً ${b.user_name || 'المستفيد'} 👋\nنحييكم من مركز مجرّة المجتمعي 🪐\n\nيسعدنا إبلاغكم بأنه تم اعتماد وقبول طلب حجز محطة العمل بنجاح! 🎉\n💻 المحطة: ${b.station_id}\n🔖 كود الحجز: ${b.id}\n📅 التاريخ: ${b.booking_date}\n⏰ التوقيت: من ${b.start_time} إلى ${b.end_time} (${b.duration_hours || 2} ساعات)\n\n📌 نرجو الحضور قبل الموعد بـ 5 دقائق وإبراز كود الحجز لمشرف المحطات.\nيسعدنا ويشرفنا تواجدكم في مركز مجرّة! ✨`;
+    } else {
+      waMessage = `مرحباً ${b.user_name || 'المستفيد'} 👋\nنحييكم من مركز مجرّة المجتمعي 🪐\n\nبخصوص طلبكم لحجز محطة العمل (${b.station_id}) برقم (${b.id}) لتاريخ ${b.booking_date}:\nنعتذر منك عن عدم إمكانية تأكيد الحجز في هذا التوقيت (السبب: ${customReason}).\n\nيسعدنا ويشرفنا استقبال حجزكم في أوقات أخرى عبر بوابة المركز ✨`;
+    }
+
+    // Switch to Success View
+    const confirmView = document.getElementById('pc-action-confirm-view');
+    const successView = document.getElementById('pc-action-success-view');
+    if (confirmView) confirmView.style.display = 'none';
+    if (successView) successView.style.display = 'block';
+
+    const sTitle = document.getElementById('pc-success-title');
+    const sSubtitle = document.getElementById('pc-success-subtitle');
+    const waTextarea = document.getElementById('pc-action-wa-textarea');
+    const waLinkBtn = document.getElementById('pc-action-wa-link-btn');
+    const waBtnLabel = document.getElementById('pc-action-wa-btn-label');
+
+    if (sTitle) {
+      sTitle.innerText = mode === 'accept' ? 'تم قبول وتأكيد الحجز بنجاح! 🚀' : 'تم تسجيل رفض الطلب بنجاح 📋';
+    }
+    if (sSubtitle) {
+      sSubtitle.innerHTML = mode === 'accept'
+        ? `تم تثبيت محطة العمل للمستفيد (<strong style="color: #67e8f9; font-weight: 800;">${b.user_name || ''}</strong>). يمكنك مراجعة الرسالة وإرسالها مباشرة عبر واتساب:`
+        : `تم تحديث حالة الطلب إلى مرفوض للمستفيد (<strong style="color: #f43f5e; font-weight: 800;">${b.user_name || ''}</strong>). يمكنك إرسال رسالة الاعتذار عبر واتساب:`;
+    }
+    if (waBtnLabel) {
+      waBtnLabel.innerText = mode === 'accept' ? 'إرسال رسالة تأكيد عبر واتساب' : 'إرسال رسالة اعتذار عبر واتساب';
+    }
+    if (waTextarea) {
+      waTextarea.value = waMessage;
+      waTextarea.oninput = () => {
+        if (waLinkBtn) {
+          waLinkBtn.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waTextarea.value)}`;
+        }
+      };
+    }
+    if (waLinkBtn) {
+      waLinkBtn.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMessage)}`;
+    }
+
+  } catch (err) {
+    console.error('Error executing PC action:', err);
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalHtml;
+    }
+    if (typeof Toast !== 'undefined') Toast.show('error', 'حدث خطأ أثناء الاتصال بالخادم');
+  }
+}
+
+function copyPcActionWaText(btnEl) {
+  const ta = document.getElementById('pc-action-wa-textarea');
+  if (!ta) return;
+  const text = ta.value;
+  if (!text) return;
+
+  const setCopied = () => {
+    if (!btnEl) return;
+    const origHtml = btnEl.innerHTML;
+    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> <span>تم النسخ</span>';
+    btnEl.classList.add('is-copied');
+    setTimeout(() => {
+      btnEl.innerHTML = origHtml;
+      btnEl.classList.remove('is-copied');
+    }, 2000);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(setCopied).catch(() => {
+      ta.select();
+      document.execCommand('copy');
+      setCopied();
+    });
+  } else {
+    ta.select();
+    document.execCommand('copy');
+    setCopied();
+  }
+}
+
+async function releasePcSlotAdmin(bookingId) {
+  const doRelease = async () => {
+    const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+    try {
+      const res = await fetch(`/api/admin/pc/booking/${bookingId}/release`, {
+        method: 'POST',
+        headers
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        if (typeof Toast !== 'undefined') Toast.show('success', data.message || 'تم تحرير المحطة بنجاح');
+        await loadAdminPcData();
+      } else {
+        if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر تحرير المحطة');
+      }
+    } catch (err) {
+      console.error('Error releasing slot:', err);
+    }
+  };
+
+  if (typeof window.confirmDeleteModal === 'function') {
+    window.confirmDeleteModal({
+      title: 'تحرير محطة العمل',
+      message: `هل ترغب في إنهاء جلسة الحجز رقم (${bookingId}) وتحرير المحطة الآن لتصبح متاحة فوراً؟`,
+      dangerBtnText: 'تحرير المحطة الآن 🚪',
+      onConfirm: doRelease
+    });
+  } else {
+    await doRelease();
+  }
+}
+
+async function togglePcMaintenanceAdmin(stationId, enable) {
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  try {
+    const res = await fetch(`/api/admin/pc/station/${stationId}/maintenance`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ maintenance: enable })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', data.message || 'تم تحديث حالة الصيانة');
+      await loadAdminPcData();
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر تحديث حالة الصيانة');
+    }
+  } catch (err) {
+    console.error('Error toggling maintenance:', err);
+  }
+}
+
+async function deletePcBookingAdmin(bookingId) {
+  const doDelete = async () => {
+    const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+    try {
+      const res = await fetch(`/api/admin/pc/booking/${bookingId}`, {
+        method: 'DELETE',
+        headers
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        if (typeof Toast !== 'undefined') Toast.show('success', 'تم حذف السجل بنجاح');
+        await loadAdminPcData();
+      } else {
+        if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر حذف السجل');
+      }
+    } catch (err) {
+      console.error('Error deleting booking:', err);
+    }
+  };
+
+  if (typeof window.confirmDeleteModal === 'function') {
+    window.confirmDeleteModal({
+      title: 'تأكيد حذف حجز المحطة',
+      message: `هل أنت متأكد من رغبتك في حذف سجل الحجز رقم (${bookingId}) نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`,
+      dangerBtnText: 'حذف الحجز نهائياً 🗑️',
+      onConfirm: doDelete
+    });
+  } else {
+    await doDelete();
+  }
+}
+
+function openDirectPcBookingModal() {
+  const modal = document.getElementById('directPcBookingModal');
+  const dateInput = document.getElementById('direct-pc-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = new Date().toISOString().split('T')[0];
+  }
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeDirectPcBookingModal() {
+  const modal = document.getElementById('directPcBookingModal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function submitDirectPcBooking(e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const station_id = document.getElementById('direct-pc-station')?.value;
+  const booking_date = document.getElementById('direct-pc-date')?.value;
+  const start_time = document.getElementById('direct-pc-start-time')?.value;
+  const duration_hours = parseInt(document.getElementById('direct-pc-duration')?.value || '1', 10);
+  const user_name = document.getElementById('direct-pc-name')?.value?.trim();
+  const whatsapp_number = document.getElementById('direct-pc-phone')?.value?.trim();
+  const purpose = document.getElementById('direct-pc-purpose')?.value?.trim();
+
+  if (!station_id || !booking_date || !start_time || !user_name || !whatsapp_number) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى تعبئة كافة الحقول المطلوبة');
+    return;
+  }
+
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  try {
+    const res = await fetch('/api/admin/pc/direct-booking', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        station_id,
+        booking_date,
+        start_time,
+        duration_hours,
+        user_name,
+        whatsapp_number,
+        purpose
+      })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      closeDirectPcBookingModal();
+      document.getElementById('directPcBookingForm')?.reset();
+
+      if (typeof Toast !== 'undefined') {
+        Toast.show('success', data.message || 'تم تسجيل الحجز المباشر بنجاح');
+      } else {
+        alert(data.message || 'تم تسجيل الحجز بنجاح');
+      }
+
+      await loadAdminPcData();
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر تسجيل الحجز');
+      else alert(data.message || 'تعذر تسجيل الحجز');
+    }
+  } catch (err) {
+    console.error('Error submitting direct PC booking:', err);
+    if (typeof Toast !== 'undefined') Toast.show('error', 'حدث خطأ أثناء الاتصال بالخادم');
+  }
+}
+
+function exportPcBookingsExcel() {
+  if (typeof XLSX === 'undefined') {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'مكتبة SheetJS غير متوفرة');
+    return;
+  }
+
+  const rows = pcBookingsCache.map(b => ({
+    'رمز الحجز': b.id,
+    'المحطة': b.station_id,
+    'اسم المستفيد': b.user_name,
+    'رقم الواتساب': b.whatsapp_number,
+    'تاريخ الحجز': b.booking_date,
+    'وقت البدء': b.start_time,
+    'وقت الانتهاء': b.end_time,
+    'المدة (ساعات)': b.duration_hours,
+    'الحالة': b.status,
+    'الغرض': b.purpose || '',
+    'تاريخ الإنشاء': b.created_at
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'حجوزات محطات PC');
+  XLSX.writeFile(wb, `سجل_حجوزات_محطات_الـPC_مركز_مجرة_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+function exportPcBookingsPDF() {
+  const tableEl = document.getElementById('pcArchiveTable');
+  if (!tableEl) return;
+
+  const printWin = window.open('', '_blank');
+  printWin.document.write(`
+    <html dir="rtl" lang="ar">
+    <head>
+      <meta charset="UTF-8">
+      <title>تقرير سجل حجوزات محطات الـ PC — مركز مجرّة المجتمعي</title>
+      <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 24px; direction: rtl; color: #1e293b; }
+        h2 { margin-bottom: 4px; color: #74214d; }
+        p { color: #64748b; font-size: 0.9rem; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.82rem; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; }
+        th { background: #f1f5f9; font-weight: 700; }
+      </style>
+    </head>
+    <body>
+      <h2>مركز مجرّة المجتمعي — تقرير حجوزات محطات العمل والـ PC</h2>
+      <p>تاريخ استخراج التقرير: ${new Date().toLocaleString('ar-SA')}</p>
+      ${tableEl.outerHTML}
+      <script>
+        window.onload = function() { window.print(); }
+      </script>
+    </body>
+    </html>
+  `);
+  printWin.document.close();
+}
+
+async function loadPcSettingsAdmin() {
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+  try {
+    const res = await fetch('/api/admin/pc/settings', { headers });
+    const data = await res.json();
+    if (data.success && data.settings) {
+      const s = data.settings;
+      if (document.getElementById('pc-set-work-start')) document.getElementById('pc-set-work-start').value = s.working_hours?.start || '10:00';
+      if (document.getElementById('pc-set-work-end')) document.getElementById('pc-set-work-end').value = s.working_hours?.end || '20:00';
+      if (document.getElementById('pc-set-auto-assign')) document.getElementById('pc-set-auto-assign').checked = s.auto_assignment_allowed !== false;
+
+      const spec = s.shared_specs || {};
+      if (document.getElementById('pc-set-cpu')) document.getElementById('pc-set-cpu').value = spec.processor || '';
+      if (document.getElementById('pc-set-gpu')) document.getElementById('pc-set-gpu').value = spec.graphics || '';
+      if (document.getElementById('pc-set-ram')) document.getElementById('pc-set-ram').value = spec.ram || '';
+      if (document.getElementById('pc-set-display')) document.getElementById('pc-set-display').value = spec.display || '';
+    }
+  } catch (err) {
+    console.error('Error loading PC settings:', err);
+  }
+}
+
+async function savePcSettingsAdmin(e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const payload = {
+    working_hours: {
+      start: document.getElementById('pc-set-work-start')?.value || '10:00',
+      end: document.getElementById('pc-set-work-end')?.value || '20:00'
+    },
+    auto_assignment_allowed: document.getElementById('pc-set-auto-assign')?.checked ?? true,
+    shared_specs: {
+      processor: document.getElementById('pc-set-cpu')?.value || 'Intel Core i7 14th Gen',
+      graphics: document.getElementById('pc-set-gpu')?.value || 'NVIDIA GeForce RTX 4070 12GB',
+      ram: document.getElementById('pc-set-ram')?.value || '32GB DDR5 5600MHz',
+      display: document.getElementById('pc-set-display')?.value || '27" IPS QHD (2560x1440) 165Hz 1ms'
+    }
+  };
+
+  try {
+    const res = await fetch('/api/admin/pc/settings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', 'تم حفظ إعدادات محطات الـ PC بنجاح');
+      else alert('تم الحفظ بنجاح');
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر حفظ الإعدادات');
+    }
+  } catch (err) {
+    console.error('Error saving PC settings:', err);
+  }
+}
+
+window.loadAdminPcData = loadAdminPcData;
+window.filterPcBookings = filterPcBookings;
+window.filterPcByStat = filterPcByStat;
+window.renderPcBookingsTable = renderPcBookingsTable;
+window.openPcMaintenanceModal = openPcMaintenanceModal;
+window.closePcMaintenanceModal = closePcMaintenanceModal;
+window.showPcBookingDetailsModal = showPcBookingDetailsModal;
+window.closePcBookingDetailsModal = closePcBookingDetailsModal;
+window.switchPcAdminTab = switchPcAdminTab;
+window.renderPcLiveMonitor = renderPcLiveMonitor;
+window.renderPcPendingQueue = renderPcPendingQueue;
+window.renderPcArchive = renderPcArchive;
+window.approvePcBookingAdmin = approvePcBookingAdmin;
+window.openPcRejectModal = openPcRejectModal;
+window.closePcRejectModal = closePcRejectModal;
+window.confirmPcRejectBooking = confirmPcRejectBooking;
+window.openPcActionModal = openPcActionModal;
+window.closePcActionModal = closePcActionModal;
+window.executePcStatusAction = executePcStatusAction;
+window.copyPcActionWaText = copyPcActionWaText;
+window.releasePcSlotAdmin = releasePcSlotAdmin;
+window.togglePcMaintenanceAdmin = togglePcMaintenanceAdmin;
+window.deletePcBookingAdmin = deletePcBookingAdmin;
+window.openDirectPcBookingModal = openDirectPcBookingModal;
+window.closeDirectPcBookingModal = closeDirectPcBookingModal;
+window.submitDirectPcBooking = submitDirectPcBooking;
+window.exportPcBookingsExcel = exportPcBookingsExcel;
+window.exportPcBookingsPDF = exportPcBookingsPDF;
+window.loadPcSettingsAdmin = loadPcSettingsAdmin;
+window.savePcSettingsAdmin = savePcSettingsAdmin;

@@ -1,4 +1,33 @@
+# Dependencies
 node_modules/
+
+# Environment & Secrets (NEVER commit or deploy)
 .env
-.DS_Store
+.env.*
+!.env.example
+
+# Databases & SQLite WAL/SHM files (Persistent data lives on Render disk)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+!storage/seeds/*.db
+
+# Uploaded attachments & Backups
+uploads/
+backups/
+storage/
+!storage/
+!storage/seeds/
+!storage/seeds/**
+*.zip
+*.tar
+*.gz
+*.bak*
+*.sql
+
+# Logs & OS artifacts
 *.log
+npm-debug.log*
+.DS_Store

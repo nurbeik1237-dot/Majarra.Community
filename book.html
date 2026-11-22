@@ -151,13 +151,13 @@
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 8px; color: #f1f5f9; font-size: 0.82rem; font-weight: 600;">
                   <i class="fa-solid fa-headset" style="color: #A367DC; font-size: 1rem;"></i>
-                  <span>للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:</span>
+                  <span id="rc-notice-title-span">للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:</span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <a href="tel:+905511822732" onclick="window.hasContactedCoordinator = true;" class="btn btn-sm btn-outline" style="border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); text-decoration: none; display: inline-flex; align-items: center; gap: 5px; background: rgba(56, 189, 248, 0.08);">
-                    <i class="fa-solid fa-phone"></i> <span dir="ltr">+90 551 182 27 32</span>
+                  <a id="rc-phone-link" href="#" onclick="window.hasContactedCoordinator = true;" class="btn btn-sm btn-outline" style="border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); text-decoration: none; display: none; align-items: center; gap: 5px; background: rgba(56, 189, 248, 0.08);">
+                    <i class="fa-solid fa-phone"></i> <span id="rc-phone-span" dir="ltr"></span>
                   </a>
-                  <a href="https://wa.me/905511822732?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%AA%D9%86%D8%B3%D9%8A%D9%82%20%D9%85%D8%B9%20%D9%85%D8%B4%D8%B1%D9%81%D9%8A%20%D9%85%D8%B1%D9%83%D8%B2%20%D9%85%D8%AC%D8%B1%D8%A9%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D8%AD%D8%AC%D8%B2%20%D8%AC%D9%84%D8%B3%D8%A7%D8%AA%20%D9%85%D8%AA%D8%B9%D8%AF%D8%AF%D8%A9%20%D8%A3%D9%88%20%D8%AF%D9%88%D8%B1%D9%8A%D8%A9." onclick="window.hasContactedCoordinator = true;" target="_blank" class="btn btn-sm" style="border-radius: 8px; padding: 5px 14px; font-size: 0.78rem; background: #25d366; color: #ffffff; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.25);">
+                  <a id="rc-wa-link" href="#" onclick="window.hasContactedCoordinator = true;" target="_blank" class="btn btn-sm" style="border-radius: 8px; padding: 5px 14px; font-size: 0.78rem; background: #25d366; color: #ffffff; text-decoration: none; display: none; align-items: center; gap: 5px; font-weight: 700; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.25);">
                     <i class="fa-brands fa-whatsapp"></i> واتساب إدارة التنسيق
                   </a>
                 </div>
@@ -166,8 +166,12 @@
           </div>
 
           <!-- STEP 1 NAVIGATION ACTIONS -->
-          <div style="display: flex; justify-content: center; margin-top: 22px;">
-            <button type="button" class="btn-next-step" onclick="nextBookingStep(1)" style="min-width: 150px; justify-content: center;">
+          <div class="step-nav-actions" style="margin-top: 22px;">
+            <a href="index.html" class="btn-prev-step" style="text-decoration: none;" title="العودة للموقع الرئيسي">
+              <i class="fa-solid fa-arrow-right"></i>
+              <span>العودة للموقع الرئيسي</span>
+            </a>
+            <button type="button" class="btn-next-step" onclick="nextBookingStep(1)">
               <span>التالي</span>
               <i class="fa-solid fa-arrow-left"></i>
             </button>
@@ -191,7 +195,7 @@
           <div class="form-grid">
             <div class="form-group" id="form-group-organizerName">
               <label for="organizerName" id="label-organizerName"><i class="fa-solid fa-user"></i> الاسم الكامل للمسؤول <span class="required-star">*</span></label>
-              <input type="text" id="organizerName" placeholder="الاسم والكنية الكاملة" required class="form-control">
+              <input type="text" id="organizerName" dir="auto" placeholder="الاسم والكنية الكاملة" required class="form-control">
             </div>
 
             <div class="form-group" id="form-group-whatsappNumber">
@@ -201,12 +205,12 @@
 
             <div class="form-group" id="form-group-email">
               <label for="email" id="label-email"><i class="fa-solid fa-envelope"></i> البريد الإلكتروني <span class="required-star">*</span></label>
-              <input type="email" id="email" placeholder="example@domain.com" required class="form-control">
+              <input type="email" id="email" dir="ltr" placeholder="name@gmail.com" required class="form-control">
             </div>
 
             <div class="form-group" id="form-group-executorName">
               <label for="executorName" id="executorNameLabel"><i class="fa-solid fa-people-group"></i> اسم الفريق / المبادرة المنفذة <span class="required-star">*</span></label>
-              <input type="text" id="executorName" placeholder="اسم الفريق / المبادرة / الجهة" required class="form-control">
+              <input type="text" id="executorName" dir="auto" placeholder="اسم الفريق / المبادرة / الجهة" required class="form-control">
             </div>
           </div>
 
@@ -531,7 +535,7 @@
           </div>
 
           <!-- LIVE SLOT CONFLICT ALERT CONTAINER -->
-          <div id="slot-conflict-alert" style="display: none !important;"></div>
+          <div id="slot-conflict-alert" style="display: none;"></div>
         </div>
       
           <!-- STEP 4 NAVIGATION ACTIONS -->
@@ -739,7 +743,7 @@
       </div>
 
       <div class="social-icons-wrapper">
-        <a id="footer-wa-link" href="https://wa.me/905385062989" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب (+90 538 506 29 89)">
+        <a id="footer-wa-link" href="#" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب">
           <i class="fa-brands fa-whatsapp"></i>
         </a>
         <a id="footer-email-link" href="mailto:majarracommunity@gmail.com" class="social-icon-btn email" title="إرسال بريد إلكتروني (majarracommunity@gmail.com)">
@@ -1033,31 +1037,160 @@
       if (typeof saveBookingSessionDraft === 'function') saveBookingSessionDraft();
     }
 
-    // Dynamic Questions & Custom Fields System for Booking Form
-    const DEFAULT_BOOKING_FIELDS = [
-      { id: 'organizerName', name: 'organizerName', label: 'الاسم الكامل للمسؤول', target: 'all', step: 2, type: 'text', placeholder: 'الاسم والكنية الكاملة', required: true, active: true, isSystem: true },
-      { id: 'whatsappNumber', name: 'whatsappNumber', label: 'رقم الهاتف (واتساب)', target: 'all', step: 2, type: 'text', placeholder: '05XXXXXXXXX', required: true, active: true, isSystem: true },
-      { id: 'email', name: 'email', label: 'البريد الإلكتروني', target: 'all', step: 2, type: 'text', placeholder: 'example@domain.com', required: true, active: true, isSystem: true },
-      { id: 'executorName', name: 'executorName', label: 'اسم الفريق / المنظمة المنفذة', target: 'all', step: 2, type: 'text', placeholder: 'اسم الفريق أو المنظمة أو الجهة', required: true, active: true, isSystem: true },
-      { id: 'eventType', name: 'eventType', label: 'نوع النشاط', target: 'all', step: 3, type: 'select', options: ['ورشة عمل', 'تدريب', 'اجتماع', 'فعالية', 'معرض', 'نادي ثقافي', 'جلسة حوارية', 'أخرى'], placeholder: '-- اختر نوع النشاط --', required: true, active: true, isSystem: true },
-      { id: 'attendeesCount', name: 'attendeesCount', label: 'عدد الحضور المتوقع', target: 'all', step: 3, type: 'number', placeholder: 'عدد الحضور المتوقع للنشاط', required: true, active: true, isSystem: true },
-      { id: 'eventTitle', name: 'eventTitle', label: 'عنوان النشاط المخطط له', target: 'all', step: 3, type: 'text', placeholder: 'عنوان النشاط أو الفعالية', required: true, active: true, isSystem: true },
-      { id: 'eventDescription', name: 'eventDescription', label: 'وصف النشاط وأجندته وأهدافه', target: 'all', step: 3, type: 'textarea', placeholder: 'اشرح أهداف وأجندة النشاط والفئة المستهدفة...', required: true, active: true, isSystem: true }
-    ];
+    // Dynamic Questions & Custom Fields System for Booking Form (Additive custom fields only)
+    const DEFAULT_BOOKING_FIELDS = [];
 
     window.activeBookingFormFields = null;
+
+    // Interactive helpers for dynamic booking fields
+    function selectVisualCard(fieldId, cardVal, btnEl) {
+      const hiddenInp = document.getElementById(`dyn_${fieldId}`);
+      if (hiddenInp) {
+        hiddenInp.value = cardVal;
+        hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const grid = btnEl.closest('.selection-cards-grid');
+      if (grid) {
+        grid.querySelectorAll('.selection-card').forEach(c => c.classList.remove('active'));
+      }
+      btnEl.classList.add('active');
+    }
+
+    function setBooleanToggleValue(fieldId, toggleVal, btnEl) {
+      const hiddenInp = document.getElementById(`dyn_${fieldId}`);
+      if (hiddenInp) {
+        hiddenInp.value = toggleVal;
+        hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const parent = btnEl.closest('.majarra-boolean-toggle');
+      if (parent) {
+        parent.querySelectorAll('.btn-toggle-choice').forEach(b => b.classList.remove('active', 'toggle-yes', 'toggle-no'));
+      }
+      btnEl.classList.add('active', toggleVal === 'نعم' ? 'toggle-yes' : 'toggle-no');
+    }
+
+    function selectRadioChoice(fieldId, val, isOther, labelEl) {
+      const hiddenInp = document.getElementById(`dyn_${fieldId}`);
+      const otherWrap = document.getElementById(`dyn_${fieldId}_other_wrap`);
+      const otherInp = document.getElementById(`dyn_${fieldId}_other_text`);
+
+      const group = labelEl.closest('.majarra-radio-grid');
+      if (group) {
+        group.querySelectorAll('.majarra-radio-item').forEach(it => it.classList.remove('selected'));
+      }
+      labelEl.classList.add('selected');
+
+      if (isOther) {
+        if (otherWrap) otherWrap.style.display = 'block';
+        const customText = otherInp ? otherInp.value.trim() : '';
+        if (hiddenInp) {
+          hiddenInp.value = customText ? `أخرى: ${customText}` : 'أخرى';
+          hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      } else {
+        if (otherWrap) otherWrap.style.display = 'none';
+        if (hiddenInp) {
+          hiddenInp.value = val;
+          hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    }
+
+    function handleRadioOtherInput(fieldId, inputEl) {
+      const hiddenInp = document.getElementById(`dyn_${fieldId}`);
+      const customText = (inputEl.value || '').trim();
+      if (hiddenInp) {
+        hiddenInp.value = customText ? `أخرى: ${customText}` : 'أخرى';
+        hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    function toggleCheckboxItem(fieldId, val, itemEl) {
+      const cb = itemEl.querySelector('input[type="checkbox"]');
+      if (event && event.target !== cb) {
+        cb.checked = !cb.checked;
+      }
+      if (cb.checked) {
+        itemEl.classList.add('checked');
+      } else {
+        itemEl.classList.remove('checked');
+      }
+
+      const container = itemEl.closest('.majarra-checkbox-grid');
+      const checkedVals = [];
+      if (container) {
+        container.querySelectorAll('input[type="checkbox"]:checked').forEach(c => {
+          checkedVals.push(c.value);
+        });
+      }
+
+      const hiddenInp = document.getElementById(`dyn_${fieldId}`);
+      if (hiddenInp) {
+        hiddenInp.value = checkedVals.length > 0 ? JSON.stringify(checkedVals) : '';
+        hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    // Evaluate conditional logic rules for all dynamic question groups
+    function evaluateBookingFieldConditions() {
+      const conditionalGroups = document.querySelectorAll('[data-conditional-enabled="1"]');
+      conditionalGroups.forEach(group => {
+        const parentId = group.getAttribute('data-conditional-parent');
+        const op = group.getAttribute('data-conditional-operator') || 'equals';
+        const expectedVal = (group.getAttribute('data-conditional-value') || '').trim();
+        if (!parentId) return;
+
+        // Find parent's current value
+        let parentVal = '';
+        const parentInp = document.getElementById(`dyn_${parentId}`) || document.getElementById(parentId);
+        if (parentInp) {
+          if (parentInp.type === 'checkbox') {
+            parentVal = parentInp.checked ? (parentInp.value || 'نعم') : 'لا';
+          } else {
+            parentVal = (parentInp.value || '').trim();
+          }
+        }
+
+        let matched = false;
+        const pLower = parentVal.toLowerCase();
+        const eLower = expectedVal.toLowerCase();
+
+        if (op === 'equals') {
+          matched = (pLower === eLower);
+        } else if (op === 'not_equals') {
+          matched = (pLower !== eLower && pLower !== '');
+        } else if (op === 'contains') {
+          matched = pLower.includes(eLower);
+        }
+
+        const fieldInputs = group.querySelectorAll('[data-field-id]');
+        if (matched) {
+          group.style.display = '';
+          fieldInputs.forEach(inp => {
+            if (inp.getAttribute('data-is-required') === 'true') {
+              inp.setAttribute('required', 'required');
+            }
+          });
+        } else {
+          group.style.display = 'none';
+          fieldInputs.forEach(inp => {
+            inp.removeAttribute('required');
+          });
+        }
+      });
+    }
 
     function applyDynamicBookingFields(category) {
       const cat = (category === 'organization' || category === 'institution') ? 'organization' : 'volunteer';
       let allFields = window.activeBookingFormFields;
-      if (!allFields || !Array.isArray(allFields) || allFields.length === 0) {
+      if (!allFields || !Array.isArray(allFields)) {
         try {
           const cached = localStorage.getItem('majarra_booking_fields');
           if (cached) allFields = JSON.parse(cached);
         } catch (e) {}
       }
-      if (!allFields || !Array.isArray(allFields) || allFields.length === 0) {
-        allFields = DEFAULT_BOOKING_FIELDS;
+      if (!allFields || !Array.isArray(allFields)) {
+        allFields = [];
       }
 
       const step2Container = document.getElementById('dynamic-fields-step2');
@@ -1069,85 +1202,287 @@
         'organizerName', 'whatsappNumber', 'email', 'executorName',
         'eventType', 'attendeesCount', 'eventTitle', 'eventDescription'
       ];
+      const dummyKeys = [
+        'q_media_coverage', 'q_media_package', 'q_extra_chairs', 'q_hall_compliance'
+      ];
 
-      allFields.forEach(f => {
+      // Standard core fields are permanent and strictly protected in HTML.
+      // We ONLY render additive custom fields created by the admin:
+      const customFields = allFields.filter(f => !standardKeys.includes(f.id) && !dummyKeys.includes(f.id) && !f.isSystem);
+
+      customFields.forEach(f => {
         const isApplicable = (f.target === 'all' || f.target === cat);
         const isActive = (f.active !== false) && isApplicable;
-
-        // 1. Standard Built-in Form Groups
-        if (standardKeys.includes(f.id)) {
-          const groupEl = document.getElementById(`form-group-${f.id}`);
-          const inputEl = document.getElementById(f.id);
-          const labelEl = document.getElementById(`label-${f.id}`);
-
-          if (groupEl) {
-            groupEl.style.display = isActive ? '' : 'none';
-          }
-          if (inputEl) {
-            if (isActive) {
-              if (f.required) inputEl.setAttribute('required', 'required');
-              else inputEl.removeAttribute('required');
-              if (f.placeholder) inputEl.placeholder = f.placeholder;
-            } else {
-              inputEl.removeAttribute('required');
-            }
-          }
-          if (labelEl && f.label && f.id !== 'executorName') {
-            labelEl.innerHTML = `${labelEl.querySelector('i')?.outerHTML || ''} ${f.label} ${f.required ? '<span class="required-star">*</span>' : ''}`;
-          }
-          return;
-        }
-
-        // 2. Extra & Custom Fields
         if (!isActive) return;
 
         const targetContainer = f.step === 2 ? step2Container : step3Container;
         if (!targetContainer) return;
 
+        const isHalf = (f.field_width === 'half');
+        const isFull = !isHalf;
+
         const groupDiv = document.createElement('div');
-        const isFullWidth = (f.type === 'textarea' || (f.step === 3 && (f.id.includes('Audience') || f.id.includes('Impact') || f.id.includes('Equipment'))));
-        groupDiv.className = `form-group ${isFullWidth ? 'full-width' : ''}`;
+        groupDiv.className = `form-group dyn-field-group ${isHalf ? 'half-width' : 'full-width'}`;
         groupDiv.id = `dyn-group-${f.id}`;
+        groupDiv.style.gridColumn = isHalf ? 'span 1' : '1 / -1';
 
-        const reqHtml = f.required ? '<span class="required-star">*</span>' : '';
-        const fieldIcon = f.type === 'url' ? 'fa-link' : (f.type === 'number' ? 'fa-arrow-up-1-9' : (f.type === 'textarea' ? 'fa-align-left' : (f.type === 'select' ? 'fa-list-ul' : 'fa-pen')));
-
-        let inputHtml = '';
-        const safePlaceholder = f.placeholder || '';
-        const reqAttr = f.required ? 'required' : '';
-
-        if (f.type === 'textarea') {
-          inputHtml = `<textarea id="dyn_${f.id}" name="${f.id}" rows="2" placeholder="${safePlaceholder}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}"></textarea>`;
-        } else if (f.type === 'number') {
-          inputHtml = `<input type="number" id="dyn_${f.id}" name="${f.id}" placeholder="${safePlaceholder}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}">`;
-        } else if (f.type === 'select') {
-          const opts = Array.isArray(f.options) ? f.options : (f.options ? f.options.split(',') : []);
-          inputHtml = `
-            <select id="dyn_${f.id}" name="${f.id}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}">
-              <option value="">${safePlaceholder || '-- اختر من القائمة --'}</option>
-              ${opts.map(o => `<option value="${o.trim()}">${o.trim()}</option>`).join('')}
-            </select>
-          `;
-        } else if (f.type === 'yes_no') {
-          inputHtml = `
-            <select id="dyn_${f.id}" name="${f.id}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}">
-              <option value="نعم">نعم</option>
-              <option value="لا" selected>لا</option>
-            </select>
-          `;
-        } else if (f.type === 'url') {
-          inputHtml = `<input type="url" id="dyn_${f.id}" name="${f.id}" placeholder="${safePlaceholder || 'https://...'}" dir="ltr" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}">`;
-        } else {
-          inputHtml = `<input type="text" id="dyn_${f.id}" name="${f.id}" placeholder="${safePlaceholder}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}">`;
+        // Attach Conditional Logic metadata
+        const cond = f.conditional || {};
+        if (cond.enabled && cond.parent_field_id) {
+          groupDiv.setAttribute('data-conditional-enabled', '1');
+          groupDiv.setAttribute('data-conditional-parent', cond.parent_field_id);
+          groupDiv.setAttribute('data-conditional-operator', cond.operator || 'equals');
+          groupDiv.setAttribute('data-conditional-value', cond.value || '');
         }
 
-        groupDiv.innerHTML = `
-          <label for="dyn_${f.id}"><i class="fa-solid ${fieldIcon}"></i> ${f.label} ${reqHtml}</label>
-          ${inputHtml}
-        `;
+        const reqHtml = f.required ? '<span class="required-star">*</span>' : '';
+        const reqAttr = f.required ? 'required' : '';
+        const safePlaceholder = f.placeholder || '';
+        const minCharsAttr = f.min_chars ? `minlength="${f.min_chars}"` : '';
+        const maxCharsAttr = f.max_chars ? `maxlength="${f.max_chars}"` : '';
+        const minValAttr = (f.min_val !== undefined && f.min_val !== null) ? `min="${f.min_val}"` : '';
+        const maxValAttr = (f.max_val !== undefined && f.max_val !== null) ? `max="${f.max_val}"` : '';
+        const showInDetailsVal = (f.show_in_details !== false) ? 'true' : 'false';
+
+        // Icons by field type
+        const fieldIcons = {
+          text: 'fa-pen',
+          textarea: 'fa-align-left',
+          number: 'fa-arrow-up-1-9',
+          visual_cards: 'fa-id-card-clip',
+          radio: 'fa-circle-dot',
+          checkbox_group: 'fa-square-check',
+          select: 'fa-list-ul',
+          boolean_toggle: 'fa-toggle-on',
+          date: 'fa-calendar-day',
+          time: 'fa-clock',
+          consent_checkbox: 'fa-file-contract',
+          url: 'fa-link'
+        };
+        const iconClass = fieldIcons[f.type] || 'fa-pen';
+
+        // Helper Text HTML
+        const helperHtml = f.helper_text ? `
+          <p class="field-helper-text">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>${f.helper_text}</span>
+          </p>
+        ` : '';
+
+        // Normalize options array
+        let optionsList = [];
+        if (Array.isArray(f.options)) {
+          optionsList = f.options.map((opt, i) => {
+            if (typeof opt === 'string') return { id: `opt_${i}`, text: opt, description: '', icon: 'fa-solid fa-star' };
+            return {
+              id: opt.id || `opt_${i}`,
+              text: opt.text || opt.title || opt.label || '',
+              description: opt.description || opt.desc || '',
+              icon: opt.icon || 'fa-solid fa-star'
+            };
+          });
+        }
+
+        let inputHtml = '';
+
+        if (f.type === 'visual_cards') {
+          // 4. VISUAL CARDS (بطاقات اختيار فاخرة بأيقونة وعنوان ووصف)
+          inputHtml = `
+            <input type="hidden" id="dyn_${f.id}" name="${f.id}" ${reqAttr} data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            <div class="selection-cards-grid" style="margin-top: 6px;">
+              ${optionsList.map(opt => `
+                <button type="button" class="selection-card" onclick="selectVisualCard('${f.id}', '${opt.text.replace(/'/g, "\\'")}', this)">
+                  <span class="card-icon-wrap"><i class="${opt.icon || 'fa-solid fa-star'}"></i></span>
+                  <div class="card-text-col" style="flex: 1;">
+                    <h3 class="card-title">${opt.text}</h3>
+                    ${opt.description ? `<p class="card-desc">${opt.description}</p>` : ''}
+                  </div>
+                  <span class="radio-indicator"><i class="fa-solid fa-check"></i></span>
+                </button>
+              `).join('')}
+            </div>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'boolean_toggle') {
+          // 8. BOOLEAN TOGGLE (مفتاح تبديل نعم / لا)
+          inputHtml = `
+            <input type="hidden" id="dyn_${f.id}" name="${f.id}" value="نعم" ${reqAttr} data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            <div class="majarra-boolean-toggle" style="margin-top: 6px;">
+              <button type="button" class="btn-toggle-choice active toggle-yes" onclick="setBooleanToggleValue('${f.id}', 'نعم', this)">
+                <i class="fa-solid fa-check"></i> نعم
+              </button>
+              <button type="button" class="btn-toggle-choice" onclick="setBooleanToggleValue('${f.id}', 'لا', this)">
+                <i class="fa-solid fa-xmark"></i> لا
+              </button>
+            </div>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'radio') {
+          // 5. RADIO BUTTONS WITH OPTIONAL "OTHER" FREE TEXT
+          inputHtml = `
+            <input type="hidden" id="dyn_${f.id}" name="${f.id}" ${reqAttr} data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            <div class="majarra-radio-grid">
+              ${optionsList.map(opt => `
+                <div class="majarra-radio-item" onclick="selectRadioChoice('${f.id}', '${opt.text.replace(/'/g, "\\'")}', false, this)">
+                  <i class="fa-regular fa-circle" style="color: #a855f7;"></i>
+                  <span>${opt.text}</span>
+                </div>
+              `).join('')}
+              ${f.has_other_option ? `
+                <div class="majarra-radio-item" onclick="selectRadioChoice('${f.id}', '', true, this)">
+                  <i class="fa-regular fa-circle" style="color: #a855f7;"></i>
+                  <span>أخرى (يرجى التحديد)</span>
+                </div>
+                <div id="dyn_${f.id}_other_wrap" style="display: none; margin-top: 4px; padding-right: 12px;">
+                  <input type="text" id="dyn_${f.id}_other_text" class="form-control" placeholder="يرجى كتابة وتحديد التفاصيل..." oninput="handleRadioOtherInput('${f.id}', this)" style="font-size: 0.84rem;">
+                </div>
+              ` : ''}
+            </div>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'checkbox_group') {
+          // 6. CHECKBOX GROUP (اختيار متعدد بمربعات تحديد)
+          inputHtml = `
+            <input type="hidden" id="dyn_${f.id}" name="${f.id}" ${reqAttr} data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            <div class="majarra-checkbox-grid">
+              ${optionsList.map(opt => `
+                <div class="majarra-checkbox-item" onclick="toggleCheckboxItem('${f.id}', '${opt.text.replace(/'/g, "\\'")}', this)">
+                  <input type="checkbox" value="${opt.text}" style="width: 17px; height: 17px; accent-color: #a855f7; cursor: pointer; pointer-events: none;">
+                  <span>${opt.text}</span>
+                </div>
+              `).join('')}
+            </div>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'consent_checkbox') {
+          // 10. CONSENT & AGREEMENT CHECKBOX (إقرار وموافقة قانونية / تنظيمية)
+          inputHtml = `
+            <div class="majarra-consent-card" style="margin-top: 4px;">
+              <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #fff; font-size: 0.88rem; line-height: 1.5; margin: 0;">
+                <input type="checkbox" id="dyn_${f.id}" name="${f.id}" value="تمت الموافقة والإقرار" ${reqAttr} data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}" style="width: 20px; height: 20px; accent-color: #a855f7; margin-top: 2px; flex-shrink: 0;">
+                <div>
+                  <strong style="color: #c084fc; display: block; margin-bottom: 4px;">${f.label} ${reqHtml}</strong>
+                  <span style="color: #cbd5e1; font-size: 0.82rem;">${f.consent_text || safePlaceholder || f.label}</span>
+                </div>
+              </label>
+            </div>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = inputHtml;
+
+        } else if (f.type === 'textarea') {
+          // 2. TEXTAREA (فقرة نصية طويلة)
+          inputHtml = `
+            <textarea id="dyn_${f.id}" name="${f.id}" rows="3" placeholder="${safePlaceholder}" ${minCharsAttr} ${maxCharsAttr} ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}"></textarea>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'number') {
+          // 3. NUMBER (أرقام وكميات)
+          inputHtml = `
+            <input type="number" id="dyn_${f.id}" name="${f.id}" placeholder="${safePlaceholder}" ${minValAttr} ${maxValAttr} ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'date') {
+          // 9. DATE (تاريخ إضافي)
+          inputHtml = `
+            <input type="date" id="dyn_${f.id}" name="${f.id}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'time') {
+          // 9. TIME (وقت إضافي)
+          inputHtml = `
+            <input type="time" id="dyn_${f.id}" name="${f.id}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'select') {
+          // 7. SELECT (قائمة منسدلة)
+          inputHtml = `
+            <select id="dyn_${f.id}" name="${f.id}" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+              <option value="">${safePlaceholder || '-- اختر من القائمة --'}</option>
+              ${optionsList.map(opt => `<option value="${opt.text}">${opt.text}</option>`).join('')}
+            </select>
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else if (f.type === 'url') {
+          // URL
+          inputHtml = `
+            <input type="url" id="dyn_${f.id}" name="${f.id}" placeholder="${safePlaceholder || 'https://...'}" dir="ltr" ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+
+        } else {
+          // 1. TEXT (نص قصير سطر واحد - افتراضي)
+          inputHtml = `
+            <input type="text" id="dyn_${f.id}" name="${f.id}" placeholder="${safePlaceholder}" ${minCharsAttr} ${maxCharsAttr} ${reqAttr} class="form-control" data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
+            ${helperHtml}
+          `;
+          groupDiv.innerHTML = `
+            <label for="dyn_${f.id}"><i class="fa-solid ${iconClass}"></i> ${f.label} ${reqHtml}</label>
+            ${inputHtml}
+          `;
+        }
 
         targetContainer.appendChild(groupDiv);
       });
+
+      // Bind live conditional evaluation to form inputs
+      const formEl = document.getElementById('bookingForm') || document.body;
+      formEl.removeEventListener('input', evaluateBookingFieldConditions);
+      formEl.removeEventListener('change', evaluateBookingFieldConditions);
+      formEl.addEventListener('input', evaluateBookingFieldConditions);
+      formEl.addEventListener('change', evaluateBookingFieldConditions);
+
+      // Run initial conditional logic pass
+      evaluateBookingFieldConditions();
     }
 
     function shouldShowPricingStep() {
@@ -1356,6 +1691,59 @@
       }
     }
 
+    function validateDynamicFieldsInStep(stepNum) {
+      const container = document.getElementById(`dynamic-fields-step${stepNum}`);
+      if (!container) return true;
+
+      const groups = container.querySelectorAll('.dyn-field-group');
+      for (let i = 0; i < groups.length; i++) {
+        const group = groups[i];
+        if (group.style.display === 'none') continue;
+
+        const inp = group.querySelector('[data-field-id]');
+        if (!inp) continue;
+
+        const isReq = (inp.getAttribute('data-is-required') === 'true') || inp.hasAttribute('required');
+        const label = inp.dataset.label || inp.id;
+        let val = '';
+
+        if (inp.type === 'checkbox') {
+          val = inp.checked ? (inp.value || 'تمت الموافقة والإقرار') : '';
+        } else {
+          val = (inp.value || '').trim();
+        }
+
+        if (isReq && !val) {
+          highlightInvalidField(inp.id || group.id, `يرجى الإجابة على السؤال الإلزامي: "${label}"`);
+          return false;
+        }
+
+        if (val) {
+          const minLength = inp.getAttribute('minlength');
+          if (minLength && val.length < parseInt(minLength, 10)) {
+            highlightInvalidField(inp.id || group.id, `يجب أن لا يقل طول النص عن ${minLength} أحرف للسؤال: "${label}"`);
+            return false;
+          }
+          const maxLength = inp.getAttribute('maxlength');
+          if (maxLength && val.length > parseInt(maxLength, 10)) {
+            highlightInvalidField(inp.id || group.id, `يجب أن لا يتجاوز طول النص ${maxLength} حرفاً للسؤال: "${label}"`);
+            return false;
+          }
+          const minVal = inp.getAttribute('min');
+          if (minVal !== null && minVal !== '' && !isNaN(parseFloat(val)) && parseFloat(val) < parseFloat(minVal)) {
+            highlightInvalidField(inp.id || group.id, `أقل قيمة مسموح بها هي ${minVal} للسؤال: "${label}"`);
+            return false;
+          }
+          const maxVal = inp.getAttribute('max');
+          if (maxVal !== null && maxVal !== '' && !isNaN(parseFloat(val)) && parseFloat(val) > parseFloat(maxVal)) {
+            highlightInvalidField(inp.id || group.id, `أعلى قيمة مسموح بها هي ${maxVal} للسؤال: "${label}"`);
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
     function validateCurrentStep(step) {
       const alertBox = document.getElementById('standalone-alert-box');
       if (alertBox) {
@@ -1407,8 +1795,17 @@
           highlightInvalidField('email', 'يرجى إدخال البريد الإلكتروني.');
           return false;
         }
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        if (!emailRegex.test(email) || /[\u0600-\u06FF]/.test(email)) {
+          highlightInvalidField('email', 'يرجى إدخال بريد إلكتروني صحيح بالإنجليزية (مثال: name@gmail.com)');
+          return false;
+        }
         if (!execName) {
           highlightInvalidField('executorName', 'يرجى كتابة اسم الفريق / المبادرة / المؤسسة المنفذة.');
+          return false;
+        }
+
+        if (!validateDynamicFieldsInStep(2)) {
           return false;
         }
         return true;
@@ -1435,6 +1832,10 @@
         }
         if (isNaN(attendees) || attendees < 1) {
           highlightInvalidField('attendeesCount', 'يرجى تحديد عدد الحضور المتوقع بشكل صحيح.');
+          return false;
+        }
+
+        if (!validateDynamicFieldsInStep(3)) {
           return false;
         }
         return true;
@@ -2492,13 +2893,52 @@
             }
           }
 
-          // Sync dynamic booking fields
-          if (data.bookingFields && Array.isArray(data.bookingFields) && data.bookingFields.length > 0) {
-            window.activeBookingFormFields = data.bookingFields;
-            localStorage.setItem('majarra_booking_fields', JSON.stringify(data.bookingFields));
+          // Sync additive custom booking fields (custom questions only)
+          if (data.bookingFields && Array.isArray(data.bookingFields)) {
+            const standardKeys = ['organizerName', 'whatsappNumber', 'email', 'executorName', 'eventType', 'attendeesCount', 'eventTitle', 'eventDescription'];
+            const dummyKeys = ['q_media_coverage', 'q_media_package', 'q_extra_chairs', 'q_hall_compliance'];
+            const cleanCustom = data.bookingFields.filter(f => !standardKeys.includes(f.id) && !dummyKeys.includes(f.id) && !f.isSystem);
+            window.activeBookingFormFields = cleanCustom;
+            localStorage.setItem('majarra_booking_fields', JSON.stringify(cleanCustom));
             const currentCat = document.getElementById('applicantCategory')?.value || 'volunteer';
             if (typeof applyDynamicBookingFields === 'function') {
               applyDynamicBookingFields(currentCat);
+            }
+          } else {
+            window.activeBookingFormFields = [];
+            localStorage.setItem('majarra_booking_fields', JSON.stringify([]));
+          }
+
+          // Sync recurring coordination config
+          if (data.recurringCoordination) {
+            const rc = data.recurringCoordination;
+            const rcTitleEl = document.getElementById('rc-notice-title-span');
+            const rcPhoneSpan = document.getElementById('rc-phone-span');
+            const rcPhoneLink = document.getElementById('rc-phone-link');
+            const rcWaLink = document.getElementById('rc-wa-link');
+
+            const phoneVal = rc.useDefaultPhone ? phone : (rc.customPhone || phone || '');
+            const waVal = rc.useDefaultPhone ? phone : (rc.customWhatsapp || rc.customPhone || phone || '');
+            const cleanWaDigits = waVal ? waVal.replace(/[^0-9]/g, '') : '';
+            const defaultMsg = rc.whatsappText || 'مرحباً، أود التنسيق لحجز جلسات متعددة أو دورية في مركز مجرة.';
+
+            if (rcTitleEl && rc.title) rcTitleEl.textContent = rc.title;
+            if (rcPhoneSpan) rcPhoneSpan.textContent = phoneVal;
+            if (rcPhoneLink) {
+              if (phoneVal) {
+                rcPhoneLink.href = `tel:${phoneVal.replace(/[\s-]/g, '')}`;
+                rcPhoneLink.style.display = 'inline-flex';
+              } else {
+                rcPhoneLink.style.display = 'none';
+              }
+            }
+            if (rcWaLink) {
+              if (cleanWaDigits) {
+                rcWaLink.href = `https://wa.me/${cleanWaDigits}?text=${encodeURIComponent(defaultMsg)}`;
+                rcWaLink.style.display = 'inline-flex';
+              } else {
+                rcWaLink.style.display = 'none';
+              }
             }
           }
 
@@ -3064,18 +3504,31 @@
       }
 
       // Validate Dynamic & Custom Fields in Step 2 and Step 3
-      const dynInputs = document.querySelectorAll('#dynamic-fields-step2 [data-field-id], #dynamic-fields-step3 [data-field-id]');
+      const dynGroups = document.querySelectorAll('#dynamic-fields-step2 .dyn-field-group, #dynamic-fields-step3 .dyn-field-group');
       let dynError = null;
       const customFieldsList = [];
 
-      dynInputs.forEach(inp => {
+      dynGroups.forEach(group => {
+        // Skip conditionally hidden fields
+        if (group.style.display === 'none') return;
+
+        const inp = group.querySelector('[data-field-id]');
+        if (!inp) return;
+
         const fId = inp.dataset.fieldId;
         const fLabel = inp.dataset.label || fId;
         const fStep = parseInt(inp.dataset.step, 10) || 3;
-        const val = (inp.value || '').trim();
+        const isReq = (inp.getAttribute('data-is-required') === 'true') || inp.hasAttribute('required');
 
-        if (inp.hasAttribute('required') && !val && !dynError) {
-          dynError = { step: fStep, id: inp.id, label: fLabel };
+        let val = '';
+        if (inp.type === 'checkbox') {
+          val = inp.checked ? (inp.value || 'تمت الموافقة والإقرار') : '';
+        } else {
+          val = (inp.value || '').trim();
+        }
+
+        if (isReq && !val && !dynError) {
+          dynError = { step: fStep, id: inp.id || group.id, label: fLabel };
         }
 
         if (val) {
@@ -3084,7 +3537,8 @@
             label: fLabel,
             value: val,
             step: fStep,
-            target: inp.dataset.target || 'all'
+            target: inp.dataset.target || 'all',
+            show_in_details: inp.dataset.showInDetails !== 'false'
           });
         }
       });
@@ -3294,19 +3748,19 @@
               <!-- 5. STREAMLINED ACTION BUTTONS -->
               <div class="success-buttons-grid">
                 <!-- 1. VOUCHER (OPENS DIRECTLY IN NEW STANDALONE PAGE) -->
-                <a href="/voucher/${bookingId}" target="_blank" class="success-btn success-btn-primary">
+                <a href="/voucher/${bookingId}?from=public" target="_blank" class="success-btn success-btn-primary">
                   <i class="fa-solid fa-receipt"></i>
                   <span>الإيصال</span>
                 </a>
 
                 <!-- 2. WHATSAPP FOLLOW-UP -->
-                <a href="https://wa.me/905385062989?text=${encodeURIComponent('مرحباً إدارة مركز مجرة المجتمعي، قمت بتقديم طلب حجز قاعة جديد برقم: ' + bookingId)}" target="_blank" class="success-btn success-btn-outline whatsapp-link">
+                <a href="${(window.siteSettings && window.siteSettings.adminPhone && window.siteSettings.adminPhone.replace(/[^0-9]/g, '')) ? ('https://wa.me/' + window.siteSettings.adminPhone.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('مرحباً إدارة مركز مجرة المجتمعي، قمت بتقديم طلب حجز قاعة جديد برقم: ' + bookingId)) : '#'}" target="_blank" class="success-btn success-btn-outline whatsapp-link">
                   <i class="fa-brands fa-whatsapp"></i>
                   <span>متابعة عبر الواتساب</span>
                 </a>
 
                 <!-- 3. BACK TO HOME -->
-                <a href="/" class="success-btn success-btn-outline" style="grid-column: 1 / -1;">
+                <a href="index.html" class="success-btn success-btn-outline" style="grid-column: 1 / -1;">
                   <i class="fa-solid fa-house"></i>
                   <span>العودة للرئيسية</span>
                 </a>
@@ -3336,7 +3790,7 @@
                       <span>طباعة</span>
                     </button>
 
-                    <a href="/voucher/${bookingId}" target="_blank" class="btn-toolbar btn-toolbar-open" title="فتح الإيصال في صفحة مستقلة كاملة">
+                    <a href="/voucher/${bookingId}?from=public" target="_blank" class="btn-toolbar btn-toolbar-open" title="فتح الإيصال في صفحة مستقلة كاملة">
                       <i class="fa-solid fa-arrow-up-right-from-square"></i>
                       <span>صفحة مستقلة</span>
                     </a>
@@ -3575,7 +4029,7 @@
       const match = text.match(/MJR-[A-Za-z0-9]+/i);
       const bId = match ? match[0] : '';
       if (bId) {
-        window.open(`/voucher/${bId}?print=1`, '_blank');
+        window.open(`/voucher/${bId}?print=1&from=public`, '_blank');
       } else {
         window.print();
       }
@@ -3585,7 +4039,7 @@
       const cleanId = String(bookingId || '').replace(/#/g, '').trim();
       if (!cleanId) return;
       // Opens official voucher document with auto-triggered direct PDF download
-      window.open(`/voucher/${cleanId}?download=1`, '_blank');
+      window.open(`/voucher/${cleanId}?download=1&from=public`, '_blank');
     }
 
     window.copyBookingCode = function(code) {

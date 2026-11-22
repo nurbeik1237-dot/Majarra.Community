@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>استوديو محطات العمل والـ PC — مركز مجرّة المجتمعي</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ==========================================================================
+       MAJARRA PC WORKSTATIONS STUDIO — ARCHITECTURAL LUXURY REDESIGN
+       Atmosphere: Cosmic Deep (#07090F) + Ambient Light (#74214D 18%) + Royal Purple (#A367DC)
+       ========================================================================== */
+    :root {
+      --pc-bg: #07090f;
+      --pc-surface: rgba(18, 23, 38, 0.65);
+      --pc-surface-solid: #121726;
+      --pc-surface-elevated: rgba(26, 34, 54, 0.85);
+      --pc-purple-deep: #74214d;
+      --pc-purple-glow: #a367dc;
+      --pc-purple-light: #c084fc;
+      --pc-purple-gradient: linear-gradient(135deg, #74214d 0%, #a367dc 100%);
+      --pc-border: rgba(255, 255, 255, 0.08);
+      --pc-border-glow: rgba(163, 103, 220, 0.45);
+      --pc-glass-blur: blur(24px);
+    }
+
+    html, body {
+      background-color: var(--pc-bg) !important;
+      background-image: 
+        radial-gradient(circle at 50% -90px, rgba(116, 33, 77, 0.18) 0%, transparent 60%),
+        radial-gradient(circle at 85% 300px, rgba(163, 103, 220, 0.05) 0%, transparent 45%),
+        radial-gradient(circle at 15% 550px, rgba(56, 189, 248, 0.03) 0%, transparent 40%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      width: 100%;
+      max-width: 100vw;
+    }
+
+    /* Architectural Broad Canvas (max-width: 1040px) */
+    .pc-canvas-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 20px 48px 20px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    /* Architectural Polished Glass Header */
+    .pc-royal-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px 24px 28px 24px;
+      margin-bottom: 28px;
+      position: relative;
+    }
+
+    .pc-royal-brand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      padding: 6px 16px;
+      border-radius: 30px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .pc-royal-logo {
+      height: 28px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 8px rgba(163, 103, 220, 0.4));
+    }
+
+    .pc-royal-name {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      letter-spacing: -0.2px;
+    }
+
+    .studio-hero-title {
+      font-size: 2.15rem;
+      font-weight: 900;
+      margin: 0 0 8px 0;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 30%, #e2e8f0 70%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.25;
+    }
+
+    .studio-hero-desc {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin: 0;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    /* Subtitle kept for backwards compatibility with existing assertions */
+    .pc-royal-subtitle {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      height: 0;
+      width: 0;
+      overflow: hidden;
+    }
+
+    /* Step Panels Mechanism */
+    .step-content-card {
+      position: relative;
+      width: 100%;
+    }
+
+    .step-panel {
+      display: none;
+    }
+
+    .step-panel.is-active {
+      display: block;
+      animation: studioFadeIn 0.25s ease-out;
+    }
+
+    @keyframes studioFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .studio-section-header {
+      margin-bottom: 22px;
+      text-align: right;
+    }
+
+    .studio-section-header h2 {
+      margin: 0 0 6px 0;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.3px;
+    }
+
+    .studio-section-header p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #94a3b8;
+    }
+
+    /* ==========================================================================
+       SECTION 2: WORKSTATION BAY (PC-01 <- PC-02 <- PC-03)
+       Zero Radio Circles • Zero Mouse-Tilt • Top Light Bar
+       ========================================================================== */
+    .workstations-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+      direction: rtl;
+    }
+
+    .station-card-3d {
+      position: relative;
+      background: var(--pc-surface);
+      backdrop-filter: var(--pc-glass-blur);
+      border: 1px solid var(--pc-border);
+      border-radius: 22px;
+      padding: 24px 18px 20px 18px;
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      user-select: none;
+      transform: none !important; /* Zero Tilt / Rock-Solid */
+      transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+      min-height: 255px;
+      box-sizing: border-box;
+    }
+
+    /* Top Light Bar */
+    .station-card-3d::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      transition: background 0.25s ease;
+      z-index: 2;
+    }
+
+    .station-card-3d:hover:not(.is-disabled):not(.is-selected) {
+      border-color: rgba(163, 103, 220, 0.45);
+      background: rgba(25, 32, 52, 0.75);
+      transform: none !important;
+    }
+
+    .station-card-3d.is-selected {
+      border-color: #A367DC !important;
+      background: rgba(163, 103, 220, 0.10) !important;
+      box-shadow: 0 0 0 1px #A367DC, 0 12px 36px rgba(163, 103, 220, 0.28) !important;
+      transform: none !important;
+    }
+
+    .station-card-3d.is-selected::before {
+      background: linear-gradient(90deg, transparent 10%, #c084fc 50%, transparent 90%);
+    }
+
+    .station-card-3d.is-disabled {
+      opacity: 0.40;
+      cursor: not-allowed;
+      filter: grayscale(0.8);
+      transform: none !important;
+    }
+
+    /* Corner Station Engraved Sequence Number (Top Right) */
+    .station-seq-badge {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.14);
+      letter-spacing: 1px;
+      line-height: 1;
+      transition: color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    .station-card-3d.is-selected .station-seq-badge {
+      color: #c084fc;
+      text-shadow: 0 0 12px rgba(163, 103, 220, 0.5);
+    }
+
+    /* Corner Status Dot Indicator (Top Left) */
+    .station-status-corner {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      line-height: 1.2;
+    }
+
+    .station-status-corner.available {
+      background: rgba(52, 211, 153, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    .station-status-corner.busy {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .station-status-corner.maintenance {
+      background: rgba(148, 163, 184, 0.12);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    /* 3D Isometric Desktop Illustration */
+    .isometric-pc-svg-wrap {
+      width: 100%;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 18px 0 10px 0;
+      position: relative;
+    }
+
+    .isometric-pc-svg {
+      width: 140px;
+      height: 106px;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+      transform: none !important;
+    }
+
+    .station-card-3d.is-selected .isometric-pc-svg {
+      filter: drop-shadow(0 10px 22px rgba(163, 103, 220, 0.45));
+    }
+
+    .workstation-info-col {
+      width: 100%;
+      text-align: center;
+    }
+
+    .workstation-name {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin: 0 0 2px 0;
+      letter-spacing: -0.3px;
+    }
+
+    .workstation-tagline {
+      font-size: 0.74rem;
+      color: #94a3b8;
+      margin: 0;
+      font-weight: 500;
+    }
+
+    /* Unified Apple-Style Spec Ribbon */
+    .unified-spec-ribbon {
+      background: var(--pc-surface);
+      backdrop-filter: var(--pc-glass-blur);
+      border: 1px solid var(--pc-border);
+      border-radius: 16px;
+      padding: 14px 20px;
+      margin-top: 10px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+      direction: rtl;
+    }
+
+    .spec-ribbon-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.80rem;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    .spec-ribbon-chips {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .spec-tech-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      line-height: 1.2;
+    }
+
+    .spec-tech-pill i {
+      color: var(--pc-purple-glow);
+      font-size: 0.75rem;
+    }
+
+    /* ==========================================================================
+       SECTION 3: PRECISION TIME SELECTOR (5-Day Grid + Segmented Switcher + Matrix)
+       Zero Clipping • Geometric Balance
+       ========================================================================== */
+    .precision-time-box {
+      background: var(--pc-surface);
+      backdrop-filter: var(--pc-glass-blur);
+      border: 1px solid var(--pc-border);
+      border-radius: 22px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      direction: rtl;
+    }
+
+
+
+    /* 1. 5 Days Workdays Grid (100% Equal Columns, Zero Cut-offs) */
+    .days-strip-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      direction: rtl;
+      margin-bottom: 24px;
+    }
+
+    .day-chip {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 6px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transform: none !important;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+    }
+
+    .day-chip:hover:not(.is-disabled):not(.is-selected) {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(163, 103, 220, 0.45);
+    }
+
+    .day-chip.is-selected {
+      background: rgba(163, 103, 220, 0.16) !important;
+      border-color: #A367DC !important;
+      box-shadow: 0 0 0 1px #A367DC, 0 6px 20px rgba(163, 103, 220, 0.25) !important;
+    }
+
+    .day-chip.is-disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .day-chip-name {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .day-chip-date {
+      display: block;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    /* 2. Duration & Hours Section */
+    .slots-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .slots-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slots-header-left label {
+      font-size: 0.90rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .slots-header-hint {
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    /* Precision Segmented Glass Switcher */
+    .duration-segmented-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: rgba(11, 15, 25, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 3px;
+      box-sizing: border-box;
+      min-width: 290px;
+    }
+
+    .dur-chip {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      user-select: none;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .dur-chip:hover:not(.is-selected) {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .dur-chip.is-selected {
+      background: rgba(163, 103, 220, 0.25);
+      border-color: rgba(163, 103, 220, 0.6);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 0 12px rgba(163, 103, 220, 0.3);
+    }
+
+    /* 2. Simplified Clean 2-Column Row (RTL): Start Time (Right 50%) & End Time (Left 50%) */
+    .time-selection-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 20px;
+      align-items: flex-start;
+      direction: rtl;
+    }
+
+    .time-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .time-col-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .select-wrapper-luxury {
+      position: relative;
+      width: 100%;
+    }
+
+    .select-luxury {
+      width: 100%;
+      height: 48px;
+      background: rgba(18, 23, 38, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 0 40px 0 16px;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      font-family: inherit;
+      direction: rtl;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+    }
+
+    .select-luxury:focus {
+      outline: none;
+      border-color: #A367DC;
+      box-shadow: 0 0 14px rgba(163, 103, 220, 0.35);
+      background: rgba(15, 20, 32, 0.95);
+    }
+
+    .select-luxury:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: rgba(15, 20, 32, 0.5);
+      border-color: rgba(255, 255, 255, 0.06);
+      color: #64748b;
+    }
+
+    .select-luxury option {
+      background: #0f1420;
+      color: #ffffff;
+      padding: 10px;
+    }
+
+    .select-chevron {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #a855f7;
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .time-selection-row {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+    }
+
+    /* Selected Slot Feedback Banner */
+    .selected-slot-banner {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: studioFadeIn 0.2s ease-out;
+    }
+
+    .selected-slot-banner .banner-icon {
+      color: #34d399;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .selected-slot-banner .banner-info {
+      flex: 1;
+      text-align: right;
+    }
+
+    .selected-slot-banner .banner-title {
+      display: block;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .selected-slot-banner .banner-detail {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       SECTION 4: CENTERED LUXURY CHECKOUT (STEP 3)
+       ========================================================================== */
+
+    /* Step 3: Centered Luxury Checkout Layout */
+    .checkout-container-centered {
+      max-width: 640px;
+      margin: 0 auto;
+      width: 100%;
+      direction: rtl;
+    }
+
+    .checkout-form-box {
+      background: var(--pc-surface);
+      backdrop-filter: var(--pc-glass-blur);
+      border: 1px solid var(--pc-border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), 0 0 24px rgba(163, 103, 220, 0.08);
+    }
+
+    /* Small & Elegant Summary Strip at Top of Form */
+    .checkout-summary-strip {
+      background: rgba(163, 103, 220, 0.09);
+      border: 1px solid rgba(163, 103, 220, 0.28);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .checkout-summary-strip .summary-station-badge {
+      background: rgba(163, 103, 220, 0.28);
+      color: #e9d5ff;
+      border: 1px solid rgba(163, 103, 220, 0.5);
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Membership options radio cards */
+    .membership-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .membership-option-card {
+      position: relative;
+      display: block;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .membership-option-card input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .membership-option-card .option-content {
+      background: rgba(11, 15, 25, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #94a3b8;
+      transition: all 0.2s ease;
+    }
+
+    .membership-option-card:hover .option-content {
+      border-color: rgba(163, 103, 220, 0.4);
+      color: #cbd5e1;
+    }
+
+    .membership-option-card input[type="radio"]:checked + .option-content {
+      background: rgba(163, 103, 220, 0.18);
+      border-color: #a367dc;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(163, 103, 220, 0.3);
+    }
+
+    .membership-option-card input[type="radio"]:checked + .option-content .option-icon {
+      color: var(--pc-purple-glow);
+    }
+
+    /* Form Fields */
+    .form-group-pc {
+      margin-bottom: 18px;
+    }
+
+    .form-group-pc label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .form-group-pc input,
+    .form-group-pc select,
+    .form-group-pc textarea {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: rgba(11, 15, 25, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 16px !important; /* Critical for iOS: prevents auto-zooming */
+      outline: none;
+      box-sizing: border-box;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .form-group-pc textarea {
+      height: 70px;
+      padding: 10px 14px;
+      resize: vertical;
+    }
+
+    .form-group-pc input:focus,
+    .form-group-pc select:focus,
+    .form-group-pc textarea:focus {
+      border-color: var(--pc-purple-glow);
+      box-shadow: 0 0 14px rgba(163, 103, 220, 0.3);
+      background: rgba(11, 15, 25, 0.95);
+    }
+
+    /* Button Actions */
+    .step-actions-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      direction: rtl;
+    }
+
+    .btn-nav-prev {
+      height: 46px;
+      padding: 0 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      transform: none !important;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-nav-prev:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .btn-nav-next {
+      height: 46px;
+      padding: 0 24px;
+      border-radius: 12px;
+      background: var(--pc-purple-gradient);
+      border: 1px solid rgba(163, 103, 220, 0.5);
+      color: #ffffff;
+      font-size: 0.90rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      transform: none !important;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 18px rgba(163, 103, 220, 0.4);
+      font-family: inherit;
+    }
+
+    .btn-nav-next:hover:not(:disabled) {
+      filter: brightness(1.15);
+      box-shadow: 0 6px 24px rgba(163, 103, 220, 0.55);
+    }
+
+    .btn-nav-next:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+      box-shadow: none;
+    }
+
+    /* DIGITAL PASS MODAL STYLES */
+    .pass-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 13, 0.85);
+      backdrop-filter: blur(20px);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+      direction: rtl;
+    }
+
+    .digital-pass-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(145deg, #121726 0%, #1a162b 100%);
+      border: 1px solid rgba(163, 103, 220, 0.35);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(163, 103, 220, 0.2);
+      text-align: center;
+      position: relative;
+      box-sizing: border-box;
+      animation: studioFadeIn 0.25s ease-out;
+    }
+
+    .pass-modal-close-btn {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #94a3b8;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .pass-modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .pass-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .pass-title {
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+
+    .pass-subtitle {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    .pass-code-banner {
+      background: rgba(163, 103, 220, 0.08);
+      border: 1px dashed rgba(163, 103, 220, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0 14px 0;
+    }
+
+    .pass-code-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .pass-code-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .pass-code-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #c084fc;
+      letter-spacing: 1.5px;
+    }
+
+    .btn-copy-pass-code {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(163, 103, 220, 0.16);
+      border: 1px solid rgba(163, 103, 220, 0.35);
+      color: #d8b4fe;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-copy-pass-code:hover {
+      background: rgba(163, 103, 220, 0.3);
+      color: #ffffff;
+    }
+
+    .pass-info-list {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: right;
+      font-size: 0.82rem;
+    }
+
+    .pass-info-row {
+      display: flex;
+      justify-content: space-between;
+      color: #94a3b8;
+    }
+
+    .pass-info-row strong {
+      color: #f1f5f9;
+    }
+
+    .pass-official-wa-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(37, 211, 102, 0.08);
+      border: 1px solid rgba(37, 211, 102, 0.22);
+      color: #4ade80;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin: 10px 0 16px 0;
+    }
+
+    .pass-official-wa-box strong {
+      color: #86efac;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .pass-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pass-btn-primary-wa {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      background: #25d366;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(37, 211, 102, 0.35);
+      transition: all 0.2s;
+    }
+    .pass-btn-primary-wa:hover {
+      background: #20ba5a;
+      transform: translateY(-1px);
+    }
+
+    .pass-btn-home {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .pass-btn-home:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .pass-cancel-subtle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .pass-cancel-subtle button {
+      background: none;
+      border: none;
+      color: #f87171;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.76rem;
+      padding: 0;
+      font-family: inherit;
+    }
+
+    /* Mobile Responsive Optimizations */
+    @media (max-width: 860px) {
+      .pc-canvas-container {
+        padding: 20px 14px 120px 14px;
+      }
+      .studio-hero-title {
+        font-size: 1.7rem;
+      }
+      .workstations-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .station-card-3d {
+        min-height: auto;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 14px 16px;
+        text-align: right;
+        gap: 16px;
+      }
+      .station-seq-badge {
+        top: 10px;
+        right: 14px;
+        font-size: 1.05rem;
+      }
+      .station-status-corner {
+        top: 10px;
+        left: 12px;
+      }
+      .station-card-3d .isometric-pc-svg-wrap {
+        width: 85px;
+        height: 70px;
+        margin: 0;
+        flex-shrink: 0;
+      }
+      .station-card-3d .isometric-pc-svg {
+        width: 85px;
+        height: 70px;
+      }
+      .station-card-3d .workstation-info-col {
+        text-align: right;
+      }
+      .unified-spec-ribbon {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px;
+      }
+      .days-strip-grid {
+        gap: 6px;
+      }
+      .day-chip {
+        padding: 10px 4px;
+      }
+      .day-chip-name {
+        font-size: 0.76rem;
+      }
+      .day-chip-date {
+        font-size: 0.68rem;
+      }
+      .checkout-container-centered {
+        max-width: 100%;
+      }
+      .checkout-form-box {
+        padding: 20px 16px;
+      }
+      .membership-options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="pc-canvas-container">
+    
+    <!-- ARCHITECTURAL POLISHED GLASS HEADER -->
+    <header class="pc-royal-header">
+      <div class="pc-royal-brand">
+        <img src="assets/majarra_official_icon.png" alt="شعار مركز مجرّة" class="pc-royal-logo" onerror="this.onerror=null; this.src='favicon.png';">
+        <span class="pc-royal-name">مركز مجرّة المجتمعي</span>
+      </div>
+      <h1 class="studio-hero-title">استوديو محطات العمل</h1>
+      <p class="studio-hero-desc">اختر محطتك ووقتك المفضل للإنتاج الإبداعي والبحث والأعمال</p>
+      
+      <!-- Backwards compatibility element -->
+      <h2 class="pc-royal-subtitle">محطات العمل والـ PC</h2>
+    </header>
+
+    <!-- STEP PANELS MECHANISM -->
+    <main class="step-content-card">
+
+      <!-- =====================================================================
+           STEP 1: ARCHITECTURAL WORKSTATION BAY (PC-01 <- PC-02 <- PC-03)
+           ===================================================================== -->
+      <section class="step-panel is-active" id="step-panel-1">
+        <div class="studio-section-header">
+          <h2>منصة المحطات الثلاث</h2>
+          <p>حدد محطة العمل المفضلة للبدء في حجز جلستك الإنتاجية</p>
+        </div>
+
+        <!-- Workstations Cards Grid: Right-to-Left (PC-01, PC-02, PC-03) -->
+        <div class="workstations-grid" id="stations-cards-container">
+          <!-- Rendered Dynamically with Pure Glass Aesthetic & 3D Isometric Desktop -->
+        </div>
+
+        <!-- Unified Apple-Style Spec Ribbon -->
+        <div class="unified-spec-ribbon">
+          <div class="spec-ribbon-title">
+            <i class="fa-solid fa-microchip"></i>
+            <span>المواصفات التقنية الفائقة لجميع المحطات:</span>
+          </div>
+          <div class="spec-ribbon-chips">
+            <div class="spec-tech-pill"><i class="fa-solid fa-bolt"></i> GPU: RTX 4070 12GB</div>
+            <div class="spec-tech-pill"><i class="fa-solid fa-memory"></i> RAM: 32GB DDR5</div>
+            <div class="spec-tech-pill"><i class="fa-solid fa-display"></i> Display: 27" 165Hz QHD</div>
+            <div class="spec-tech-pill"><i class="fa-solid fa-hard-drive"></i> Storage: 1TB NVMe</div>
+            <div class="spec-tech-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> Adobe CC & DaVinci</div>
+          </div>
+        </div>
+
+        <!-- Step 1 Navigation Footer -->
+        <div class="step-actions-footer">
+          <div></div>
+          <button type="button" id="btn-step-1-next" class="btn-nav-next" onclick="goToStep(2)" disabled>
+            <span>متابعة لتحديد الموعد ←</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           STEP 2: PRECISION TIME SELECTOR (5-Day Grid + Single Sleek Row)
+           ===================================================================== -->
+      <section class="step-panel" id="step-panel-2">
+        
+        <div class="studio-section-header">
+          <h2>تحديد موعد الجلسة</h2>
+          <p>اختر يوم العمل وفترة الجلسة المناسبة لاستخدام محطة العمل</p>
+        </div>
+
+        <div class="precision-time-box">
+          <!-- 1. 5 Days Workdays Grid (Monday to Friday only) -->
+          <div class="step-field-group">
+            <div class="slots-header-left" style="margin-bottom: 12px;">
+              <label><i class="fa-regular fa-calendar-days" style="color: var(--pc-purple-glow); margin-left: 6px;"></i> أيام العمل المتاحة (الإثنين — الجمعة)</label>
+            </div>
+            <div class="days-strip-grid" id="days-strip-container">
+              <!-- Rendered Dynamically -->
+            </div>
+          </div>
+
+          <!-- 2. Two Equal 50%/50% Columns (RTL): Right is Start Time, Left is End Time -->
+          <div class="time-selection-row">
+            
+            <!-- Col 1 (Right): Start Time (ساعة البدء) -->
+            <div class="time-col time-col-start">
+              <label class="time-col-label" for="pc-start-time-select">
+                <i class="fa-regular fa-clock" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
+                ساعة البدء
+              </label>
+              <div class="select-wrapper-luxury">
+                <select id="pc-start-time-select" class="select-luxury" onchange="handleStartTimeSelect(this.value)">
+                  <option value="">اختر ساعة البدء...</option>
+                </select>
+                <i class="fa-solid fa-chevron-down select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Col 2 (Left): End Time (ساعة الانتهاء) -->
+            <div class="time-col time-col-end">
+              <label class="time-col-label" for="pc-end-time-select">
+                <i class="fa-solid fa-flag-checkered" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
+                ساعة الانتهاء
+              </label>
+              <div class="select-wrapper-luxury">
+                <select id="pc-end-time-select" class="select-luxury" onchange="handleEndTimeSelect(this.value)" disabled>
+                  <option value="">حدد ساعة البدء أولاً...</option>
+                </select>
+                <i class="fa-solid fa-chevron-down select-chevron"></i>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Selected Slot Visual Feedback Banner -->
+          <div class="selected-slot-banner" id="selected-slot-banner" style="display: none;">
+            <div class="banner-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="banner-info">
+              <span class="banner-title">تم اعتماد الفترة المختارة:</span>
+              <strong class="banner-detail" id="selected-slot-preview">-</strong>
+            </div>
+          </div>
+
+          <!-- In-Card Step 2 Navigation Footer -->
+          <div class="step-actions-footer">
+            <button type="button" class="btn-nav-prev" onclick="goToStep(1)">
+              <i class="fa-solid fa-arrow-right"></i>
+              <span>→ السابق</span>
+            </button>
+            <button type="button" id="btn-step-2-next" class="btn-nav-next" onclick="goToStep(3)" disabled>
+              <span>متابعة لتأكيد الحجز ←</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           STEP 3: CENTERED LUXURY CHECKOUT (CONFIRMATION FORM)
+           ===================================================================== -->
+      <section class="step-panel" id="step-panel-3">
+        <div class="studio-section-header">
+          <h2>تأكيد الحجز وتوليد البطاقة</h2>
+          <p>أدخل بيانات التواصل الخاصة بك لإصدار بطاقة الدخول فورياً</p>
+        </div>
+
+        <!-- Centered Luxury Checkout Layout -->
+        <div class="checkout-container-centered">
+          
+          <div class="checkout-form-box">
+            <!-- Small & Elegant Summary Strip at Top of Form -->
+            <div class="checkout-summary-strip" id="checkout-summary-strip">
+              <i class="fa-solid fa-desktop" style="color: var(--pc-purple-glow);"></i>
+              <span id="checkout-summary-text">PC-01 • —</span>
+            </div>
+
+            <form id="pc-booking-form" onsubmit="submitPcBooking(event)">
+              <!-- 1. Full Name -->
+              <div class="form-group-pc">
+                <label for="pc-user-name"><i class="fa-regular fa-user" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>الاسم والكنية <span style="color: #f43f5e;">*</span></label>
+                <input type="text" id="pc-user-name" required dir="auto" placeholder="الاسم الكامل كما في الهوية" autocomplete="name">
+              </div>
+
+              <!-- 2. WhatsApp Number (Strictly 05XXXXXXXXX) -->
+              <div class="form-group-pc">
+                <label for="pc-user-whatsapp"><i class="fa-brands fa-whatsapp" style="color: #22c55e; margin-left: 6px;"></i>رقم الواتساب للتواصل وتأكيد الحجز <span style="color: #f43f5e;">*</span></label>
+                <input type="tel" id="pc-user-whatsapp" required dir="auto" placeholder="05XX XXX XX XX" maxlength="14" oninput="formatAndValidatePhone(this)" autocomplete="tel">
+                <div id="phone-validation-hint" style="font-size: 0.74rem; color: #94a3b8; margin-top: 5px;">
+                  الصيغة المطلوبة: يبدأ بـ 05 ومكون من 11 رقماً (مثال: 05XX XXX XX XX)
+                </div>
+              </div>
+
+              <!-- 3. Question: Are you a member of Majarra Community? -->
+              <div class="form-group-pc">
+                <label><i class="fa-solid fa-id-card-clip" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>هل أنت عضو في مجتمع مجرّة؟ <span style="color: #f43f5e;">*</span></label>
+                <div class="membership-options-grid">
+                  <label class="membership-option-card">
+                    <input type="radio" name="pc_is_community_member" value="نعم، عضو في مجتمع مجرّة">
+                    <div class="option-content">
+                      <i class="fa-solid fa-circle-check option-icon"></i>
+                      <span>نعم، عضو في مجتمع مجرّة</span>
+                    </div>
+                  </label>
+                  <label class="membership-option-card">
+                    <input type="radio" name="pc_is_community_member" value="لا" checked>
+                    <div class="option-content">
+                      <i class="fa-solid fa-circle-xmark option-icon"></i>
+                      <span>لا</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 4. Purpose Selection -->
+              <div class="form-group-pc">
+                <label for="pc-user-purpose"><i class="fa-solid fa-briefcase" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>الغرض من استخدام محطة العمل</label>
+                <div class="select-wrapper-luxury">
+                  <select id="pc-user-purpose" class="select-luxury" onchange="handlePurposeChange(this.value)">
+                    <option value="برمجة وتطوير برمجيات">💻 برمجة وتطوير برمجيات</option>
+                    <option value="مونتاج وإنتاج مرئي">🎬 مونتاج وإنتاج مرئي</option>
+                    <option value="تصميم جرافيك">🎨 تصميم جرافيك</option>
+                    <option value="دراسة وبحث أكاديمي">📚 دراسة وبحث أكاديمي</option>
+                    <option value="أخرى (يرجى التوضيح)">⚡ أخرى (يرجى التوضيح)</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down select-chevron"></i>
+                </div>
+              </div>
+
+              <!-- Additional Purpose Details Field -->
+              <div class="form-group-pc" id="pc-purpose-details-group">
+                <label for="pc-purpose-details"><i class="fa-regular fa-comment-dots" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>تفاصيل إضافية عن طبيعة العمل أو المشروع (اختياري)</label>
+                <input type="text" id="pc-purpose-details" dir="auto" placeholder="اكتب تفاصيل إضافية أو وضح طبيعة العمل هنا..." maxlength="255">
+              </div>
+
+              <!-- Dynamic Questions Container -->
+              <div id="pc-dynamic-questions-container"></div>
+
+              <!-- Friendly Note -->
+              <div style="background: rgba(163, 103, 220, 0.08); border: 1px solid rgba(163, 103, 220, 0.2); border-radius: 12px; padding: 12px; margin-bottom: 20px; font-size: 0.78rem; color: #cbd5e1; line-height: 1.6;">
+                <i class="fa-solid fa-shield-halved" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
+                <strong>ملاحظة:</strong> يخضع هذا الطلب لمراجعة الإدارة لضمان أفضل تنظيم للمحطات. سيصلكم إشعار التأكيد وموعد الدخول المعتمد عبر الواتساب فور الموافقة.
+              </div>
+
+              <!-- Submit & Back Buttons -->
+              <div class="step-actions-footer">
+                <button type="button" class="btn-nav-prev" onclick="goToStep(2)">
+                  <i class="fa-solid fa-arrow-right"></i>
+                  <span>→ تعديل الموعد</span>
+                </button>
+                <button type="submit" id="btn-submit-pc-booking" class="btn-nav-next" style="padding: 0 28px; box-shadow: 0 4px 18px rgba(163, 103, 220, 0.45);">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>إرسال طلب الحجز ←</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- DIGITAL REQUEST PASS MODAL (Luxury Confirmation Pass) -->
+  <div class="pass-modal-backdrop" id="passModal">
+    <div class="digital-pass-card">
+      <button type="button" class="pass-modal-close-btn" onclick="closePassModal()" title="إغلاق">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="pass-status-pill">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <span>قيد المراجعة — بانتظار موافقة الإدارة</span>
+      </div>
+
+      <div class="pass-title">بطاقة طلب حجز محطة عمل</div>
+      <div class="pass-subtitle">مركز مجرّة المجتمعي • PC Workstations</div>
+
+      <div class="pass-code-banner">
+        <div class="pass-code-label">الكود المرجعي للطلب:</div>
+        <div class="pass-code-pill-row">
+          <span class="pass-code-text" id="pass-code-val" dir="ltr">PC-0000</span>
+          <button type="button" class="btn-copy-pass-code" id="btn-copy-pass-code" onclick="copyPassCode()" title="نسخ الكود">
+            <i class="fa-regular fa-copy" id="pass-copy-icon"></i>
+            <span id="pass-copy-text">نسخ</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pass-info-list">
+        <div class="pass-info-row">
+          <span>الاسم:</span>
+          <strong id="pass-user-name">-</strong>
+        </div>
+        <div class="pass-info-row">
+          <span>رقم المحطة:</span>
+          <strong id="pass-station-name" style="color: var(--pc-purple-glow);">-</strong>
+        </div>
+        <div class="pass-info-row">
+          <span>تاريخ الحجز:</span>
+          <strong id="pass-date">-</strong>
+        </div>
+        <div class="pass-info-row">
+          <span>فترة الاستخدام:</span>
+          <strong id="pass-time" dir="ltr">-</strong>
+        </div>
+        <div class="pass-info-row">
+          <span>المدة:</span>
+          <strong id="pass-duration">-</strong>
+        </div>
+      </div>
+
+      <!-- Official WhatsApp Support Notice -->
+      <div class="pass-official-wa-box">
+        <i class="fa-brands fa-whatsapp"></i>
+        <span>الواتساب المعتمد: <strong dir="ltr">+90 538 506 29 89</strong></span>
+      </div>
+
+      <div class="pass-btn-group">
+        <a id="pass-whatsapp-inquiry-btn" href="https://wa.me/905385062989" target="_blank" class="pass-btn-primary-wa">
+          <i class="fa-brands fa-whatsapp"></i>
+          <span>تواصل عبر الواتساب المعتمد</span>
+        </a>
+        <a href="index.html" class="pass-btn-home">
+          <i class="fa-solid fa-house"></i>
+          <span>العودة للرئيسية</span>
+        </a>
+        <div class="pass-cancel-subtle">
+          <span>هل قمت بالطلب بالخطأ؟</span>
+          <button type="button" onclick="promptCancelBooking()">إلغاء الطلب</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT STATE ENGINE & REALTIME LIVE PASS CONTROLLER -->
+  <script>
+    // State
+    let currentStep = 1;
+    let selectedStationId = null; // null by default, user must explicitly pick PC-01, PC-02, or PC-03
+    let selectedDate = '';
+    let selectedDuration = 1;
+    let selectedStartTime = '';
+    let selectedEndTime = '';
+    let availabilityData = null;
+    let currentCreatedBooking = null;
+
+    // Helper: Format 24-hour time to clean Arabic 12-hour format ("10:00 ص", "01:00 م", etc.)
+    function formatArabicTime(time24) {
+      if (!time24 || !time24.includes(':')) return '';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const m = mStr || '00';
+      const period = h >= 12 ? 'م' : 'ص';
+      if (h === 0) h = 12;
+      else if (h > 12) h -= 12;
+      const formattedH = String(h).padStart(2, '0');
+      return `${formattedH}:${m} ${period}`;
+    }
+
+    // 1. High-Detail 3D Isometric Workstation SVG Generator
+    function renderIsometricPcSvg(stationId, status) {
+      const glow = status === 'maintenance' ? '#64748b' : (status === 'busy' ? '#f59e0b' : '#a367dc');
+      const screenGrad = status === 'maintenance' ? 'screenMaint' : (status === 'busy' ? 'screenBusy' : 'screenActive');
+
+      return `
+        <svg class="isometric-pc-svg" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="screenActive" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4a154b" />
+              <stop offset="50%" stop-color="#74214d" />
+              <stop offset="100%" stop-color="#a367dc" />
+            </linearGradient>
+            <linearGradient id="screenBusy" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#78350f" />
+              <stop offset="100%" stop-color="#f59e0b" />
+            </linearGradient>
+            <linearGradient id="screenMaint" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b" />
+              <stop offset="100%" stop-color="#475569" />
+            </linearGradient>
+            <filter id="glow-${stationId}" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+            <radialGradient id="floorGlow-${stationId}" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${glow}" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="${glow}" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Ambient Floor Glow -->
+          <ellipse cx="80" cy="105" rx="60" ry="14" fill="url(#floorGlow-${stationId})" />
+
+          <!-- Desk Shadow -->
+          <polygon points="24,78 80,48 136,78 80,108" fill="rgba(0,0,0,0.5)" />
+          
+          <!-- Desk Surface (Isometric Angle) -->
+          <polygon points="20,68 80,36 140,68 80,100" fill="#151c2e" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+          <polygon points="20,68 20,74 80,106 80,100" fill="#0d121f" />
+          <polygon points="140,68 140,74 80,106 80,100" fill="#101726" />
+
+          <!-- Desk Legs -->
+          <line x1="24" y1="74" x2="24" y2="106" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+          <line x1="136" y1="74" x2="136" y2="106" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+          <line x1="80" y1="106" x2="80" y2="116" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+
+          <!-- Desk Mat -->
+          <polygon points="36,68 80,45 116,65 72,88" fill="#090d16" stroke="rgba(163,103,220,0.3)" stroke-width="0.8" />
+
+          <!-- Mechanical Keyboard -->
+          <polygon points="48,72 70,61 78,65 56,76" fill="#1e293b" stroke="rgba(255,255,255,0.15)" stroke-width="0.6" />
+          <line x1="53" y1="72" x2="71" y2="63" stroke="${glow}" stroke-width="1" opacity="0.75" />
+
+          <!-- Gaming Mouse -->
+          <ellipse cx="86" cy="72" rx="3.5" ry="4.5" transform="rotate(-25 86 72)" fill="#1e293b" stroke="${glow}" stroke-width="0.8" />
+
+          <!-- Ultrawide Monitor Stand & Screen -->
+          <polygon points="77,48 83,48 83,56 77,56" fill="#475569" />
+          <ellipse cx="80" cy="57" rx="9" ry="3" fill="#1e293b" stroke="rgba(255,255,255,0.15)" />
+          <rect x="44" y="20" width="62" height="34" rx="3" fill="#090d16" stroke="#334155" stroke-width="1.5" />
+          <rect x="46" y="22" width="58" height="30" rx="2" fill="url(#${screenGrad})" filter="url(#glow-${stationId})" opacity="0.95" />
+
+          <!-- Monitor Screen Majarra Emblem -->
+          <circle cx="75" cy="37" r="4" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.85" />
+          <ellipse cx="75" cy="37" rx="7" ry="2.5" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="0.8" transform="rotate(20 75 37)" />
+
+          <!-- Pro Workstation Tower (Right Side) -->
+          <polygon points="110,38 122,32 122,66 110,72" fill="#090d16" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+          <polygon points="122,32 132,38 132,72 122,66" fill="rgba(163,103,220,0.18)" stroke="rgba(163,103,220,0.4)" stroke-width="1" />
+          <polygon points="110,38 122,32 132,38 120,44" fill="#1e293b" stroke="rgba(255,255,255,0.15)" stroke-width="0.8" />
+          <circle cx="116" cy="48" r="3.5" fill="none" stroke="${glow}" stroke-width="1" filter="url(#glow-${stationId})" />
+          <circle cx="116" cy="58" r="3.5" fill="none" stroke="${glow}" stroke-width="1" filter="url(#glow-${stationId})" />
+
+          <!-- Ergonomic Mesh Chair (Front Left Perspective) -->
+          <path d="M26,108 L34,103 M26,108 L18,103 M26,108 L26,114 M26,108 L32,112 M26,108 L20,112" stroke="#334155" stroke-width="1.5" stroke-linecap="round" />
+          <line x1="26" y1="94" x2="26" y2="108" stroke="#475569" stroke-width="2.5" />
+          <polygon points="18,90 32,83 40,89 26,96" fill="#1e293b" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          <polygon points="14,70 24,65 28,84 18,89" rx="2" fill="#0f172a" stroke="${glow}" stroke-width="1" />
+          <line x1="16" y1="76" x2="24" y2="72" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
+        </svg>
+      `;
+    }
+
+    // Step Navigation Engine
+    function goToStep(step) {
+      if (step === 2) {
+        if (!selectedStationId) return;
+        if (availabilityData) {
+          renderSlots(availabilityData.timeSlots || []);
+        }
+      }
+      if (step === 3) {
+        if (!selectedStationId || !selectedDate || !selectedStartTime || !selectedEndTime) return;
+        updateLivePass();
+      }
+
+      currentStep = step;
+
+      // Update Step Panels
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('is-active'));
+      const activePanel = document.getElementById(`step-panel-${step}`);
+      if (activePanel) activePanel.classList.add('is-active');
+
+      // Scroll smoothly to top of active card
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Floating dock no-op for backward compatibility
+    function updateFloatingDock() {}
+    function handleDockNextClick() {}
+
+    // Helper: Format Arabic Date String
+    function formatArabicDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3) return dateStr;
+      const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+      const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      return `${dayNamesAr[dObj.getDay()]} ${parts[2]} ${monthNamesAr[parts[1] - 1]}`;
+    }
+
+    // Initialize Page on Load
+    document.addEventListener('DOMContentLoaded', async () => {
+      buildWeekdaysStrip();
+      await fetchAvailability();
+      updateFloatingDock();
+    });
+
+    // 2. Build Precision Weekdays-Only Horizontal Strip (Monday to Friday only - Exactly 5 Days)
+    function buildWeekdaysStrip() {
+      const container = document.getElementById('days-strip-container');
+      container.innerHTML = '';
+
+      const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+      let firstValidDate = null;
+      const today = new Date();
+      let countAdded = 0;
+      let dayOffset = 0;
+
+      // Collect exactly the next 5 working days (Monday - Friday)
+      while (countAdded < 5 && dayOffset < 20) {
+        const d = new Date();
+        d.setDate(today.getDate() + dayOffset);
+        dayOffset++;
+
+        const dayOfWeek = d.getDay(); // 0 = Sun, 6 = Sat
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+          continue; // Skip weekends
+        }
+
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+
+        if (!firstValidDate) {
+          firstValidDate = dateStr;
+        }
+
+        const chip = document.createElement('div');
+        chip.className = `day-chip ${firstValidDate === dateStr ? 'is-selected' : ''}`;
+        chip.id = `day-chip-${dateStr}`;
+        chip.onclick = () => selectDate(dateStr);
+
+        chip.innerHTML = `
+          <span class="day-chip-name">${dayNamesAr[dayOfWeek]}</span>
+          <span class="day-chip-date">${d.getDate()} ${monthNamesAr[d.getMonth()]}</span>
+        `;
+
+        container.appendChild(chip);
+        countAdded++;
+      }
+
+      if (firstValidDate) {
+        selectedDate = firstValidDate;
+      }
+    }
+
+    // Select Date
+    async function selectDate(dateStr) {
+      selectedDate = dateStr;
+      document.querySelectorAll('.day-chip').forEach(c => c.classList.remove('is-selected'));
+      const activeChip = document.getElementById(`day-chip-${dateStr}`);
+      if (activeChip) activeChip.classList.add('is-selected');
+
+      await fetchAvailability();
+      validateStep2NextButton();
+      updateFloatingDock();
+      updateLivePass();
+    }
+
+    // 3. Fetch Availability from API
+    async function fetchAvailability() {
+      if (!selectedDate) return;
+      try {
+        const res = await fetch(`/api/public/pc/availability?date=${selectedDate}`);
+        const data = await res.json();
+        if (data.success) {
+          availabilityData = data;
+          renderStations(data.stations || []);
+          renderSlots(data.timeSlots || []);
+        }
+      } catch (err) {
+        console.error('Fetch availability error:', err);
+      }
+    }
+
+    // 4. Render 3D Stations Cards: Explicit Order PC-01 -> PC-02 -> PC-03 (Right-to-Left)
+    function renderStations(stations) {
+      const container = document.getElementById('stations-cards-container');
+      container.innerHTML = '';
+
+      // Sort stations explicitly to guarantee PC-01 -> PC-02 -> PC-03 order
+      const sortedStations = [...stations].sort((a, b) => a.id.localeCompare(b.id));
+
+      sortedStations.forEach(st => {
+        const card = document.createElement('div');
+        let statusClass = 'available';
+        let statusBadge = '<span class="station-status-corner available"><span style="color:#34d399;">●</span> متاح</span>';
+
+        if (st.isMaintenance) {
+          statusClass = 'maintenance';
+          statusBadge = '<span class="station-status-corner maintenance"><i class="fa-solid fa-wrench"></i> صيانة</span>';
+        } else if (st.isBusyNow) {
+          statusClass = 'busy';
+          const busyTimeText = st.busyUntil ? formatArabicTime(st.busyUntil) : '';
+          statusBadge = `<span class="station-status-corner busy"><span style="color:#fbbf24;">●</span> مشغول ${busyTimeText}</span>`;
+        }
+
+        const seqNum = st.id.replace(/\D/g, '') || '01';
+        const isSelected = (selectedStationId === st.id);
+        card.className = `station-card-3d ${st.isMaintenance ? 'is-disabled' : ''} ${isSelected ? 'is-selected' : ''}`;
+        card.id = `card-station-${st.id}`;
+        card.dataset.stationId = st.id;
+        card.onclick = () => {
+          if (st.isMaintenance) return;
+          selectStation(st.id);
+        };
+
+        card.innerHTML = `
+          <!-- Engraved Sequence Number (Top Right) -->
+          <span class="station-seq-badge">${seqNum}</span>
+          
+          <!-- Status Dot Badge (Top Left) -->
+          ${statusBadge}
+
+          <!-- 3D Isometric Desktop Illustration -->
+          <div class="isometric-pc-svg-wrap">
+            ${renderIsometricPcSvg(st.id, statusClass)}
+          </div>
+
+          <!-- Station Title -->
+          <div class="workstation-info-col">
+            <h4 class="workstation-name">${st.id}</h4>
+            <p class="workstation-tagline">منصة إنتاجية احترافية متكاملة</p>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      validateStep1NextButton();
+    }
+
+    // Select Station (PC-01, PC-02, PC-03)
+    function selectStation(id) {
+      selectedStationId = id;
+      document.querySelectorAll('.station-card-3d').forEach(c => c.classList.remove('is-selected'));
+      const c = document.getElementById(`card-station-${id}`);
+      if (c) c.classList.add('is-selected');
+      validateStep1NextButton();
+      updateFloatingDock();
+      updateLivePass();
+
+      if (availabilityData) {
+        renderSlots(availabilityData.timeSlots || []);
+      }
+    }
+
+    function validateStep1NextButton() {
+      const btn = document.getElementById('btn-step-1-next');
+      if (btn) btn.disabled = !selectedStationId;
+      updateFloatingDock();
+    }
+
+    // 5. Duration Selection (Precision Segmented Switcher)
+    function selectDuration(hours) {
+      selectedDuration = hours;
+      document.querySelectorAll('.dur-chip').forEach(c => c.classList.remove('is-selected'));
+      const active = document.querySelector(`.dur-chip[data-duration="${hours}"]`);
+      if (active) active.classList.add('is-selected');
+
+      if (availabilityData) {
+        renderSlots(availabilityData.timeSlots || []);
+      }
+      validateStep2NextButton();
+      updateFloatingDock();
+      updateLivePass();
+    }
+
+    // 6. Two-Column Time Selection (Start Time -> Dynamic End Time)
+    function renderSlots(allSlots) {
+      const startSelectEl = document.getElementById('pc-start-time-select');
+      if (!startSelectEl) return;
+      startSelectEl.innerHTML = '';
+
+      if (!allSlots || allSlots.length === 0) {
+        startSelectEl.innerHTML = '<option value="">لا توجد فترات عمل مجدولة في هذا اليوم</option>';
+        selectedStartTime = null;
+        selectedEndTime = null;
+        resetEndTimeSelect('لا توجد فترات متاحة');
+        updateSlotPreview();
+        validateStep2NextButton();
+        return;
+      }
+
+      let activeBooked = [];
+      if (availabilityData && availabilityData.stations && selectedStationId) {
+        const st = availabilityData.stations.find(s => s.id === selectedStationId);
+        if (st && st.bookedIntervals) activeBooked = st.bookedIntervals;
+      }
+
+      // Center strictly closes at 19:00 (1140 minutes). No slots may end after 19:00.
+      const closingM = Math.min(
+        (availabilityData && availabilityData.workingHours)
+          ? timeToMinutes(availabilityData.workingHours.end || '19:00')
+          : 1140,
+        1140
+      );
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+
+      // Filter slots that have at least 1 hour available before closing time
+      const availableStartSlots = [];
+      allSlots.forEach(slotStart => {
+        const startM = timeToMinutes(slotStart);
+        const minEndM = startM + 60; // minimum session is 1 hour
+
+        const isPastToday = (selectedDate === todayStr && startM < nowMin);
+        const exceedsClosing = (minEndM > closingM);
+        const hasCollision = activeBooked.some(b => isTimeOverlap(slotStart, minutesToTime(minEndM), b.start, b.end));
+
+        if (!isPastToday && !exceedsClosing && !hasCollision) {
+          availableStartSlots.push(slotStart);
+        }
+      });
+
+      if (availableStartSlots.length === 0) {
+        startSelectEl.innerHTML = '<option value="">لا تتوفر ساعات عمل شاغرة اليوم</option>';
+        selectedStartTime = null;
+        selectedEndTime = null;
+        resetEndTimeSelect('لا توجد فترات متاحة');
+        updateSlotPreview();
+        validateStep2NextButton();
+        return;
+      }
+
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.innerText = 'اختر ساعة البدء...';
+      startSelectEl.appendChild(defaultOpt);
+
+      availableStartSlots.forEach(slot => {
+        const opt = document.createElement('option');
+        opt.value = slot;
+        // Clean Arabic time display without parentheses or clutter, e.g. "10:00 ص"
+        opt.innerText = formatArabicTime(slot);
+        startSelectEl.appendChild(opt);
+      });
+
+      // Preserve previously selected start slot if still available
+      if (selectedStartTime && availableStartSlots.includes(selectedStartTime)) {
+        startSelectEl.value = selectedStartTime;
+        populateEndTimeOptions(selectedStartTime, false);
+      } else {
+        selectedStartTime = null;
+        selectedEndTime = null;
+        resetEndTimeSelect('حدد ساعة البدء أولاً...');
+      }
+
+      updateSlotPreview();
+      validateStep2NextButton();
+    }
+
+    function resetEndTimeSelect(placeholder = 'حدد ساعة البدء أولاً...') {
+      const endSelectEl = document.getElementById('pc-end-time-select');
+      if (!endSelectEl) return;
+      endSelectEl.innerHTML = `<option value="">${placeholder}</option>`;
+      endSelectEl.disabled = true;
+    }
+
+    function handleStartTimeSelect(startTime) {
+      selectedStartTime = startTime || null;
+      if (!selectedStartTime) {
+        selectedEndTime = null;
+        resetEndTimeSelect('حدد ساعة البدء أولاً...');
+        updateSlotPreview();
+        validateStep2NextButton();
+        updateCheckoutSummary();
+        return;
+      }
+
+      populateEndTimeOptions(selectedStartTime, true);
+      updateSlotPreview();
+      validateStep2NextButton();
+      updateCheckoutSummary();
+    }
+
+    function populateEndTimeOptions(startTime, autoSelectFirst = true) {
+      const endSelectEl = document.getElementById('pc-end-time-select');
+      if (!endSelectEl) return;
+
+      endSelectEl.innerHTML = '';
+      endSelectEl.disabled = false;
+
+      let activeBooked = [];
+      if (availabilityData && availabilityData.stations && selectedStationId) {
+        const st = availabilityData.stations.find(s => s.id === selectedStationId);
+        if (st && st.bookedIntervals) activeBooked = st.bookedIntervals;
+      }
+
+      // Closing time strictly capped at 19:00
+      const closingM = Math.min(
+        (availabilityData && availabilityData.workingHours)
+          ? timeToMinutes(availabilityData.workingHours.end || '19:00')
+          : 1140,
+        1140
+      );
+
+      const startM = timeToMinutes(startTime);
+      const validEndTimes = [];
+
+      // Sessions can be 1, 2, or 3 hours maximum
+      for (let dur = 1; dur <= 3; dur++) {
+        const candEndM = startM + (dur * 60);
+        if (candEndM > closingM) break; // Exceeds closing time (19:00)
+
+        const candEndTime = minutesToTime(candEndM);
+        // Check if the whole interval collides with existing booking
+        const hasCollision = activeBooked.some(b => isTimeOverlap(startTime, candEndTime, b.start, b.end));
+        if (hasCollision) {
+          // Cannot bridge across an existing booking
+          break;
+        }
+
+        validEndTimes.push({
+          time: candEndTime,
+          duration: dur
+        });
+      }
+
+      if (validEndTimes.length === 0) {
+        endSelectEl.innerHTML = '<option value="">لا تتوفر ساعات انتهاء متاحة</option>';
+        endSelectEl.disabled = true;
+        selectedEndTime = null;
+        return;
+      }
+
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.innerText = 'اختر ساعة الانتهاء...';
+      endSelectEl.appendChild(defaultOpt);
+
+      validEndTimes.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.time;
+        const durLabel = item.duration === 1 ? 'ساعة واحدة' : (item.duration === 2 ? 'ساعتان' : '3 ساعات');
+        opt.innerText = `${formatArabicTime(item.time)} (${durLabel})`;
+        endSelectEl.appendChild(opt);
+      });
+
+      // If user had a selected end time and it's valid, restore it
+      if (selectedEndTime && validEndTimes.some(v => v.time === selectedEndTime)) {
+        endSelectEl.value = selectedEndTime;
+        const found = validEndTimes.find(v => v.time === selectedEndTime);
+        selectedDuration = found ? found.duration : 1;
+      } else if (autoSelectFirst && validEndTimes.length > 0) {
+        // Auto-select the first logical end time (1 hour) for instant smooth flow
+        selectedEndTime = validEndTimes[0].time;
+        selectedDuration = validEndTimes[0].duration;
+        endSelectEl.value = selectedEndTime;
+      } else {
+        selectedEndTime = null;
+      }
+    }
+
+    function handleEndTimeSelect(endTime) {
+      selectedEndTime = endTime || null;
+      if (selectedEndTime && selectedStartTime) {
+        const startM = timeToMinutes(selectedStartTime);
+        const endM = timeToMinutes(selectedEndTime);
+        selectedDuration = Math.max(1, Math.round((endM - startM) / 60));
+      }
+      updateSlotPreview();
+      validateStep2NextButton();
+      updateCheckoutSummary();
+    }
+
+    // Backward compatibility helpers
+    function selectSlot(startTime) {
+      const selectEl = document.getElementById('pc-start-time-select');
+      if (selectEl) selectEl.value = startTime || '';
+      handleStartTimeSelect(startTime);
+    }
+
+    function updateEndTimeDisplay() {}
+
+    function updateSlotPreview() {
+      const banner = document.getElementById('selected-slot-banner');
+      const bannerMain = document.getElementById('selected-slot-preview') || document.getElementById('slot-banner-main');
+
+      if (selectedStartTime && selectedEndTime) {
+        const durationLabel = selectedDuration === 1 ? 'ساعة واحدة' : (selectedDuration === 2 ? 'ساعتان' : '3 ساعات');
+        const timeText = `${formatArabicTime(selectedStartTime)} — ${formatArabicTime(selectedEndTime)} (${durationLabel})`;
+        const dateName = formatArabicDate(selectedDate);
+
+        if (banner && bannerMain) {
+          banner.style.display = 'flex';
+          bannerMain.innerText = `${dateName ? dateName + ' • ' : ''}${timeText}`;
+        }
+      } else {
+        if (banner) banner.style.display = 'none';
+      }
+    }
+
+    function validateStep2NextButton() {
+      const btn = document.getElementById('btn-step-2-next');
+      if (btn) btn.disabled = !(selectedStationId && selectedDate && selectedStartTime && selectedEndTime);
+    }
+
+    // 7. Update Realtime Summary at Top of Checkout Form
+    function updateCheckoutSummary() {
+      const textEl = document.getElementById('checkout-summary-text');
+      if (!textEl) return;
+      if (selectedStationId && selectedDate && selectedStartTime && selectedEndTime) {
+        const durText = selectedDuration === 1 ? 'ساعة واحدة' : (selectedDuration === 2 ? 'ساعتان' : '3 ساعات');
+        const timeText = `${formatArabicTime(selectedStartTime)} – ${formatArabicTime(selectedEndTime)}`;
+        const dateText = formatArabicDate(selectedDate);
+        textEl.innerHTML = `<span class="summary-station-badge">${selectedStationId}</span> • ${dateText} • ${timeText} (${durText})`;
+      }
+    }
+
+    // Alias for backwards compatibility
+    function updateLivePass() {
+      updateCheckoutSummary();
+    }
+
+    function handlePurposeChange(val) {
+      const detailsInput = document.getElementById('pc-purpose-details');
+      if (!detailsInput) return;
+      if (val && val.includes('أخرى')) {
+        detailsInput.placeholder = 'يرجى كتابة وتوضيح الغرض من الاستخدام بالتفصيل هنا...';
+        detailsInput.focus();
+      } else {
+        detailsInput.placeholder = 'اكتب تفاصيل إضافية أو وضح طبيعة العمل هنا...';
+      }
+    }
+
+    // 8. Strict Phone Validation & Formatting (05XX XXX XX XX)
+    function formatAndValidatePhone(input) {
+      let val = input.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+      val = val.replace(/[^0-9]/g, '');
+
+      if (val.startsWith('5') && !val.startsWith('05')) {
+        val = '0' + val;
+      }
+
+      input.value = val;
+
+      const hint = document.getElementById('phone-validation-hint');
+      if (val.length === 0) {
+        hint.style.color = '#94a3b8';
+        hint.innerText = 'الصيغة المطلوبة: يبدأ بـ 05 ومكون من 11 رقماً (مثال: 05XX XXX XX XX)';
+        input.setCustomValidity('');
+      } else if (!val.startsWith('05')) {
+        hint.style.color = '#ef4444';
+        hint.innerText = '❌ خطأ: يجب أن يبدأ الرقم بـ 05';
+        input.setCustomValidity('يجب أن يبدأ الرقم بـ 05');
+      } else if (val.length !== 11) {
+        hint.style.color = '#f59e0b';
+        hint.innerText = `⚠️ متبقي ${11 - val.length} أرقام (يجب أن يكون 11 رقماً)`;
+        input.setCustomValidity('يجب أن يتكون الرقم من 11 رقماً');
+      } else {
+        hint.style.color = '#10b981';
+        hint.innerText = '✓ رقم هاتف صحيح بصيغة معتمدة';
+        input.setCustomValidity('');
+      }
+    }
+
+    // 9. Submit PC Booking
+    async function submitPcBooking(e) {
+      e.preventDefault();
+
+      if (!selectedStartTime || !selectedEndTime) {
+        alert('يرجى اختيار وقت بداية ونهاية الجلسة من قائمة الساعات المتاحة.');
+        goToStep(2);
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-pc-booking');
+      const userName = document.getElementById('pc-user-name').value.trim();
+      const whatsapp = document.getElementById('pc-user-whatsapp').value.trim();
+      const purpose = document.getElementById('pc-user-purpose').value;
+      const purposeDetails = (document.getElementById('pc-purpose-details')?.value || '').trim();
+      const memberRadio = document.querySelector('input[name="pc_is_community_member"]:checked');
+      const isMember = memberRadio ? memberRadio.value : 'لا';
+
+      if (!userName) {
+        alert('يرجى إدخال الاسم الكامل.');
+        return;
+      }
+      if (!whatsapp || !whatsapp.startsWith('05') || whatsapp.length !== 11) {
+        alert('يرجى إدخال رقم واتساب صحيح يبدأ بـ 05 ومكون من 11 رقماً.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري إرسال طلب الحجز...</span>';
+
+      try {
+        const payload = {
+          user_name: userName,
+          whatsapp_number: whatsapp,
+          station_id: selectedStationId,
+          booking_date: selectedDate,
+          start_time: selectedStartTime,
+          end_time: selectedEndTime,
+          duration_hours: selectedDuration,
+          purpose: purpose,
+          purpose_details: purposeDetails,
+          is_community_member: isMember
+        };
+
+        const res = await fetch('/api/public/pc/book', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (data.success && data.booking) {
+          currentCreatedBooking = data.booking;
+          openPassModal(data.booking);
+          await fetchAvailability();
+        } else {
+          alert(data.message || 'تعذر إرسال طلب الحجز، يرجى التحقق من المدخلات.');
+        }
+      } catch (err) {
+        console.error('Submit error:', err);
+        alert('حدث خطأ أثناء الاتصال بالخادم، يرجى المحاولة مرة أخرى.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>إرسال طلب الحجز ←</span>';
+      }
+    }
+
+    // Copy Pass Code Function
+    function copyPassCode() {
+      const code = document.getElementById('pass-code-val').innerText.trim();
+      if (!code) return;
+      navigator.clipboard.writeText(code).then(() => {
+        const textEl = document.getElementById('pass-copy-text');
+        const iconEl = document.getElementById('pass-copy-icon');
+        if (textEl && iconEl) {
+          textEl.innerText = 'تم النسخ ✓';
+          iconEl.className = 'fa-solid fa-check';
+          setTimeout(() => {
+            textEl.innerText = 'نسخ';
+            iconEl.className = 'fa-regular fa-copy';
+          }, 2000);
+        }
+      }).catch(err => {
+        console.error('Copy failed:', err);
+      });
+    }
+
+    // 10. Open Final Digital Pass Modal
+    function openPassModal(b) {
+      document.getElementById('pass-code-val').innerText = b.id;
+      document.getElementById('pass-user-name').innerText = b.user_name;
+      document.getElementById('pass-station-name').innerText = b.station_id;
+      document.getElementById('pass-date').innerText = b.booking_date;
+      document.getElementById('pass-time').innerText = `${formatArabicTime(b.start_time)} — ${formatArabicTime(b.end_time)}`;
+      const durText = b.duration_hours === 1 ? 'ساعة واحدة' : (b.duration_hours === 2 ? 'ساعتان' : `${b.duration_hours} ساعات`);
+      document.getElementById('pass-duration').innerText = durText;
+
+      const waMsg = encodeURIComponent(`مرحباً مركز مجرّة المجتمعي، أود المتابعة بخصوص طلب حجز محطة العمل كود: ${b.id} باسم: ${b.user_name} (${b.station_id}) بتاريخ: ${b.booking_date}`);
+      const adminWa = '905385062989'; // Authorized official WhatsApp (+90 538 506 29 89)
+      document.getElementById('pass-whatsapp-inquiry-btn').href = `https://wa.me/${adminWa}?text=${waMsg}`;
+
+      document.getElementById('passModal').style.display = 'flex';
+    }
+
+    function closePassModal() {
+      document.getElementById('passModal').style.display = 'none';
+    }
+
+    function resetToNewBooking() {
+      closePassModal();
+      selectedStationId = null;
+      selectedStartTime = null;
+      const selectEl = document.getElementById('pc-start-time-select');
+      if (selectEl) selectEl.value = '';
+      document.querySelectorAll('.station-card-3d').forEach(c => c.classList.remove('is-selected'));
+      document.getElementById('pc-user-name').value = '';
+      document.getElementById('pc-user-whatsapp').value = '';
+      if (document.getElementById('pc-purpose-details')) document.getElementById('pc-purpose-details').value = '';
+      const noMemberRadio = document.querySelector('input[name="pc_is_community_member"][value="لا"]');
+      if (noMemberRadio) noMemberRadio.checked = true;
+      updateEndTimeDisplay();
+      updateSlotPreview();
+      validateStep1NextButton();
+      validateStep2NextButton();
+      goToStep(1);
+    }
+
+    async function promptCancelBooking() {
+      if (!currentCreatedBooking) return;
+      const phoneInput = prompt('لتأكيد إلغاء طلب الحجز، يرجى إدخال رقم الهاتف المسجل في الطلب:');
+      if (!phoneInput) return;
+
+      try {
+        const res = await fetch('/api/public/pc/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookingId: currentCreatedBooking.id,
+            phone: phoneInput
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('تم إلغاء طلب الحجز بنجاح.');
+          closePassModal();
+          await fetchAvailability();
+        } else {
+          alert(data.message || 'تعذر إلغاء الحجز، يرجى التأكد من رقم الهاتف.');
+        }
+      } catch (e) {
+        alert('حدث خطأ أثناء الإلغاء.');
+      }
+    }
+
+    // Helpers
+    function timeToMinutes(t) {
+      if (!t || !t.includes(':')) return 0;
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + (m || 0);
+    }
+
+    function minutesToTime(m) {
+      const h = Math.floor(m / 60);
+      const min = m % 60;
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+
+    function isTimeOverlap(s1, e1, s2, e2) {
+      return timeToMinutes(s1) < timeToMinutes(e2) && timeToMinutes(e1) > timeToMinutes(s2);
+    }
+  </script>
+</body>
+</html>

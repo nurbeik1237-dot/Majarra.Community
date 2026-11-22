@@ -2,8 +2,14 @@
    MAJARRA COMMUNITY CENTER - SUPER ADMIN SETTINGS CONTROLLER (FULL CONTROL)
    ========================================================================== */
 
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
-const { dbGet, dbRun } = require('../config/database');
+const { dbGet, dbRun, dbAll } = require('../config/database');
+const { writeAuditLog } = require('./authController');
+const { isOwnerEmail } = require('../middleware/authMiddleware');
+const backupService = require('../services/backupService');
+const { BACKUPS_DIR } = require('../config/storage');
 
 // Helper to safely parse JSON settings from db
 const getJsonSetting = async (key, fallback) => {
@@ -14,16 +20,16 @@ const getJsonSetting = async (key, fallback) => {
   return fallback;
 };
 
-// GET /api/admin/settings - Fetch ALL site settings
+// GET /api/admin/settings - Fetch site settings scoped by module permission
 exports.getSettings = async (req, res, next) => {
   try {
     const hallsConfig = await getJsonSetting('halls_config', {
       ofoq: {
         name: 'قاعة أفــُـق',
-        cap: 20,
+        cap: 25,
         desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.',
         img: 'assets/workshop.jpg',
-        hourlyRate: 150,
+        hourlyRate: 2500,
         status: 'active',
         gear: ['بروجكتر وشاشة', 'نظام صوتي', 'وايفاي سريع', 'طاولات وكراسي', 'تكييف وتدفئة']
       },
@@ -32,7 +38,7 @@ exports.getSettings = async (req, res, next) => {
         cap: 30,
         desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.',
         img: 'assets/grand.jpg',
-        hourlyRate: 250,
+        hourlyRate: 3000,
         status: 'active',
         gear: ['منصة إلقاء', 'شاشة بروجكتر عملاقة', 'نظام صوتي احترافي', 'ميكروفونات لاسلكية', 'وايفاي سريع']
       },
@@ -41,7 +47,7 @@ exports.getSettings = async (req, res, next) => {
         cap: 18,
         desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.',
         img: 'assets/meeting.jpg',
-        hourlyRate: 150,
+        hourlyRate: 2000,
         status: 'active',
         gear: ['شاشة عرض تفاعلية', 'طاولة اجتماعات كبرى', 'إضاءة تصوير محتوى', 'عزل صوت ممتاز', 'وايفاي سريع']
       }
@@ -77,20 +83,53 @@ exports.getSettings = async (req, res, next) => {
       }
     });
 
+    const perms = (req.user && req.user.permissions) || {};
+    const canViewSystemSettings = isOwnerEmail(req.user?.email) ||
+      perms['settings_backup'] === 'view' ||
+      perms['settings_backup'] === 'edit';
+
+    if (!canViewSystemSettings) {
+      // User only has halls_pricing permission — return only halls & pricing data
+      return res.json({
+        success: true,
+        settings: {
+          halls: hallsConfig,
+          packages: packagesConfig,
+          pricingMatrix: await getJsonSetting('pricing_matrix', null),
+          bookingFields: await getJsonSetting('booking_fields', null)
+        }
+      });
+    }
+
     const siteConfig = await getJsonSetting('site_config', {
       siteName: 'مركز مجرّة المجتمعي',
       tagline: 'بوابة حجز القاعات والفعاليات والمساحات الإبداعية',
       logoUrl: 'assets/majarra_official_icon.png',
+      receiptLogoUrl: 'assets/majarra_receipt_logo.png',
       announcementBanner: 'أهلاً بكم في مركز مجرة المجتمعي — بوابة حجز القاعات والفعاليات الإبداعية',
       announcementEnabled: true,
-      workingHours: 'يومياً من الساعة 09:00 صباحاً حتى 10:00 مساءً',
-      addressUrl: 'https://maps.app.goo.gl/Hc9bQVWzbWCV5G6L8'
+      workingHours: 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً',
+      addressUrl: 'https://www.google.com/maps/place/Majarra+Community+-+%D9%85%D8%B1%D9%83%D8%B2+%D9%85%D8%AC%D8%B1%D9%91%D8%A9%E2%80%AD/@37.0678503,37.3742895,17z/data=!3m1!4b1!4m6!3m5!1s0x1531e142eed4ad23:0x15a7470cf46658c6!8m2!3d37.0678503!4d37.3742895!16s%2Fg%2F11nbvg75kp'
     });
 
     const policiesConfig = await getJsonSetting('policies_config', {
       bookingTerms: '1. يرجى التزام المواعيد المحددة لبدء وانتهاء الحجز.\n2. الحفاظ على سلامة القاعة والتجهيزات الصوتية والضوئية.\n3. يرجى إبلاغ إدارة المركز بأي تغيير في مواعيد الحجز قبل 24 ساعة على الأقل.',
       cancellationPolicy: 'يمكن إلغاء أو تعديل الحجز مجاناً قبل 24 ساعة من موعد الفعالية.',
       receiptFooterNote: 'شكراً لاختياركم مركز مجرّة المجتمعي. يتمنى لكم فريق العمل فعالية ناجحة وملهمة!'
+    });
+
+    const formsConfig = await getJsonSetting('forms_config', {
+      shareIdea: {
+        active: true,
+        notificationEmail: 'majarracommunity@gmail.com',
+        title: 'شارك فكرتــك مع مركز مــجرة المجتمعي',
+        subtitle: 'هل لديك مهارة، أو فكرة لورشة، تدريب، محاضرة، نادي، جلسة حوارية، فعالية أو مبادرة يمكن أن تضيف قيمة لمجتمع مجرة؟'
+      },
+      workshopGen: {
+        active: true,
+        title: 'ورشة العمل والتدريب التفاعلي',
+        maxSeats: 30
+      }
     });
 
     const phoneRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_phone'`);
@@ -103,13 +142,68 @@ exports.getSettings = async (req, res, next) => {
       settings: {
         halls: hallsConfig,
         packages: packagesConfig,
+        pricingMatrix: await getJsonSetting('pricing_matrix', null),
+        bookingFields: await getJsonSetting('booking_fields', null),
+        recurringCoordination: await getJsonSetting('recurring_coordination', {
+          title: 'للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:',
+          noticeText: 'إذا كانت فعاليتك تتضمن جلسات متعددة أو دورية (مثل برنامج تدريبي، نادي قراءة، أو ورشات عمل متتابعة)، يرجى التواصل المباشر مع فريق التنسيق لتأكيد المواعيد وساعات الحجز.',
+          customPhone: '',
+          customWhatsapp: '',
+          useDefaultPhone: false,
+          whatsappText: 'مرحباً، أود التنسيق لحجز جلسات متعددة/دورية في مركز مجرة.'
+        }),
         site: siteConfig,
         policies: policiesConfig,
+        forms: formsConfig,
         adminPhone: phoneRow ? phoneRow.value : '+90 538 506 29 89',
-        adminEmail: emailRow ? emailRow.value : 'nur.beik1237@gmail.com',
+        adminEmail: emailRow ? emailRow.value : 'majarracommunity@gmail.com',
         adminInstagram: instaRow ? instaRow.value : 'https://www.instagram.com/majarracommunity/',
         adminFacebook: fbRow ? fbRow.value : ''
       }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/pricing-matrix - Update official pricing matrix
+exports.updatePricingMatrix = async (req, res, next) => {
+  try {
+    const { matrix } = req.body;
+    if (!matrix || typeof matrix !== 'object') {
+      return res.status(400).json({ success: false, message: 'بيانات جدول الأسعار غير صالحة' });
+    }
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('pricing_matrix', ?)`, [JSON.stringify(matrix)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'تحديث جدول أسعار القاعات المعتمد' },
+      ip: req.ip
+    });
+    res.json({ success: true, message: 'تم حفظ وتحديث جدول الأسعار بنجاح' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/admin/settings/halls - Fetch halls and pricing configuration
+exports.getHallsConfig = async (req, res, next) => {
+  try {
+    const hallsConfig = await getJsonSetting('halls_config', {
+      ofoq: { name: 'قاعة أفــُـق', cap: 25, status: 'active' },
+      diwan: { name: 'قاعة ديـــوان', cap: 30, status: 'active' },
+      sadeem: { name: 'قاعة ســديم', cap: 18, status: 'active' }
+    });
+    const packagesConfig = await getJsonSetting('packages_config', {});
+    const pricingMatrix = await getJsonSetting('pricing_matrix', null);
+    const bookingFields = await getJsonSetting('booking_fields', null);
+    res.json({
+      success: true,
+      halls: hallsConfig,
+      packages: packagesConfig,
+      pricingMatrix,
+      bookingFields
     });
   } catch (err) {
     next(err);
@@ -124,6 +218,13 @@ exports.updateHallsConfig = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'بيانات القاعات غير صالحة' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('halls_config', ?)`, [JSON.stringify(halls)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'إعدادات القاعات والسعات والأسعار' },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث كافة إعدادات وصور وسعات القاعات بنجاح' });
   } catch (err) {
     next(err);
@@ -138,6 +239,13 @@ exports.updatePackagesConfig = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'بيانات الباقات غير صالحة' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('packages_config', ?)`, [JSON.stringify(packages)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'إعدادات الباقات والأسعار' },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث إعدادات وأسعار ومميزات الباقات بنجاح' });
   } catch (err) {
     next(err);
@@ -147,11 +255,18 @@ exports.updatePackagesConfig = async (req, res, next) => {
 // PUT /api/admin/settings/site-info - Update site name, tagline, logo, announcement
 exports.updateSiteConfig = async (req, res, next) => {
   try {
-    const { site } = req.body;
+    const site = req.body?.site || req.body;
     if (!site || typeof site !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات هوية الموقع غير صالحة' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('site_config', ?)`, [JSON.stringify(site)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'هوية الموقع وشريط الإعلانات' },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث هوية ومعلومات شريط الإعلان في الموقع بنجاح' });
   } catch (err) {
     next(err);
@@ -161,42 +276,132 @@ exports.updateSiteConfig = async (req, res, next) => {
 // PUT /api/admin/settings/policies - Update terms, policies, receipt notes
 exports.updatePoliciesConfig = async (req, res, next) => {
   try {
-    const { policies } = req.body;
+    const policies = req.body?.policies || req.body;
     if (!policies || typeof policies !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات السياسات غير صالحة' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('policies_config', ?)`, [JSON.stringify(policies)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'الشروط وسياسة الإلغاء وسندات الحجز' },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث شروط الاستخدام وسياسة الإلغاء وسندات الحجز بنجاح' });
   } catch (err) {
     next(err);
   }
 };
 
-// PUT /api/admin/settings/pins - Update Staff & Master Super Admin PINs
-exports.updatePins = async (req, res, next) => {
+// PUT /api/admin/settings/forms - Update dynamic forms & event survey configs
+exports.updateFormsConfig = async (req, res, next) => {
   try {
-    const { staffPin, masterPin } = req.body;
-
-    if (staffPin) {
-      if (staffPin.length < 4) {
-        return res.status(400).json({ success: false, message: 'رمز الموظفين يجب أن لا يقل عن 4 أرقام' });
-      }
-      const hash = bcrypt.hashSync(staffPin, 10);
-      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('staff_pin', ?)`, [hash]);
+    const forms = req.body?.forms || req.body;
+    if (!forms || typeof forms !== 'object') {
+      return res.status(400).json({ success: false, message: 'بيانات الاستمارات غير صالحة' });
     }
-
-    if (masterPin) {
-      if (masterPin.length < 4) {
-        return res.status(400).json({ success: false, message: 'رمز المدير العام يجب أن لا يقل عن 4 أرقام' });
-      }
-      const hash = bcrypt.hashSync(masterPin, 10);
-      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('master_pin', ?)`, [hash]);
-    }
-
-    res.json({ success: true, message: 'تم حفظ وتشفير الرموز السرية الجديدة في قاعدة البيانات بنجاح' });
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('forms_config', ?)`, [JSON.stringify(forms)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'إعدادات الاستمارات والفعاليات' },
+      ip: req.ip
+    });
+    res.json({ success: true, message: 'تم حفظ وتحديث إعدادات الاستمارات والفعاليات العامة بنجاح' });
   } catch (err) {
     next(err);
   }
+};
+
+// GET /api/admin/settings/booking-fields - Get booking form fields configuration
+exports.getBookingFields = async (req, res, next) => {
+  try {
+    const row = await dbGet(`SELECT value FROM settings WHERE key = 'booking_fields'`);
+    let fields = null;
+    if (row && row.value) {
+      try { fields = JSON.parse(row.value); } catch (e) {}
+    }
+    res.json({ success: true, fields: fields || [] });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/booking-fields - Update booking form fields configuration
+exports.updateBookingFields = async (req, res, next) => {
+  try {
+    const rawFields = req.body.fields || req.body.bookingFields;
+    if (!rawFields || !Array.isArray(rawFields)) {
+      return res.status(400).json({ success: false, message: 'بيانات حقول الحجز غير صالحة' });
+    }
+    const standardKeys = [
+      'organizerName', 'whatsappNumber', 'email', 'executorName',
+      'eventType', 'attendeesCount', 'eventTitle', 'eventDescription'
+    ];
+    const dummyKeys = [
+      'q_media_coverage', 'q_media_package', 'q_extra_chairs', 'q_hall_compliance'
+    ];
+    const fields = rawFields.filter(f => !standardKeys.includes(f.id) && !dummyKeys.includes(f.id) && !f.isSystem);
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('booking_fields', ?)`, [JSON.stringify(fields)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'إدارة وتخصيص أسئلة وحقول نموذج الحجز' },
+      ip: req.ip
+    });
+    res.json({ success: true, message: 'تم حفظ وتحديث أسئلة وحقول نموذج الحجز بنجاح' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/admin/settings/recurring-coordination - Get recurring session coordination config
+exports.getRecurringCoordination = async (req, res, next) => {
+  try {
+    const config = await getJsonSetting('recurring_coordination', {
+      title: 'للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:',
+      noticeText: 'إذا كانت فعاليتك تتضمن جلسات متعددة أو دورية (مثل برنامج تدريبي، نادي قراءة، أو ورشات عمل متتابعة)، يرجى التواصل المباشر مع فريق التنسيق لتأكيد المواعيد وساعات الحجز.',
+      customPhone: '',
+      customWhatsapp: '',
+      useDefaultPhone: false,
+      whatsappText: 'مرحباً، أود التنسيق لحجز جلسات متعددة/دورية في مركز مجرة.'
+    });
+    res.json({ success: true, recurringCoordination: config });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/recurring-coordination - Update recurring session coordination config
+exports.updateRecurringCoordination = async (req, res, next) => {
+  try {
+    const config = req.body.recurringCoordination || req.body;
+    if (!config || typeof config !== 'object') {
+      return res.status(400).json({ success: false, message: 'بيانات التنسيق الدوري غير صالحة' });
+    }
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('recurring_coordination', ?)`, [JSON.stringify(config)]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'تنسيق الجلسات المتعددة والدورية' },
+      ip: req.ip
+    });
+    res.json({ success: true, message: 'تم حفظ وتحديث إعدادات تنسيق الجلسات المتعددة بنجاح' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/pins - Deprecated legacy endpoint
+exports.updatePins = async (req, res, next) => {
+  return res.status(400).json({
+    success: false,
+    message: 'تم إلغاء كلمات المرور العامة الموحدة. يرجى إدارة الحسابات وكلمات المرور من قسم إدارة المستخدمين.'
+  });
 };
 
 // PUT /api/admin/settings/phone - Update Official WhatsApp Phone
@@ -207,6 +412,13 @@ exports.updatePhone = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'رقم الهاتف مطلوب' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_phone', ?)`, [adminPhone]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'تحديث رقم الواتساب المعتمد', adminPhone },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث رقم الواتساب المعتمد بنجاح' });
   } catch (err) {
     next(err);
@@ -221,6 +433,13 @@ exports.updateEmail = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'بريد إلكتروني غير صالح' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_email', ?)`, [adminEmail]);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'تحديث البريد الإلكتروني للتواصل', adminEmail },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث البريد الإلكتروني المعتمد بنجاح' });
   } catch (err) {
     next(err);
@@ -237,6 +456,13 @@ exports.updateInstagram = async (req, res, next) => {
     if (adminFacebook !== undefined) {
       await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_facebook', ?)`, [adminFacebook]);
     }
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'تحديث روابط التواصل الاجتماعي' },
+      ip: req.ip
+    });
     res.json({ success: true, message: 'تم حفظ وتحديث حسابات ومواقع التواصل الاجتماعي بنجاح' });
   } catch (err) {
     next(err);
@@ -253,12 +479,13 @@ exports.getBioAdminData = async (req, res, next) => {
         subtitle: 'Majarra Community Center',
         bioDesc: 'مساحتك الملهِمة في إسطنبول لإقامة ورش العمل، المبادرات الشبابية، الاجتماعات، والفعاليات الثقافية والتعليمية 🚀',
         locationTitle: 'موقع مركز مجرة المجتمعي',
-        locationDesc: '__ osmanlı iş merkez __ غازي مختار باشا أمام محطة الترام',
+        locationDesc: '__ osmanlı iş مركز __ غازي مختار باشا أمام محطة الترام',
         videoTitle: 'From Idea to Reality | رحلة تحضير مركز مجرّة',
-        videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
+        videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        showVideo: 1
       };
     }
-    const links = await dbAll(`SELECT * FROM bio_links ORDER BY sortOrder ASC, id ASC`);
+    const links = await dbAll(`SELECT * FROM bio_links ORDER BY is_pinned DESC, sortOrder ASC, id ASC`);
     const events = await dbAll(`SELECT * FROM bio_events ORDER BY sortOrder ASC, id ASC`);
 
     res.json({
@@ -275,17 +502,19 @@ exports.getBioAdminData = async (req, res, next) => {
 // PUT /api/admin/settings/bio/profile - Update Bio Profile
 exports.updateBioProfile = async (req, res, next) => {
   try {
-    const { title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl } = req.body;
+    const { title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl, showVideo, avatarUrl } = req.body;
     const existing = await dbGet(`SELECT id FROM bio_profile LIMIT 1`);
+    const videoVisible = showVideo !== undefined ? (showVideo ? 1 : 0) : 1;
+    const avatar = avatarUrl || 'assets/majarra_official_icon.png';
     if (existing) {
       await dbRun(
-        `UPDATE bio_profile SET title=?, subtitle=?, bioDesc=?, locationTitle=?, locationDesc=?, videoTitle=?, videoUrl=?, instagramUrl=?, whatsappUrl=?, emailUrl=? WHERE id=?`,
-        [title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl, existing.id]
+        `UPDATE bio_profile SET title=?, subtitle=?, bioDesc=?, locationTitle=?, locationDesc=?, videoTitle=?, videoUrl=?, instagramUrl=?, whatsappUrl=?, emailUrl=?, showVideo=?, avatarUrl=? WHERE id=?`,
+        [title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl, videoVisible, avatar, existing.id]
       );
     } else {
       await dbRun(
-        `INSERT INTO bio_profile (title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl]
+        `INSERT INTO bio_profile (title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl, showVideo, avatarUrl) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [title, subtitle, bioDesc, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl, videoVisible, avatar]
       );
     }
     res.json({ success: true, message: 'تم تحديث معلومات ملف Bio بنجاح' });
@@ -297,13 +526,25 @@ exports.updateBioProfile = async (req, res, next) => {
 // POST /api/admin/settings/bio/links - Add Link
 exports.addBioLink = async (req, res, next) => {
   try {
-    const { title, url, icon, linkType, sortOrder, isActive } = req.body;
+    const { title, subtitle, url, icon, linkType, badge, is_pinned, expiry_date, is_permanent, sortOrder, isActive } = req.body;
     if (!title || !url) {
       return res.status(400).json({ success: false, message: 'العنوان والرابط مطلوبان' });
     }
     const result = await dbRun(
-      `INSERT INTO bio_links (title, url, icon, linkType, sortOrder, isActive) VALUES (?, ?, ?, ?, ?, ?)`,
-      [title, url, icon || 'fa-link', linkType || 'link', parseInt(sortOrder) || 0, isActive !== undefined ? (isActive ? 1 : 0) : 1]
+      `INSERT INTO bio_links (title, subtitle, url, icon, linkType, badge, is_pinned, expiry_date, is_permanent, sortOrder, isActive) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        title.trim(),
+        subtitle ? subtitle.trim() : '',
+        url.trim(),
+        icon || 'fa-link',
+        linkType || 'link',
+        badge ? badge.trim() : '',
+        is_pinned ? 1 : 0,
+        expiry_date ? String(expiry_date).trim() : null,
+        is_permanent ? 1 : 0,
+        parseInt(sortOrder) || 0,
+        isActive !== undefined ? (isActive ? 1 : 0) : 1
+      ]
     );
     res.json({ success: true, message: 'تمت إضافة الرابط بنجاح', id: result.id });
   } catch (err) {
@@ -315,23 +556,93 @@ exports.addBioLink = async (req, res, next) => {
 exports.updateBioLink = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { title, url, icon, linkType, sortOrder, isActive } = req.body;
-    await dbRun(
-      `UPDATE bio_links SET title=?, url=?, icon=?, linkType=?, sortOrder=?, isActive=? WHERE id=?`,
-      [title, url, icon, linkType, parseInt(sortOrder) || 0, isActive !== undefined ? (isActive ? 1 : 0) : 1, id]
-    );
+    const fields = req.body;
+    
+    // Dynamic query building to only update fields passed in req.body
+    const setClauses = [];
+    const values = [];
+
+    if (fields.title !== undefined) {
+      setClauses.push('title = ?');
+      values.push(fields.title.trim());
+    }
+    if (fields.subtitle !== undefined) {
+      setClauses.push('subtitle = ?');
+      values.push(fields.subtitle ? fields.subtitle.trim() : '');
+    }
+    if (fields.url !== undefined) {
+      setClauses.push('url = ?');
+      values.push(fields.url.trim());
+    }
+    if (fields.icon !== undefined) {
+      setClauses.push('icon = ?');
+      values.push(fields.icon);
+    }
+    if (fields.linkType !== undefined) {
+      setClauses.push('linkType = ?');
+      values.push(fields.linkType);
+    }
+    if (fields.badge !== undefined) {
+      setClauses.push('badge = ?');
+      values.push(fields.badge ? fields.badge.trim() : '');
+    }
+    if (fields.is_pinned !== undefined) {
+      setClauses.push('is_pinned = ?');
+      values.push(fields.is_pinned ? 1 : 0);
+    }
+    if (fields.expiry_date !== undefined) {
+      setClauses.push('expiry_date = ?');
+      values.push(fields.expiry_date ? String(fields.expiry_date).trim() : null);
+    }
+    if (fields.is_permanent !== undefined) {
+      setClauses.push('is_permanent = ?');
+      values.push(fields.is_permanent ? 1 : 0);
+    }
+    if (fields.sortOrder !== undefined) {
+      setClauses.push('sortOrder = ?');
+      values.push(parseInt(fields.sortOrder) || 0);
+    }
+    if (fields.isActive !== undefined) {
+      setClauses.push('isActive = ?');
+      values.push(fields.isActive ? 1 : 0);
+    }
+
+    if (setClauses.length === 0) {
+      return res.json({ success: true, message: 'لا توجد تغييرات للحفظ' });
+    }
+
+    values.push(id);
+    await dbRun(`UPDATE bio_links SET ${setClauses.join(', ')} WHERE id = ?`, values);
     res.json({ success: true, message: 'تم تحديث الرابط بنجاح' });
   } catch (err) {
     next(err);
   }
 };
 
-// DELETE /api/admin/settings/bio/links/:id - Delete Link
+// DELETE /api/admin/settings/bio/links/:id - Delete Link & Linked Form/Event
 exports.deleteBioLink = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await dbRun(`DELETE FROM bio_links WHERE id=?`, [id]);
-    res.json({ success: true, message: 'تم حذف الرابط بنجاح' });
+    const numId = parseInt(id, 10);
+    const targetId = isNaN(numId) ? id : numId;
+
+    const link = await dbGet(`SELECT * FROM bio_links WHERE id=? OR id=?`, [id, targetId]);
+    await dbRun(`DELETE FROM bio_links WHERE id=? OR id=?`, [id, targetId]);
+
+    if (link && link.url && link.url.includes('/e/')) {
+      const parts = link.url.split('/e/');
+      const slug = parts[parts.length - 1].trim();
+      if (slug) {
+        const slugNum = parseInt(slug, 10);
+        const targetSlug = isNaN(slugNum) ? slug : slugNum;
+        await dbRun(`DELETE FROM event_registrations WHERE event_id = ? OR event_id = ?`, [slug, targetSlug]);
+        await dbRun(`DELETE FROM events WHERE id = ? OR id = ? OR slug = ?`, [slug, targetSlug, slug]);
+        await dbRun(`DELETE FROM responses WHERE form_id = ? OR form_id = ?`, [slug, targetSlug]);
+        await dbRun(`DELETE FROM forms WHERE id = ? OR id = ? OR slug = ?`, [slug, targetSlug, slug]);
+      }
+    }
+
+    res.json({ success: true, message: 'تم حذف الرابط والاستمارة المرتبطة به بنجاح 🗑️' });
   } catch (err) {
     next(err);
   }
@@ -340,13 +651,20 @@ exports.deleteBioLink = async (req, res, next) => {
 // POST /api/admin/settings/bio/events - Add Weekly Event
 exports.addBioEvent = async (req, res, next) => {
   try {
-    const { title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder, isActive } = req.body;
-    if (!title) {
-      return res.status(400).json({ success: false, message: 'عنوان الفعالية مطلوب' });
-    }
+    const { title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder, isActive, registration_deadline } = req.body;
+    const finalTitle = title ? String(title).trim() : 'فعالية جديدة';
+    const finalType = eventType ? String(eventType).trim() : '🎓 ورشة عمل تخصصية';
+    const finalDate = eventDate ? String(eventDate).trim() : 'الآن';
+    const finalTime = eventTime ? String(eventTime).trim() : 'طوال اليوم';
+    const finalHall = hallName ? String(hallName).trim() : 'قاعة أفــُـق';
+    const finalRegUrl = registrationUrl ? String(registrationUrl).trim() : '#';
+    const finalSort = parseInt(sortOrder) || 1;
+    const finalActive = isActive !== undefined ? (isActive ? 1 : 0) : 1;
+    const finalDeadline = registration_deadline ? String(registration_deadline).trim() : null;
+
     const result = await dbRun(
-      `INSERT INTO bio_events (title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder, isActive) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [title, eventType || '🎓 ورشة عمل تخصصية', eventDate, eventTime, hallName || 'قاعة أفــُـق', registrationUrl || '#', parseInt(sortOrder) || 0, isActive !== undefined ? (isActive ? 1 : 0) : 1]
+      `INSERT INTO bio_events (title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder, isActive, registration_deadline) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [finalTitle, finalType, finalDate, finalTime, finalHall, finalRegUrl, finalSort, finalActive, finalDeadline]
     );
     res.json({ success: true, message: 'تمت إضافة الفعالية بنجاح', id: result.id });
   } catch (err) {
@@ -358,10 +676,23 @@ exports.addBioEvent = async (req, res, next) => {
 exports.updateBioEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder, isActive } = req.body;
+    const numId = parseInt(id, 10);
+    const targetId = isNaN(numId) ? id : numId;
+
+    const { title, eventType, eventDate, eventTime, hallName, registrationUrl, sortOrder, isActive, registration_deadline } = req.body;
+    const finalTitle = title ? String(title).trim() : 'فعالية جديدة';
+    const finalType = eventType ? String(eventType).trim() : '🎓 ورشة عمل تخصصية';
+    const finalDate = eventDate ? String(eventDate).trim() : 'الآن';
+    const finalTime = eventTime ? String(eventTime).trim() : 'حسب التنسيق';
+    const finalHall = hallName ? String(hallName).trim() : 'قاعة أفــُـق';
+    const finalRegUrl = registrationUrl ? String(registrationUrl).trim() : '#';
+    const finalSort = parseInt(sortOrder) || 1;
+    const finalActive = isActive !== undefined ? (isActive ? 1 : 0) : 1;
+    const finalDeadline = registration_deadline !== undefined ? (registration_deadline ? String(registration_deadline).trim() : null) : null;
+
     await dbRun(
-      `UPDATE bio_events SET title=?, eventType=?, eventDate=?, eventTime=?, hallName=?, registrationUrl=?, sortOrder=?, isActive=? WHERE id=?`,
-      [title, eventType, eventDate, eventTime, hallName, registrationUrl, parseInt(sortOrder) || 0, isActive !== undefined ? (isActive ? 1 : 0) : 1, id]
+      `UPDATE bio_events SET title=?, eventType=?, eventDate=?, eventTime=?, hallName=?, registrationUrl=?, sortOrder=?, isActive=?, registration_deadline=? WHERE id=? OR id=?`,
+      [finalTitle, finalType, finalDate, finalTime, finalHall, finalRegUrl, finalSort, finalActive, finalDeadline, id, targetId]
     );
     res.json({ success: true, message: 'تم تحديث بيانات الفعالية بنجاح' });
   } catch (err) {
@@ -373,11 +704,113 @@ exports.updateBioEvent = async (req, res, next) => {
 exports.deleteBioEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await dbRun(`DELETE FROM bio_events WHERE id=?`, [id]);
+    const numId = parseInt(id, 10);
+    const targetId = isNaN(numId) ? id : numId;
+    await dbRun(`DELETE FROM bio_events WHERE id=? OR id=?`, [id, targetId]);
     res.json({ success: true, message: 'تم حذف الفعالية بنجاح' });
   } catch (err) {
     next(err);
   }
 };
+
+// --- VERIFIED PERSISTENT BACKUP & RESTORE ENGINE ---
+
+const bundleProjectZip = async (trigger = 'manual', actorEmail = 'system') => {
+  const res = await backupService.createVerifiedBackup(trigger, actorEmail);
+  return res.latestZipPath;
+};
+
+exports.bundleProjectZip = bundleProjectZip;
+
+// GET /api/admin/settings/backup/info
+exports.getBackupInfo = async (req, res, next) => {
+  try {
+    const zipPath = backupService.LATEST_ZIP_PATH;
+    if (!fs.existsSync(zipPath)) {
+      await backupService.createVerifiedBackup('auto_startup', req.user?.email || 'system');
+    }
+    const stats = fs.statSync(zipPath);
+    const fileSizeMb = (stats.size / (1024 * 1024)).toFixed(2);
+    const backupsList = backupService.listBackups();
+
+    res.json({
+      success: true,
+      filename: 'majarra-site-latest.zip',
+      fileSize: `${fileSizeMb} MB`,
+      fileSizeBytes: stats.size,
+      lastModified: stats.mtime,
+      downloadUrl: '/api/admin/settings/backup/download',
+      backups: backupsList
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/admin/settings/backup/generate
+exports.generateBackupZip = async (req, res, next) => {
+  try {
+    const actorEmail = req.user?.email || 'admin';
+    const backupRes = await backupService.createVerifiedBackup('manual', actorEmail);
+    const stats = fs.statSync(backupRes.latestZipPath);
+    const fileSizeMb = (stats.size / (1024 * 1024)).toFixed(2);
+
+    res.json({
+      success: true,
+      message: 'تم إنشاء وفحص النسخة الاحتياطية المؤمّنة بنجاح!',
+      filename: backupRes.fileName,
+      fileSize: `${fileSizeMb} MB`,
+      lastModified: stats.mtime,
+      integrity: backupRes.dbVerification?.integrity || 'ok',
+      rowCounts: backupRes.dbVerification?.counts || {},
+      externalStorage: backupRes.externalStorage,
+      downloadUrl: '/api/admin/settings/backup/download'
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/admin/settings/backup/download
+exports.downloadBackupZip = async (req, res, next) => {
+  try {
+    const requestedFile = req.query.file ? path.basename(String(req.query.file)) : 'majarra-site-latest.zip';
+    const targetPath = path.join(BACKUPS_DIR, requestedFile);
+    if (!fs.existsSync(targetPath)) {
+      await backupService.createVerifiedBackup('manual', req.user?.email || 'admin');
+    }
+    const finalPath = fs.existsSync(targetPath) ? targetPath : backupService.LATEST_ZIP_PATH;
+    res.download(finalPath, path.basename(finalPath), (err) => {
+      if (err && !res.headersSent) {
+        res.status(500).send('خطأ أثناء تحميل ملف النسخة الاحتياطية');
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/admin/settings/backup/restore
+exports.restoreBackup = async (req, res, next) => {
+  try {
+    const { fileName } = req.body || {};
+    const safeName = fileName ? path.basename(String(fileName)) : 'majarra-site-latest.zip';
+    const sourcePath = path.join(BACKUPS_DIR, safeName);
+    if (!fs.existsSync(sourcePath)) {
+      return res.status(404).json({ success: false, message: 'ملف النسخة الاحتياطية المطلوب غير موجود' });
+    }
+    const summary = await backupService.restoreFromBackup(sourcePath, {
+      actorEmail: req.user?.email || 'admin'
+    });
+    res.json({
+      success: true,
+      message: 'تمت استعادة قاعدة البيانات والمرفقات وفحص سلامتها بنجاح (مع حفظ نسخة أمان تلقائية قبل الاستعادة)',
+      restore: summary
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 
 

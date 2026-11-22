@@ -94,6 +94,21 @@
     <!-- MAIN UNIFIED VISITOR SECTION: CALENDAR FIRST, THEN HALL CARDS -->
     <section id="halls-section" class="tab-content active">
 
+      <!-- TOP GLASS SWITCHER: HALLS & EVENTS VS PC WORKSTATIONS -->
+      <div class="booking-type-glass-switcher" style="margin-bottom: 24px; display: flex; justify-content: center; position: relative; z-index: 5;">
+        <div style="background: rgba(18, 23, 38, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 6px; display: inline-flex; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);">
+          <a href="#halls-section" class="btn-type-switch active" style="padding: 10px 20px; border-radius: 12px; font-size: 0.88rem; font-weight: 800; color: #ffffff; background: linear-gradient(135deg, #74214d 0%, #5b21b6 100%); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(116, 33, 77, 0.35);">
+            <i class="fa-solid fa-building-columns"></i>
+            <span>حجز القاعات والفعاليات</span>
+          </a>
+          <a href="/pc-booking.html" class="btn-type-switch" style="padding: 10px 20px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; color: #94a3b8; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s ease;">
+            <i class="fa-solid fa-desktop" style="color: #a367dc;"></i>
+            <span>حجز محطات الـ PC الثلاث</span>
+            <span style="background: rgba(163, 103, 220, 0.18); color: #c084fc; border: 1px solid rgba(163, 103, 220, 0.35); padding: 2px 7px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;">3 محطات</span>
+          </a>
+        </div>
+      </div>
+
       <!-- 1. TOP SECTION HEADER FOR HALLS -->
       <div class="section-header halls-main-header">
         <h2 data-i18n="hallsSectionHeading">قاعات ومساحات مركز مجرّة</h2>
@@ -187,6 +202,45 @@
             </div>
           </div>
         </div>
+
+        <!-- Facility 5: PC Workstations (3 identical luxury workstations) -->
+        <div class="hall-card hall-card-pc" style="border: 1px solid rgba(163, 103, 220, 0.35); background: linear-gradient(180deg, rgba(18, 23, 38, 0.95) 0%, rgba(11, 15, 25, 0.98) 100%);">
+          <div class="hall-image-wrapper" style="position: relative; overflow: hidden; background: radial-gradient(circle at 50% 40%, rgba(116, 33, 77, 0.35) 0%, rgba(15, 23, 42, 0.9) 100%); display: flex; align-items: center; justify-content: center; min-height: 180px;">
+            <div style="text-align: center; padding: 24px 16px;">
+              <div style="width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, rgba(163, 103, 220, 0.25), rgba(116, 33, 77, 0.35)); border: 1px solid rgba(163, 103, 220, 0.4); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; box-shadow: 0 8px 24px rgba(163, 103, 220, 0.25);">
+                <i class="fa-solid fa-desktop" style="font-size: 1.8rem; color: #c084fc;"></i>
+              </div>
+              <div style="display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                <span style="font-size: 0.72rem; font-weight: 800; color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 12px; display: inline-flex; align-items: center; gap: 4px;">
+                  <i class="fa-solid fa-circle" style="font-size: 0.4rem;"></i> 3 محطات متطابقة
+                </span>
+                <span style="font-size: 0.72rem; font-weight: 700; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 12px;">
+                  RTX 4070 • 165Hz
+                </span>
+              </div>
+            </div>
+            <span class="hall-capacity-badge" style="background: rgba(11, 15, 25, 0.85); border: 1px solid rgba(163, 103, 220, 0.4); color: #c084fc;">
+              <i class="fa-solid fa-microchip"></i> 3 محطات فردية
+            </span>
+          </div>
+          <div class="hall-body">
+            <div class="hall-body-content">
+              <h3 class="hall-card-title" style="color: #ffffff; display: flex; align-items: center; justify-content: space-between;">
+                <span>محطات العمل والـ PC الاحترافية</span>
+                <span style="font-size: 0.75rem; color: #a367dc; font-weight: 700; background: rgba(163, 103, 220, 0.12); padding: 2px 8px; border-radius: 6px;">PC-01, 02, 03</span>
+              </h3>
+              <p class="hall-card-desc" style="color: #94a3b8; font-size: 0.88rem; line-height: 1.5;">
+                أجهزة فائقة الأداء للمصممين والمبرمجين وصناع المحتوى. شاشات 2K 165Hz، معالجات Core i7، كروت RTX 4070 وإنترنت ألياف ضوئية فائق السرعة.
+              </p>
+            </div>
+            <div class="hall-footer">
+              <a href="/pc-booking.html" class="btn btn-primary btn-hall-booking" style="background: linear-gradient(135deg, #74214d 0%, #a367dc 100%); text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span>حجز محطة عمل الآن</span>
+                <i class="fa-solid fa-arrow-left"></i>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -206,7 +260,7 @@
               </span>
             </div>
             <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 0.84rem;">
-              <span data-i18n="authPhoneLabel">رقم التأكيد المعتمد:</span> <strong id="admin-phone-display" dir="ltr" style="color: var(--brand-gold);">+90 538 506 29 89</strong>
+              <span data-i18n="authPhoneLabel">رقم التأكيد المعتمد:</span> <strong id="admin-phone-display" dir="ltr" style="color: var(--brand-gold);">05XX XXX XX XX</strong>
             </p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center;">
@@ -814,7 +868,7 @@
                 <div class="form-grid">
                   <div class="form-group">
                     <label for="cfg-admin-phone"><i class="fa-brands fa-whatsapp" style="color: #25D366;"></i> رقم الواتساب المعتمد *</label>
-                    <input type="text" id="cfg-admin-phone" value="+90 538 506 29 89" required dir="ltr">
+                    <input type="text" id="cfg-admin-phone" placeholder="05XX XXX XX XX" value="" required dir="ltr">
                   </div>
                   <div class="form-group">
                     <label for="cfg-admin-email"><i class="fa-solid fa-envelope" style="color: var(--brand-purple);"></i> البريد الإلكتروني المعتمد *</label>
@@ -1128,7 +1182,7 @@
                 <label for="bio-cfg-wa" style="font-weight: 700; font-size: 0.84rem; color: #cbd5e1; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
                   <i class="fa-brands fa-whatsapp" style="color: #25D366; font-size: 1.05rem;"></i> رقم / رابط الواتساب *
                 </label>
-                <input type="text" id="bio-cfg-wa" placeholder="https://wa.me/905385062989" dir="ltr" class="form-control" style="border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.12); padding: 10px 14px; color: #fff; font-size: 0.9rem; font-weight: 700;">
+                <input type="text" id="bio-cfg-wa" placeholder="05XX XXX XX XX" dir="ltr" class="form-control" style="border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.12); padding: 10px 14px; color: #fff; font-size: 0.9rem; font-weight: 700;">
               </div>
 
               <div class="form-group full-width" style="grid-column: 1 / -1;">
@@ -1593,14 +1647,14 @@
         <div class="clean-voucher-footer">
           <div class="clean-footer-text" style="width: 100%;">
             <p><i class="fa-solid fa-location-dot"></i> يرجى الحضور قبل الموعد بـ 15 دقيقة للتجهيز وإتمام الترتيبات.</p>
-            <p><i class="fa-brands fa-whatsapp"></i> الواتساب المعتمد: <strong id="ticket-phone-display" dir="ltr">+90 538 506 29 89</strong> | البريد: <strong id="ticket-email-display" dir="ltr">majarracommunity@gmail.com</strong></p>
+            <p><i class="fa-brands fa-whatsapp"></i> الواتساب المعتمد: <strong id="ticket-phone-display" dir="ltr">05XX XXX XX XX</strong> | البريد: <strong id="ticket-email-display" dir="ltr">majarracommunity@gmail.com</strong></p>
           </div>
         </div>
 
       </div>
 
       <div class="modal-actions noprint" style="flex-wrap: wrap; gap: 10px;">
-        <button class="btn btn-primary" onclick="if(activeTicketBooking && activeTicketBooking.id){ window.open('/voucher/' + String(activeTicketBooking.id).replace(/#/g, ''), '_blank'); }" style="background: linear-gradient(135deg, #7c3aed, #581c87); color: white; font-weight: 800; font-size: 0.95rem; padding: 10px 20px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الإيصال في صفحة مستقلة (A4)</button>
+        <button class="btn btn-primary" onclick="if(activeTicketBooking && activeTicketBooking.id){ window.open('/voucher/' + String(activeTicketBooking.id).replace(/#/g, '') + '?from=public', '_blank'); }" style="background: linear-gradient(135deg, #7c3aed, #581c87); color: white; font-weight: 800; font-size: 0.95rem; padding: 10px 20px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الإيصال في صفحة مستقلة (A4)</button>
         <button class="btn btn-outline" onclick="downloadTicketPDF(this)" style="font-weight: 700;"><i class="fa-solid fa-file-pdf"></i> تحميل PDF</button>
         <button class="btn btn-outline" onclick="printTicket(this)" style="font-weight: 700;"><i class="fa-solid fa-print"></i> طباعة</button>
         <button class="btn btn-outline" onclick="closeTicketModal()">إغلاق</button>
@@ -1655,7 +1709,7 @@
       </div>
 
       <div class="social-icons-wrapper">
-        <a id="footer-whatsapp-link" href="https://wa.me/905385062989" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب (+90 538 506 29 89)">
+        <a id="footer-whatsapp-link" href="#" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب">
           <i class="fa-brands fa-whatsapp"></i>
         </a>
 
