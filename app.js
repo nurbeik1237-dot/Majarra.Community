@@ -52,6 +52,32 @@ window.runButtonAction = async function(btn, loadingText, asyncFn) {
   }
 };
 
+// UNIFIED MAJARRA CONFIRMATION DIALOG WRAPPER
+async function showAppConfirm(opts) {
+  const options = typeof opts === 'string' ? { message: opts } : (opts || {});
+  if (typeof window !== 'undefined' && typeof window.showMajarraConfirm === 'function') {
+    return await window.showMajarraConfirm(options);
+  }
+  if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+    return window.confirm(options.message || 'هل أنت متأكد من المتابعة؟');
+  }
+  return true;
+}
+window.showAppConfirm = showAppConfirm;
+if (typeof window !== 'undefined') {
+  window.showConfirmModal = function({ title, message, confirmText, cancelText, confirmColor, onConfirm }) {
+    showAppConfirm({
+      title,
+      message,
+      confirmText,
+      cancelText,
+      isDanger: confirmColor === '#ef4444' || confirmColor === 'danger' || true
+    }).then(confirmed => {
+      if (confirmed && typeof onConfirm === 'function') onConfirm();
+    });
+  };
+}
+
 // --- UNIFIED TURKISH PHONE FORMATTER (11 DIGITS: 05XXXXXXXXX) ---
 function formatTurkishPhone11(raw) {
   if (!raw) return '';
@@ -1385,10 +1411,18 @@ function loadInitialDemoData() {
   saveBookingsToStorage();
 }
 
-function loadDemoData() {
-  if (confirm('هل ترغب في إعادة تحميل البيانات التجريبية المعتمدة للموقع؟')) {
+async function loadDemoData() {
+  const confirmed = await showAppConfirm({
+    title: 'إعادة تحميل البيانات التجريبية',
+    message: 'هل ترغب في إعادة تحميل البيانات التجريبية المعتمدة للموقع؟',
+    confirmText: 'نعم، إعادة التحميل',
+    cancelText: 'إلغاء الأمر',
+    isDanger: false,
+    icon: 'fa-rotate'
+  });
+  if (confirmed) {
     loadInitialDemoData();
-    alert('تم تحميل البيانات التجريبية بنجاح!');
+    if (typeof Toast !== 'undefined') Toast.show('success', 'تم تحميل البيانات التجريبية بنجاح!');
   }
 }
 
@@ -1773,8 +1807,16 @@ async function authenticateAdmin() {
   document.getElementById('authError').style.display = 'block';
 }
 
-function adminLogout() {
-  if (confirm('هل تأكد رغبتك في تسجيل الخروج من لوحة التحكم؟')) {
+async function adminLogout() {
+  const confirmed = await showAppConfirm({
+    title: 'تسجيل الخروج',
+    message: 'هل تأكد رغبتك في تسجيل الخروج من لوحة التحكم؟',
+    confirmText: 'تسجيل الخروج',
+    cancelText: 'البقاء في اللوحة',
+    isDanger: true,
+    icon: 'fa-right-from-bracket'
+  });
+  if (confirmed) {
     sessionStorage.removeItem(AUTH_KEY);
     sessionStorage.removeItem(SUPER_AUTH_KEY);
     localStorage.removeItem('adminToken');
@@ -2113,12 +2155,14 @@ function downloadSiteBackupZip() {
 }
 
 async function restoreSiteBackup() {
-  const confirmed = confirm(
-    '⚠️ تحذير أمني هام:\n\n' +
-    'استعادة النسخة الاحتياطية ستستبدل قاعدة البيانات الحالية ومرفقاتها بمحتويات ملف النسخة الاحتياطية (majarra-site-latest.zip).\n' +
-    'سيتم إنشاء نسخة أمان تلقائية قبل تنفيذ عملية الاستعادة.\n\n' +
-    'هل أنت متأكد تماماً من رغبتك في الاستعادة الآن؟'
-  );
+  const confirmed = await showAppConfirm({
+    title: 'استعادة النسخة الاحتياطية',
+    message: '⚠️ تحذير أمني هام:\nاستعادة النسخة الاحتياطية ستستبدل قاعدة البيانات الحالية ومرفقاتها بمحتويات ملف النسخة الاحتياطية.\nسيتم إنشاء نسخة أمان تلقائية قبل تنفيذ عملية الاستعادة.\nهل أنت متأكد تماماً من رغبتك في الاستعادة الآن؟',
+    confirmText: 'نعم، استعادة النسخة',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-triangle-exclamation'
+  });
   if (!confirmed) return;
 
   try {
@@ -3618,7 +3662,15 @@ async function deleteBookingField(fieldId) {
 
   const field = window.MAJARRA_BOOKING_FIELDS[idx];
   if (field.isSystem) {
-    if (confirm(`حقل "${field.label}" هو حقل أساسي في المنظومة (مرتبط بسندات الحجز والتقويم الإلكتروني) ولا يمكن حذفه نهائياً حفاظاً على سلامة البيانات.\n\nهل ترغب في تعطيله وإخفائه من نموذج الحجز بدلاً من الحذف؟`)) {
+    const confirmed = await showAppConfirm({
+      title: 'تعطيل حقل أساسي',
+      message: `حقل "${field.label}" هو حقل أساسي في المنظومة (مرتبط بسندات الحجز والتقويم الإلكتروني) ولا يمكن حذفه نهائياً حفاظاً على سلامة البيانات.\n\nهل ترغب في تعطيله وإخفائه من نموذج الحجز بدلاً من الحذف؟`,
+      confirmText: 'نعم، تعطيل الحقل',
+      cancelText: 'إلغاء',
+      isDanger: false,
+      icon: 'fa-eye-slash'
+    });
+    if (confirmed) {
       field.active = false;
       localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
       renderBookingFieldsAdminUI();
@@ -3628,7 +3680,15 @@ async function deleteBookingField(fieldId) {
     return;
   }
 
-  if (confirm(`هل أنت متأكد من حذف السؤال "${field.label}" نهائياً من النموذج؟`)) {
+  const confirmed = await showAppConfirm({
+    title: 'حذف حقل من النموذج',
+    message: `هل أنت متأكد من حذف السؤال "${field.label}" نهائياً من النموذج؟`,
+    confirmText: 'نعم، حذف السؤال',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-trash-can'
+  });
+  if (confirmed) {
     window.MAJARRA_BOOKING_FIELDS.splice(idx, 1);
     localStorage.setItem('majarra_booking_fields', JSON.stringify(window.MAJARRA_BOOKING_FIELDS));
     renderBookingFieldsAdminUI();
@@ -3729,7 +3789,15 @@ async function syncBookingFieldsFromServer() {
 }
 
 async function resetBookingFieldsToDefault() {
-  if (confirm('هل أنت متأكد من تفريغ كافة الأسئلة المخصصة والعودة لنموذج الحجز بالأسئلة الأساسية فقط؟')) {
+  const confirmed = await showAppConfirm({
+    title: 'استعادة النموذج الأصلي',
+    message: 'هل أنت متأكد من تفريغ كافة الأسئلة المخصصة والعودة لنموذج الحجز بالأسئلة الأساسية فقط؟',
+    confirmText: 'نعم، استعادة النموذج الأصلي',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-rotate-left'
+  });
+  if (confirmed) {
     window.MAJARRA_BOOKING_FIELDS = [];
     localStorage.setItem('majarra_booking_fields', JSON.stringify([]));
     renderBookingFieldsAdminUI();
@@ -8922,7 +8990,15 @@ async function deleteActivityItem(type, rawId, secondaryId, title) {
     confirmMsg = `هل أنت متأكد من حذف سجل الفعالية "${label}" نهائياً؟`;
   }
 
-  if (!confirm(confirmMsg)) return;
+  const confirmed = await showAppConfirm({
+    title: type === 'pc' ? 'إلغاء وحذف حجز الجهاز' : (type === 'hall' ? 'إلغاء وحذف حجز القاعة' : 'حذف السجل نهائياً'),
+    message: confirmMsg,
+    confirmText: 'نعم، حذف السجل 🗑️',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-trash-can'
+  });
+  if (!confirmed) return;
 
   try {
     const headersReq = {};
@@ -8989,7 +9065,15 @@ async function confirmDeleteCurrentMember() {
   const name = m.full_name || 'العضو';
   const memberCode = m.member_id || '';
   const confirmMsg = `هل أنت متأكد من حذف العضو "${name}" (${memberCode}) نهائياً من سجل المجتمع؟\nلا يمكن التراجع عن هذا الإجراء وسيتم مسح كافة سجلاته المرتبطة.`;
-  if (!confirm(confirmMsg)) return;
+  const confirmed = await showAppConfirm({
+    title: 'حذف العضو نهائياً',
+    message: confirmMsg,
+    confirmText: 'نعم، حذف العضو نهائياً 🗑️',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-user-xmark'
+  });
+  if (!confirmed) return;
 
   try {
     const headersReq = {};
@@ -18219,15 +18303,15 @@ async function deleteCurrentMonthlyActivity() {
     }
   };
 
-  if (typeof showConfirmModal === 'function') {
-    showConfirmModal({
-      title: 'حذف النشاط من الخطة الشهرية',
-      message: `هل أنت متأكد من حذف نشاط "${act.title}" وكافة الالتزامات المرتبطة به؟`,
-      confirmText: 'نعم، احذف النشاط',
-      confirmColor: '#ef4444',
-      onConfirm: confirmDelete
-    });
-  } else if (confirm(`هل أنت متأكد من حذف نشاط "${act.title}"؟`)) {
+  const confirmed = await showAppConfirm({
+    title: 'حذف النشاط من الخطة الشهرية',
+    message: `هل أنت متأكد من حذف نشاط "${act.title}" وكافة الالتزامات المرتبطة به؟`,
+    confirmText: 'نعم، احذف النشاط',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-calendar-xmark'
+  });
+  if (confirmed) {
     await confirmDelete();
   }
 }
@@ -18866,9 +18950,15 @@ async function clearAllCompletedTasks() {
   const completedTasks = teamTasksCache.filter((t) => t.is_completed);
   if (completedTasks.length === 0) return;
 
-  if (!confirm(`هل أنت متأكد من مسح وحذف كافة المهام المكتملة (${completedTasks.length} مهمة) نهائياً؟`)) {
-    return;
-  }
+  const confirmed = await showAppConfirm({
+    title: 'مسح كافة المهام المكتملة',
+    message: `هل أنت متأكد من مسح وحذف كافة المهام المكتملة (${completedTasks.length} مهمة) نهائياً؟`,
+    confirmText: 'نعم، مسح المهام 🧹',
+    cancelText: 'إلغاء الأمر',
+    isDanger: true,
+    icon: 'fa-trash-can'
+  });
+  if (!confirmed) return;
 
   try {
     const res = await fetch('/api/admin/team-tasks/completed/all', {
@@ -18898,7 +18988,15 @@ async function deleteTeamTaskItem(taskId) {
 
   if (task.source === 'activity_item') {
     const confirmMsg = `هل أنت متأكد من حذف الالتزام "${task.task_text}" من نشاط "${task.activity_title}"؟`;
-    if (!confirm(confirmMsg)) return;
+    const confirmed = await showAppConfirm({
+      title: 'حذف الالتزام',
+      message: confirmMsg,
+      confirmText: 'نعم، حذف',
+      cancelText: 'إلغاء الأمر',
+      isDanger: true,
+      icon: 'fa-trash-can'
+    });
+    if (!confirmed) return;
   }
 
   try {
