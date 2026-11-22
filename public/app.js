@@ -8163,20 +8163,100 @@ async function loadArchiveMonthlyDashboard() {
 }
 
 let currentViewingMemberData = null;
+let currentTimelineFilter = 'all';
+let currentMemberTimelineItems = [];
+
+function copyCurrentMemberCode() {
+  if (currentViewingMemberData && currentViewingMemberData.member) {
+    const code = currentViewingMemberData.member.member_id || '';
+    if (code) {
+      if (typeof copyToClipboard === 'function') {
+        copyToClipboard(code, `تم نسخ كود العضوية: ${code}`);
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(code);
+        if (typeof Toast !== 'undefined') Toast.show('success', `تم نسخ كود العضوية: ${code}`);
+      }
+    }
+  }
+}
+window.copyCurrentMemberCode = copyCurrentMemberCode;
+
+function getMemberInitials(name) {
+  if (!name || typeof name !== 'string') return 'ع';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].substring(0, 2);
+  const first = parts[0][0] || '';
+  const second = parts[1] ? (parts[1][0] || '') : '';
+  return (first + second) || 'ع';
+}
+window.getMemberInitials = getMemberInitials;
+
+function filterMemberTimeline(category) {
+  currentTimelineFilter = category;
+  document.querySelectorAll('.prof-filter-pill').forEach(btn => btn.classList.remove('active'));
+  const activeBtn = document.getElementById(`prof-filter-${category}`);
+  if (activeBtn) activeBtn.classList.add('active');
+  renderMemberTimelineList();
+}
+window.filterMemberTimeline = filterMemberTimeline;
+
+function renderMemberTimelineList() {
+  const container = document.getElementById('prof-timeline-list');
+  if (!container) return;
+
+  const items = currentTimelineFilter === 'all'
+    ? currentMemberTimelineItems
+    : currentMemberTimelineItems.filter(item => item.category === currentTimelineFilter);
+
+  if (!items || items.length === 0) {
+    container.innerHTML = `
+      <div class="prof-timeline-empty">
+        <i class="fa-regular fa-folder-open"></i>
+        <p>لا توجد نشاطات مسجلة ضمن هذا القسم</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = items.map(item => `
+    <div class="prof-timeline-card" ${item.clickable ? `onclick="${item.clickAction}" style="cursor: pointer;"` : ''}>
+      <div class="prof-timeline-card-main">
+        <div class="prof-timeline-icon" style="color: ${item.iconColor}; background: ${item.iconBg};">
+          <i class="${item.icon}"></i>
+        </div>
+        <div class="prof-timeline-info">
+          <div class="prof-timeline-title">
+            <span>${item.title}</span>
+            ${item.clickable ? '<i class="fa-solid fa-arrow-up-right-from-square prof-timeline-ext-icon"></i>' : ''}
+          </div>
+          <div class="prof-timeline-meta">
+            <span>${item.subtitle}</span>
+          </div>
+        </div>
+      </div>
+      <div class="prof-timeline-side">
+        <span class="prof-timeline-badge ${item.badgeClass}">${item.badgeText}</span>
+        ${item.canToggle ? `
+          <button type="button" class="prof-timeline-toggle-btn ${item.isAttended ? 'attended' : ''}" onclick="event.stopPropagation(); toggleMemberEventAttendance('${item.rawId}', ${item.isAttended ? 0 : 1})" title="${item.isAttended ? 'إلغاء التحضير' : 'تأكيد الحضور'}">
+            <i class="fa-solid ${item.isAttended ? 'fa-check' : 'fa-user-check'}"></i>
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+window.renderMemberTimelineList = renderMemberTimelineList;
 
 function switchProfSubTab(tabName) {
-  const tabs = ['attendance', 'events', 'pc', 'halls', 'notes'];
-  tabs.forEach(t => {
-    const btn = document.getElementById(`prof-tab-btn-${t}`);
-    const panel = document.getElementById(`prof-tab-panel-${t}`);
-    if (btn) {
-      if (t === tabName) btn.classList.add('active');
-      else btn.classList.remove('active');
-    }
-    if (panel) {
-      panel.style.display = (t === tabName) ? 'block' : 'none';
-    }
-  });
+  if (tabName === 'attendance' || tabName === 'events') {
+    filterMemberTimeline('events');
+  } else if (tabName === 'pc') {
+    filterMemberTimeline('pc');
+  } else if (tabName === 'halls') {
+    filterMemberTimeline('halls');
+  } else {
+    filterMemberTimeline('all');
+  }
 }
 window.switchProfSubTab = switchProfSubTab;
 
@@ -8229,6 +8309,9 @@ async function openMemberProfilePage(memberId) {
     const bName = document.getElementById('prof-page-breadcrumb-name');
     if (bName) bName.innerText = `${m.full_name || 'عضو'} (${m.member_id || 'MEM'})`;
 
+    const elAvatar = document.getElementById('prof-page-avatar');
+    if (elAvatar) elAvatar.innerHTML = `<span>${getMemberInitials(m.full_name)}</span>`;
+
     const elName = document.getElementById('prof-page-name');
     if (elName) elName.innerText = m.full_name || 'عضو مجتمع';
 
@@ -8243,13 +8326,29 @@ async function openMemberProfilePage(memberId) {
     }
 
     const elIdBadge = document.getElementById('prof-page-id-badge');
-    if (elIdBadge) elIdBadge.innerText = m.member_id || 'MEM-000';
+    if (elIdBadge) elIdBadge.innerText = m.member_id || 'MEM-0000';
 
     const elTypeBadge = document.getElementById('prof-page-type-badge');
-    if (elTypeBadge) elTypeBadge.innerText = m.membership_type || 'عضو عادي';
+    if (elTypeBadge) elTypeBadge.innerText = m.membership_type || 'عضو مجتمع';
 
     const elTypeSelect = document.getElementById('prof-page-type-select');
-    if (elTypeSelect) elTypeSelect.value = m.membership_type || 'عضو عادي';
+    if (elTypeSelect) {
+      const val = m.membership_type || 'عضو عادي';
+      let found = false;
+      for (let i = 0; i < elTypeSelect.options.length; i++) {
+        if (elTypeSelect.options[i].value === val) {
+          found = true;
+          break;
+        }
+      }
+      if (!found && val) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.innerText = val;
+        elTypeSelect.appendChild(opt);
+      }
+      elTypeSelect.value = val;
+    }
 
     const cleanPhone = (m.phone || '').replace(/[^0-9]/g, '');
     const waLink = cleanPhone ? `https://wa.me/${cleanPhone}` : '#';
@@ -8308,220 +8407,139 @@ async function openMemberProfilePage(memberId) {
     const kpiHalls = document.getElementById('prof-page-kpi-halls');
     if (kpiHalls) kpiHalls.innerText = String(hallBookings.length);
 
-    const evBadge = document.getElementById('prof-page-events-count-badge');
-    if (evBadge) evBadge.innerText = String(regCount);
+    // Build Unified Activity Timeline Items
+    const timeline = [];
 
-    const logBadge = document.getElementById('prof-page-logs-count-badge');
-    if (logBadge) logBadge.innerText = String(attLogs.length);
+    // 1. Attendance Logs (Field attendance in center)
+    attLogs.forEach(l => {
+      timeline.push({
+        type: 'attendance',
+        category: 'events',
+        date: l.attendance_date || '',
+        timestamp: l.attendance_date ? new Date(l.attendance_date).getTime() : 0,
+        title: `حضور وتفقد: ${l.event_title || l.notes || 'لقاء مجتمعي'}`,
+        subtitle: `${l.attendance_date || '-'} • ${l.month_label || 'سجل تفقد المركز'} • كود ${l.record_id || 'ATT'}`,
+        icon: 'fa-solid fa-clipboard-user',
+        iconColor: '#34d399',
+        iconBg: 'rgba(16, 185, 129, 0.12)',
+        badgeText: 'حاضر ✓',
+        badgeClass: 'status-attended',
+        rawId: l.id,
+        recordCode: l.record_id,
+        clickable: false
+      });
+    });
 
-    const pcBadge = document.getElementById('prof-page-pc-count-badge');
-    if (pcBadge) pcBadge.innerText = String(pcBookings.length);
+    // 2. Event Registrations (Website forms)
+    history.forEach(h => {
+      const isAtt = (h.attended == 1 || h.attended === '1');
+      const regDate = h.registered_at ? h.registered_at.replace('T', ' ').substring(0, 10) : '';
+      timeline.push({
+        type: 'event_reg',
+        category: 'events',
+        date: regDate,
+        timestamp: h.registered_at ? new Date(h.registered_at).getTime() : 0,
+        title: `تسجيل فعالية: ${h.event_title || 'فعالية مجتمعية'}`,
+        subtitle: `${regDate || '-'} • كود ${h.checkin_code || '-'}`,
+        icon: 'fa-solid fa-calendar-check',
+        iconColor: '#38bdf8',
+        iconBg: 'rgba(56, 189, 248, 0.12)',
+        badgeText: isAtt ? 'حضر ✓' : 'لم يحضر',
+        badgeClass: isAtt ? 'status-attended' : 'status-absent',
+        rawId: h.id,
+        recordCode: h.checkin_code,
+        canToggle: true,
+        isAttended: isAtt,
+        clickable: false
+      });
+    });
 
-    const hallBadge = document.getElementById('prof-page-halls-count-badge');
-    if (hallBadge) hallBadge.innerText = String(hallBookings.length);
+    // 3. PC Workstations Bookings
+    pcBookings.forEach(p => {
+      const durLabel = (p.duration_hours == 1 || p.duration_hours === '1') ? 'ساعة واحدة' : ((p.duration_hours == 2 || p.duration_hours === '2') ? 'ساعتان' : (p.duration_hours ? `${p.duration_hours} ساعات` : 'ساعة واحدة'));
+      let statusBadgeText = 'قيد المراجعة ⏳';
+      let statusBadgeClass = 'status-pending';
+      if (p.status === 'accepted') { statusBadgeText = 'مؤكد ✓'; statusBadgeClass = 'status-accepted'; }
+      else if (p.status === 'completed') { statusBadgeText = 'مكتمل 🏁'; statusBadgeClass = 'status-completed'; }
+      else if (p.status === 'rejected' || p.status === 'cancelled') { statusBadgeText = 'ملغي ✗'; statusBadgeClass = 'status-cancelled'; }
 
-    // Initial sub-tab selection:
-    if (attLogs.length > 0) {
-      switchProfSubTab('attendance');
-    } else if (history.length > 0) {
-      switchProfSubTab('events');
-    } else if (pcBookings.length > 0) {
-      switchProfSubTab('pc');
-    } else if (hallBookings.length > 0) {
-      switchProfSubTab('halls');
-    } else {
-      switchProfSubTab('attendance');
-    }
+      const timeLabel = (p.start_time && p.end_time) ? `${p.start_time} - ${p.end_time}` : '';
+      const desc = p.purpose ? ` • الغرض: ${p.purpose}${p.purpose_details ? ' (' + p.purpose_details + ')' : ''}` : '';
 
-    // Render Website Events Table
-    const evTbody = document.getElementById('prof-page-events-tbody');
-    if (evTbody) {
-      if (history.length === 0) {
-        evTbody.innerHTML = `
-          <tr>
-            <td colspan="4" style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.82rem;">
-              <i class="fa-solid fa-calendar-xmark" style="font-size: 1.4rem; margin-bottom: 6px; display: block; opacity: 0.5;"></i>
-              لم يسجل العضو في أي استمارات على الموقع حتى الآن
-            </td>
-          </tr>
-        `;
-      } else {
-        evTbody.innerHTML = history.map(h => {
-          const isAtt = (h.attended == 1 || h.attended === '1');
-          const toggleBtn = isAtt
-            ? `<button type="button" class="btn btn-sm" onclick="toggleMemberEventAttendance('${h.id}', 0)" style="height: 28px; background: rgba(16, 185, 129, 0.12); color: #34d399; font-weight: 700; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; padding: 0 10px; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;" title="إلغاء التحضير"><i class="fa-solid fa-circle-check"></i> <span>حاضر</span></button>`
-            : `<button type="button" class="btn btn-sm" onclick="toggleMemberEventAttendance('${h.id}', 1)" style="height: 28px; background: rgba(148, 163, 184, 0.08); color: #94a3b8; font-weight: 700; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 0 10px; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;" title="تأكيد الحضور"><i class="fa-solid fa-circle-xmark"></i> <span>لم يحضر</span></button>`;
+      timeline.push({
+        type: 'pc',
+        category: 'pc',
+        date: p.booking_date || '',
+        timestamp: p.booking_date ? new Date(`${p.booking_date}T${p.start_time || '00:00'}`).getTime() : 0,
+        title: `حجز محطة العمل ${p.station_id || 'PC'}`,
+        subtitle: `${p.booking_date || '-'} • ${timeLabel} (${durLabel}) • كود ${p.id}${desc}`,
+        icon: 'fa-solid fa-desktop',
+        iconColor: '#c084fc',
+        iconBg: 'rgba(163, 103, 220, 0.12)',
+        badgeText: statusBadgeText,
+        badgeClass: statusBadgeClass,
+        rawId: p.id,
+        recordCode: p.id,
+        clickable: true,
+        clickAction: `showPcBookingDetailsModal('${p.id}')`
+      });
+    });
 
-          return `
-            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='transparent'">
-              <td style="padding: 10px 14px; font-weight: 700; color: #ffffff; font-size: 0.84rem;">${h.event_title || 'فعالية مجتمعية'}</td>
-              <td style="padding: 10px 12px; text-align: center; color: #94a3b8; font-size: 0.78rem;">
-                ${h.registered_at ? h.registered_at.replace('T', ' ').substring(0, 16) : '-'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center;">
-                <span class="attendance-code-pill" style="font-size: 0.76rem !important; padding: 2px 8px !important; letter-spacing: 0.5px !important; color: #38bdf8 !important; background: rgba(56, 189, 248, 0.12) !important; border: 1px solid rgba(56, 189, 248, 0.28) !important; border-radius: 6px;">${h.checkin_code || '-'}</span>
-              </td>
-              <td style="padding: 10px 12px; text-align: center;">
-                ${toggleBtn}
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
+    // 4. Hall Bookings
+    hallBookings.forEach(b => {
+      let statusBadgeText = 'قيد المراجعة ⏳';
+      let statusBadgeClass = 'status-pending';
+      if (b.status === 'accepted') { statusBadgeText = 'مؤكد ✓'; statusBadgeClass = 'status-accepted'; }
+      else if (b.status === 'completed') { statusBadgeText = 'مكتمل 🏁'; statusBadgeClass = 'status-completed'; }
+      else if (b.status === 'rejected' || b.status === 'cancelled') { statusBadgeText = 'ملغي ✗'; statusBadgeClass = 'status-cancelled'; }
 
-    // Render Attendance Log Table (سجل الحضور والتفقد الميداني بالمركز)
-    const logTbody = document.getElementById('prof-page-logs-tbody');
-    if (logTbody) {
-      if (attLogs.length === 0) {
-        logTbody.innerHTML = `
-          <tr>
-            <td colspan="6" style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.82rem;">
-              <i class="fa-solid fa-clipboard-user" style="font-size: 1.4rem; margin-bottom: 6px; display: block; opacity: 0.5;"></i>
-              لا توجد قيود حضور ميداني مسجلة لهذا العضو حتى الآن
-            </td>
-          </tr>
-        `;
-      } else {
-        logTbody.innerHTML = attLogs.map(l => `
-          <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='transparent'">
-            <td style="padding: 10px 12px; text-align: center;">
-              <span class="attendance-code-pill" style="font-size: 0.76rem !important; padding: 2px 8px !important; letter-spacing: 0.5px !important; color: #34d399 !important; background: rgba(16, 185, 129, 0.12) !important; border: 1px solid rgba(16, 185, 129, 0.28) !important; border-radius: 6px;">${l.record_id || 'ATT-000'}</span>
-            </td>
-            <td style="padding: 10px 14px; font-weight: 700; color: #ffffff; font-size: 0.84rem;">
-              ${l.event_title || l.notes || 'لقاء مجتمعي'}
-            </td>
-            <td style="padding: 10px 12px; text-align: center; color: #cbd5e1; font-size: 0.78rem;">
-              ${l.attendance_date || '-'}
-            </td>
-            <td style="padding: 10px 12px; text-align: center; color: #94a3b8; font-size: 0.78rem;">
-              ${l.month_label || '-'}
-            </td>
-            <td style="padding: 10px 12px; text-align: center;">
-              <span style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 10px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
-                <i class="fa-solid fa-circle-check" style="font-size: 0.7rem;"></i> حاضر
-              </span>
-            </td>
-            <td style="padding: 10px 14px; color: #94a3b8; font-size: 0.78rem;">
-              ${l.notes || '-'}
-            </td>
-          </tr>
-        `).join('');
-      }
-    }
+      const timeLabel = (b.startTime && b.endTime) ? `${b.startTime} - ${b.endTime}` : '';
+      const hallLabel = b.hallName ? `قاعة ${b.hallName}` : 'قاعة المركز';
 
-    // Render PC Workstations Bookings Table (سجل حجوزات محطات العمل)
-    const pcTbody = document.getElementById('prof-page-pc-tbody');
-    if (pcTbody) {
-      if (pcBookings.length === 0) {
-        pcTbody.innerHTML = `
-          <tr>
-            <td colspan="8" style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.82rem;">
-              <i class="fa-solid fa-desktop" style="font-size: 1.4rem; margin-bottom: 6px; display: block; opacity: 0.5;"></i>
-              لا توجد حجوزات لمحطات الـ PC مسجلة لهذا العضو حتى الآن
-            </td>
-          </tr>
-        `;
-      } else {
-        pcTbody.innerHTML = pcBookings.map(b => {
-          let statusBadge = '<span style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">قيد المراجعة ⏳</span>';
-          if (b.status === 'accepted') {
-            statusBadge = '<span style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مؤكد ✓</span>';
-          } else if (b.status === 'completed') {
-            statusBadge = '<span style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مكتمل 🏁</span>';
-          } else if (b.status === 'rejected' || b.status === 'cancelled') {
-            statusBadge = '<span style="background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">ملغي ✗</span>';
-          }
+      timeline.push({
+        type: 'hall',
+        category: 'halls',
+        date: b.startDate || '',
+        timestamp: b.startDate ? new Date(`${b.startDate}T${b.startTime || '00:00'}`).getTime() : 0,
+        title: `حجز ${hallLabel} — ${b.eventTitle || 'فعالية'}`,
+        subtitle: `${b.startDate || '-'} • ${timeLabel} • كود ${b.id}`,
+        icon: 'fa-solid fa-building-user',
+        iconColor: '#f59e0b',
+        iconBg: 'rgba(245, 158, 11, 0.12)',
+        badgeText: statusBadgeText,
+        badgeClass: statusBadgeClass,
+        rawId: b.id,
+        recordCode: b.id,
+        clickable: true,
+        clickAction: `showBookingDetailsModal('${b.id}')`
+      });
+    });
 
-          const durationText = (b.duration_hours == 1 || b.duration_hours === '1') ? 'ساعة واحدة' : ((b.duration_hours == 2 || b.duration_hours === '2') ? 'ساعتان' : (b.duration_hours ? `${b.duration_hours} ساعات` : 'ساعة واحدة'));
+    // Sort Newest to Oldest
+    timeline.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0) || (b.date || '').localeCompare(a.date || ''));
 
-          return `
-            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s; cursor: pointer;" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='transparent'" onclick="showPcBookingDetailsModal('${b.id}')">
-              <td style="padding: 10px 12px; text-align: center;">
-                <span class="attendance-code-pill" style="font-size: 0.76rem !important; padding: 2px 8px !important; letter-spacing: 0.5px !important; color: #c084fc !important; background: rgba(163, 103, 220, 0.12) !important; border: 1px solid rgba(163, 103, 220, 0.28) !important; border-radius: 6px;">${b.id}</span>
-              </td>
-              <td style="padding: 10px 12px; text-align: center; font-weight: 800; color: #ffffff;">
-                ${b.station_id || '-'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center; color: #cbd5e1; font-size: 0.78rem;">
-                ${b.booking_date || '-'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center; color: #38bdf8; font-family: monospace; font-size: 0.82rem; direction: ltr;">
-                ${b.start_time || '-'} – ${b.end_time || '-'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center; color: #94a3b8; font-size: 0.78rem;">
-                ${durationText}
-              </td>
-              <td style="padding: 10px 14px; font-weight: 600; color: #cbd5e1; font-size: 0.82rem;">
-                ${b.purpose || '-'}${b.purpose_details ? ' - ' + b.purpose_details : ''}
-              </td>
-              <td style="padding: 10px 12px; text-align: center;">
-                ${statusBadge}
-              </td>
-              <td style="padding: 10px 12px; text-align: center;">
-                <button type="button" class="btn btn-sm" onclick="event.stopPropagation(); showPcBookingDetailsModal('${b.id}')" style="height: 28px; background: rgba(163, 103, 220, 0.12); color: #c084fc; font-weight: 700; border: 1px solid rgba(163, 103, 220, 0.3); border-radius: 6px; padding: 0 10px; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
-                  <i class="fa-solid fa-eye"></i> <span>تفاصيل</span>
-                </button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
+    currentMemberTimelineItems = timeline;
 
-    // Render Hall Bookings Table (سجل حجوزات القاعات)
-    const hallTbody = document.getElementById('prof-page-halls-tbody');
-    if (hallTbody) {
-      if (hallBookings.length === 0) {
-        hallTbody.innerHTML = `
-          <tr>
-            <td colspan="7" style="text-align: center; padding: 24px; color: #94a3b8; font-size: 0.82rem;">
-              <i class="fa-solid fa-building-user" style="font-size: 1.4rem; margin-bottom: 6px; display: block; opacity: 0.5;"></i>
-              لا توجد حجوزات للقاعات مسجلة لهذا العضو حتى الآن
-            </td>
-          </tr>
-        `;
-      } else {
-        hallTbody.innerHTML = hallBookings.map(b => {
-          let statusBadge = '<span style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">قيد المراجعة ⏳</span>';
-          if (b.status === 'accepted') {
-            statusBadge = '<span style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مؤكد ✓</span>';
-          } else if (b.status === 'completed') {
-            statusBadge = '<span style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">مكتمل 🏁</span>';
-          } else if (b.status === 'rejected' || b.status === 'cancelled') {
-            statusBadge = '<span style="background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.28); font-weight: 700; font-size: 0.75rem; padding: 3px 8px; border-radius: 6px;">ملغي ✗</span>';
-          }
+    // Update Filter Counter Badges
+    const countAll = timeline.length;
+    const countEvents = timeline.filter(t => t.category === 'events').length;
+    const countPc = timeline.filter(t => t.category === 'pc').length;
+    const countHalls = timeline.filter(t => t.category === 'halls').length;
 
-          return `
-            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s; cursor: pointer;" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='transparent'" onclick="showBookingDetailsModal('${b.id}')">
-              <td style="padding: 10px 12px; text-align: center;">
-                <span class="attendance-code-pill" style="font-size: 0.76rem !important; padding: 2px 8px !important; letter-spacing: 0.5px !important; color: #fbbf24 !important; background: rgba(245, 158, 11, 0.12) !important; border: 1px solid rgba(245, 158, 11, 0.28) !important; border-radius: 6px;">${b.id}</span>
-              </td>
-              <td style="padding: 10px 14px; font-weight: 700; color: #ffffff; font-size: 0.84rem;">
-                ${b.eventTitle || 'حجز قاعة'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center; color: #cbd5e1; font-size: 0.80rem;">
-                ${b.hallName || '-'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center; color: #94a3b8; font-size: 0.78rem;">
-                ${b.startDate || '-'}
-              </td>
-              <td style="padding: 10px 12px; text-align: center; color: #38bdf8; font-family: monospace; font-size: 0.82rem; direction: ltr;">
-                ${b.startTime || ''} – ${b.endTime || ''}
-              </td>
-              <td style="padding: 10px 12px; text-align: center;">
-                ${statusBadge}
-              </td>
-              <td style="padding: 10px 12px; text-align: center;">
-                <button type="button" class="btn btn-sm" onclick="event.stopPropagation(); showBookingDetailsModal('${b.id}')" style="height: 28px; background: rgba(245, 158, 11, 0.12); color: #fbbf24; font-weight: 700; border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; padding: 0 10px; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
-                  <i class="fa-solid fa-eye"></i> <span>تفاصيل</span>
-                </button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
+    const elCountAll = document.getElementById('timeline-count-all');
+    if (elCountAll) elCountAll.innerText = String(countAll);
+
+    const elCountEvents = document.getElementById('timeline-count-events');
+    if (elCountEvents) elCountEvents.innerText = String(countEvents);
+
+    const elCountPc = document.getElementById('timeline-count-pc');
+    if (elCountPc) elCountPc.innerText = String(countPc);
+
+    const elCountHalls = document.getElementById('timeline-count-halls');
+    if (elCountHalls) elCountHalls.innerText = String(countHalls);
+
+    // Reset filter to 'all' and render
+    filterMemberTimeline('all');
 
   } catch (err) {
     console.error('openMemberProfilePage error:', err);
