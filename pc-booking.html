@@ -1929,6 +1929,13 @@
       updateCheckoutSummary();
     }
 
+    function getArabicDurationLabel(dur) {
+      if (dur === 1) return 'ساعة واحدة';
+      if (dur === 2) return 'ساعتان';
+      if (dur >= 3 && dur <= 10) return `${dur} ساعات`;
+      return `${dur} ساعة`;
+    }
+
     function populateEndTimeOptions(startTime, autoSelectFirst = true) {
       const endSelectEl = document.getElementById('pc-end-time-select');
       if (!endSelectEl) return;
@@ -1953,8 +1960,10 @@
       const startM = timeToMinutes(startTime);
       const validEndTimes = [];
 
-      // Sessions can be 1, 2, or 3 hours maximum
-      for (let dur = 1; dur <= 3; dur++) {
+      // Sessions can extend from 1 hour up to closing time (19:00)
+      const maxPossibleDuration = Math.floor((closingM - startM) / 60);
+
+      for (let dur = 1; dur <= maxPossibleDuration; dur++) {
         const candEndM = startM + (dur * 60);
         if (candEndM > closingM) break; // Exceeds closing time (19:00)
 
@@ -1987,8 +1996,11 @@
       validEndTimes.forEach(item => {
         const opt = document.createElement('option');
         opt.value = item.time;
-        const durLabel = item.duration === 1 ? 'ساعة واحدة' : (item.duration === 2 ? 'ساعتان' : '3 ساعات');
-        opt.innerText = `${formatArabicTime(item.time)} (${durLabel})`;
+        const durLabel = getArabicDurationLabel(item.duration);
+        const isClosing = (timeToMinutes(item.time) === closingM);
+        opt.innerText = isClosing
+          ? `${formatArabicTime(item.time)} (${durLabel} — نهاية الدوام)`
+          : `${formatArabicTime(item.time)} (${durLabel})`;
         endSelectEl.appendChild(opt);
       });
 
@@ -2033,7 +2045,7 @@
       const bannerMain = document.getElementById('selected-slot-preview') || document.getElementById('slot-banner-main');
 
       if (selectedStartTime && selectedEndTime) {
-        const durationLabel = selectedDuration === 1 ? 'ساعة واحدة' : (selectedDuration === 2 ? 'ساعتان' : '3 ساعات');
+        const durationLabel = getArabicDurationLabel(selectedDuration);
         const timeText = `${formatArabicTime(selectedStartTime)} — ${formatArabicTime(selectedEndTime)} (${durationLabel})`;
         const dateName = formatArabicDate(selectedDate);
 
@@ -2056,7 +2068,7 @@
       const textEl = document.getElementById('checkout-summary-text');
       if (!textEl) return;
       if (selectedStationId && selectedDate && selectedStartTime && selectedEndTime) {
-        const durText = selectedDuration === 1 ? 'ساعة واحدة' : (selectedDuration === 2 ? 'ساعتان' : '3 ساعات');
+        const durText = getArabicDurationLabel(selectedDuration);
         const timeText = `${formatArabicTime(selectedStartTime)} – ${formatArabicTime(selectedEndTime)}`;
         const dateText = formatArabicDate(selectedDate);
         textEl.innerHTML = `<span class="summary-station-badge">${selectedStationId}</span> • ${dateText} • ${timeText} (${durText})`;
@@ -2204,7 +2216,7 @@
       document.getElementById('pass-station-name').innerText = b.station_id;
       document.getElementById('pass-date').innerText = b.booking_date;
       document.getElementById('pass-time').innerText = `${formatArabicTime(b.start_time)} — ${formatArabicTime(b.end_time)}`;
-      const durText = b.duration_hours === 1 ? 'ساعة واحدة' : (b.duration_hours === 2 ? 'ساعتان' : `${b.duration_hours} ساعات`);
+      const durText = getArabicDurationLabel(b.duration_hours || 1);
       document.getElementById('pass-duration').innerText = durText;
 
       const waMsg = encodeURIComponent(`مرحباً مركز مجرّة المجتمعي، أود المتابعة بخصوص طلب حجز محطة العمل كود: ${b.id} باسم: ${b.user_name} (${b.station_id}) بتاريخ: ${b.booking_date}`);

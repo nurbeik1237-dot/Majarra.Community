@@ -294,8 +294,8 @@ exports.createPublicBooking = async (req, res, next) => {
 
     // 4. Validate Duration and Times
     const duration = parseInt(duration_hours, 10);
-    if (![1, 2, 3].includes(duration)) {
-      return res.status(400).json({ success: false, message: 'مدة الحجز المسموحة هي ساعة أو ساعتان أو 3 ساعات فقط' });
+    if (isNaN(duration) || duration < 1 || duration > 10) {
+      return res.status(400).json({ success: false, message: 'مدة الحجز يجب أن تكون ساعة واحدة على الأقل وضمن ساعات العمل الرسمية' });
     }
 
     if (!/^\d{2}:\d{2}$/.test(start_time)) {
