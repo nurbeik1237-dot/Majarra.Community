@@ -1826,50 +1826,39 @@
       if (!startSelectEl) return;
       startSelectEl.innerHTML = '';
 
-      if (!allSlots || allSlots.length === 0) {
-        startSelectEl.innerHTML = '<option value="">لا توجد فترات عمل مجدولة في هذا اليوم</option>';
-        selectedStartTime = null;
-        selectedEndTime = null;
-        resetEndTimeSelect('لا توجد فترات متاحة');
-        updateSlotPreview();
-        validateStep2NextButton();
-        return;
-      }
-
       let activeBooked = [];
       if (availabilityData && availabilityData.stations && selectedStationId) {
         const st = availabilityData.stations.find(s => s.id === selectedStationId);
         if (st && st.bookedIntervals) activeBooked = st.bookedIntervals;
       }
 
-      // Center strictly closes at 19:00 (1140 minutes). No slots may end after 19:00.
-      const closingM = Math.min(
-        (availabilityData && availabilityData.workingHours)
-          ? timeToMinutes(availabilityData.workingHours.end || '19:00')
-          : 1140,
-        1140
-      );
+      // Center working hours from settings or fallback (09:00 - 20:00)
+      const workStartStr = (availabilityData && availabilityData.workingHours && availabilityData.workingHours.start) || '09:00';
+      const workEndStr = (availabilityData && availabilityData.workingHours && availabilityData.workingHours.end) || '20:00';
+      const startMin = timeToMinutes(workStartStr);
+      const closingM = timeToMinutes(workEndStr);
 
       const todayStr = new Date().toISOString().slice(0, 10);
       const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
 
-      // Filter slots that have at least 1 hour available before closing time
-      const availableStartSlots = [];
-      allSlots.forEach(slotStart => {
-        const startM = timeToMinutes(slotStart);
-        const minEndM = startM + 60; // minimum session is 1 hour
+      // Build complete hour-by-hour list from startMin up to (closingM - 60)
+      const fullHourlySlots = [];
+      for (let t = startMin; t <= closingM - 60; t += 60) {
+        fullHourlySlots.push(minutesToTime(t));
+      }
 
-        const isPastToday = (selectedDate === todayStr && startM < nowMin);
-        const exceedsClosing = (minEndM > closingM);
-        const hasCollision = activeBooked.some(b => isTimeOverlap(slotStart, minutesToTime(minEndM), b.start, b.end));
+      // Merge any additional slots from allSlots if present
+      if (allSlots && Array.isArray(allSlots) && allSlots.length > 0) {
+        allSlots.forEach(s => {
+          if (!fullHourlySlots.includes(s) && timeToMinutes(s) >= startMin && timeToMinutes(s) <= closingM - 60) {
+            fullHourlySlots.push(s);
+          }
+        });
+        fullHourlySlots.sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
+      }
 
-        if (!isPastToday && !exceedsClosing && !hasCollision) {
-          availableStartSlots.push(slotStart);
-        }
-      });
-
-      if (availableStartSlots.length === 0) {
-        startSelectEl.innerHTML = '<option value="">لا تتوفر ساعات عمل شاغرة اليوم</option>';
+      if (fullHourlySlots.length === 0) {
+        startSelectEl.innerHTML = '<option value="">لا توجد فترات عمل مجدولة في هذا اليوم</option>';
         selectedStartTime = null;
         selectedEndTime = null;
         resetEndTimeSelect('لا توجد فترات متاحة');
@@ -1883,18 +1872,52 @@
       defaultOpt.innerText = 'اختر ساعة البدء...';
       startSelectEl.appendChild(defaultOpt);
 
-      availableStartSlots.forEach(slot => {
+      let availableCount = 0;
+
+      fullHourlySlots.forEach(slot => {
+        const slotM = timeToMinutes(slot);
+        const minEndM = slotM + 60;
         const opt = document.createElement('option');
         opt.value = slot;
-        // Clean Arabic time display without parentheses or clutter, e.g. "10:00 ص"
-        opt.innerText = formatArabicTime(slot);
+
+        // Check conditions
+        const isPastToday = (selectedDate === todayStr && slotM < nowMin);
+        const isBooked = activeBooked.some(b => isTimeOverlap(slot, minutesToTime(minEndM), b.start, b.end));
+
+        if (isBooked) {
+          opt.disabled = true;
+          opt.innerText = `${formatArabicTime(slot)} (محجوز)`;
+          opt.style.color = '#94a3b8';
+          opt.style.background = '#0f172a';
+        } else if (isPastToday) {
+          opt.disabled = true;
+          opt.innerText = `${formatArabicTime(slot)} (انتهى الموعد اليوم)`;
+          opt.style.color = '#64748b';
+          opt.style.background = '#0f172a';
+        } else {
+          opt.disabled = false;
+          opt.innerText = `${formatArabicTime(slot)}`;
+          availableCount++;
+        }
+
         startSelectEl.appendChild(opt);
       });
 
-      // Preserve previously selected start slot if still available
-      if (selectedStartTime && availableStartSlots.includes(selectedStartTime)) {
-        startSelectEl.value = selectedStartTime;
-        populateEndTimeOptions(selectedStartTime, false);
+      if (availableCount === 0) {
+        defaultOpt.innerText = 'كافة ساعات الدوام محجوزة اليوم في هذه المحطة';
+      }
+
+      // Preserve previously selected start slot if still available and not disabled
+      if (selectedStartTime && fullHourlySlots.includes(selectedStartTime)) {
+        const chosenOpt = startSelectEl.querySelector(`option[value="${selectedStartTime}"]`);
+        if (chosenOpt && !chosenOpt.disabled) {
+          startSelectEl.value = selectedStartTime;
+          populateEndTimeOptions(selectedStartTime, false);
+        } else {
+          selectedStartTime = null;
+          selectedEndTime = null;
+          resetEndTimeSelect('حدد ساعة البدء أولاً...');
+        }
       } else {
         selectedStartTime = null;
         selectedEndTime = null;
@@ -1949,23 +1972,16 @@
         if (st && st.bookedIntervals) activeBooked = st.bookedIntervals;
       }
 
-      // Closing time strictly capped at 19:00
-      const closingM = Math.min(
-        (availabilityData && availabilityData.workingHours)
-          ? timeToMinutes(availabilityData.workingHours.end || '19:00')
-          : 1140,
-        1140
-      );
-
+      const workEndStr = (availabilityData && availabilityData.workingHours && availabilityData.workingHours.end) || '20:00';
+      const closingM = timeToMinutes(workEndStr);
       const startM = timeToMinutes(startTime);
-      const validEndTimes = [];
 
-      // Sessions can extend from 1 hour up to closing time (19:00)
       const maxPossibleDuration = Math.floor((closingM - startM) / 60);
+      const validEndTimes = [];
 
       for (let dur = 1; dur <= maxPossibleDuration; dur++) {
         const candEndM = startM + (dur * 60);
-        if (candEndM > closingM) break; // Exceeds closing time (19:00)
+        if (candEndM > closingM) break;
 
         const candEndTime = minutesToTime(candEndM);
         // Check if the whole interval collides with existing booking
@@ -1982,7 +1998,7 @@
       }
 
       if (validEndTimes.length === 0) {
-        endSelectEl.innerHTML = '<option value="">لا تتوفر ساعات انتهاء متاحة</option>';
+        endSelectEl.innerHTML = '<option value="">لا تتوفر ساعات انتهاء متاحة بعد هذا الوقت</option>';
         endSelectEl.disabled = true;
         selectedEndTime = null;
         return;
@@ -2010,7 +2026,6 @@
         const found = validEndTimes.find(v => v.time === selectedEndTime);
         selectedDuration = found ? found.duration : 1;
       } else if (autoSelectFirst && validEndTimes.length > 0) {
-        // Auto-select the first logical end time (1 hour) for instant smooth flow
         selectedEndTime = validEndTimes[0].time;
         selectedDuration = validEndTimes[0].duration;
         endSelectEl.value = selectedEndTime;

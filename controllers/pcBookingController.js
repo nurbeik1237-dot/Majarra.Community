@@ -69,10 +69,10 @@ async function getPcConfig() {
       { id: 'PC-02', name: 'محطة العمل 02', isMaintenance: false },
       { id: 'PC-03', name: 'محطة العمل 03', isMaintenance: false }
     ],
-    workingHours: { start: '10:00', end: '19:00' },
+    workingHours: { start: '09:00', end: '20:00' },
     allowedDays: [1, 2, 3, 4, 5], // Monday=1 to Friday=5
     sharedSpecs: 'المعالج: Intel Core i7 14th Gen\nكرت الشاشة: NVIDIA GeForce RTX 4070 12GB\nالذاكرة العشوائية: 32GB DDR5 5600MHz High-Speed\nسعة التخزين: 1TB NVMe M.2 SSD فائقة السرعة\nالشاشة: 27 بوصة IPS QHD 165Hz احترافية للتصميم والمونتاج\nالاتصال: خط ألياف ضوئية فائق السرعة مخصص للأبحاث والأعمال',
-    maxDurationHours: 3,
+    maxDurationHours: 11,
     questions: []
   };
 
@@ -80,7 +80,11 @@ async function getPcConfig() {
     const row = await dbGet(`SELECT value FROM settings WHERE key = 'pc_workstations_config'`);
     if (row && row.value) {
       const parsed = JSON.parse(row.value);
-      return { ...defaultCfg, ...parsed };
+      const merged = { ...defaultCfg, ...parsed };
+      if (!merged.workingHours || !merged.workingHours.start || !merged.workingHours.end) {
+        merged.workingHours = { start: '09:00', end: '20:00' };
+      }
+      return merged;
     }
   } catch (e) {}
   return defaultCfg;
@@ -294,7 +298,7 @@ exports.createPublicBooking = async (req, res, next) => {
 
     // 4. Validate Duration and Times
     const duration = parseInt(duration_hours, 10);
-    if (isNaN(duration) || duration < 1 || duration > 10) {
+    if (isNaN(duration) || duration < 1 || duration > 12) {
       return res.status(400).json({ success: false, message: 'مدة الحجز يجب أن تكون ساعة واحدة على الأقل وضمن ساعات العمل الرسمية' });
     }
 
@@ -306,8 +310,8 @@ exports.createPublicBooking = async (req, res, next) => {
     const endMin = startMin + (duration * 60);
     const endTime = minutesToTime(endMin);
 
-    const workStartMin = timeToMinutes(config.workingHours.start || '10:00');
-    const workEndMin = timeToMinutes(config.workingHours.end || '19:00');
+    const workStartMin = timeToMinutes(config.workingHours.start || '09:00');
+    const workEndMin = timeToMinutes(config.workingHours.end || '20:00');
 
     if (startMin < workStartMin || endMin > workEndMin) {
       return res.status(400).json({
