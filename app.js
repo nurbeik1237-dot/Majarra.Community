@@ -8218,7 +8218,10 @@ function renderMemberTimelineList() {
     return;
   }
 
-  container.innerHTML = items.map(item => `
+  container.innerHTML = items.map(item => {
+    const safeTitle = (item.title || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const attIdsStr = (item.attLogIds || []).join(',');
+    return `
     <div class="prof-timeline-card" ${item.clickable ? `onclick="${item.clickAction}" style="cursor: pointer;"` : ''}>
       <div class="prof-timeline-card-main">
         <div class="prof-timeline-icon" style="color: ${item.iconColor}; background: ${item.iconBg};">
@@ -8237,13 +8240,18 @@ function renderMemberTimelineList() {
       <div class="prof-timeline-side">
         <span class="prof-timeline-badge ${item.badgeClass}">${item.badgeText}</span>
         ${item.canToggle ? `
-          <button type="button" class="prof-timeline-toggle-btn ${item.isAttended ? 'attended' : ''}" onclick="event.stopPropagation(); toggleMemberEventAttendance('${item.rawId}', ${item.isAttended ? 0 : 1})" title="${item.isAttended ? 'إلغاء التحضير' : 'تأكيد الحضور'}">
+          <button type="button" class="prof-timeline-action-btn toggle ${item.isAttended ? 'attended' : ''}" onclick="event.stopPropagation(); toggleMemberEventAttendanceUnified('${item.regId || ''}', '${attIdsStr}', ${item.isAttended ? 0 : 1})" title="${item.isAttended ? 'إلغاء التحضير' : 'تأكيد الحضور'}">
             <i class="fa-solid ${item.isAttended ? 'fa-check' : 'fa-user-check'}"></i>
+          </button>
+        ` : ''}
+        ${item.canDelete ? `
+          <button type="button" class="prof-timeline-action-btn delete" onclick="event.stopPropagation(); deleteActivityItem('${item.type}', '${item.rawId || ''}', '${attIdsStr}', '${safeTitle}')" title="حذف هذا السجل">
+            <i class="fa-solid fa-trash-can"></i>
           </button>
         ` : ''}
       </div>
     </div>
-  `).join('');
+  `}).join('');
 }
 window.renderMemberTimelineList = renderMemberTimelineList;
 
@@ -8378,22 +8386,88 @@ async function openMemberProfilePage(memberId) {
     const elNotes = document.getElementById('prof-page-notes');
     if (elNotes) elNotes.value = m.notes || '';
 
-    // Calculate KPIs
-    const regCount = history.length;
-    const attendedFromHistory = history.filter(h => h.attended == 1 || h.attended === '1').length;
-    const attendedFromLogs = attLogs.filter(l => l.attendance_status === 'حاضر' || l.attendance_status === 'متأخر').length;
-    const effectiveAttended = Math.max(attendedFromHistory, attendedFromLogs);
-    const absentCount = Math.max(0, regCount - effectiveAttended);
-    const ratio = regCount > 0 ? Math.min(100, Math.round((effectiveAttended / regCount) * 100)) : (effectiveAttended > 0 ? 100 : 0);
+    // Helper to standardize attendance/checkin codes to MJR-ATT-XXXX
+    const formatAttCode = (c) => {
+      if (!c) return '';
+      const s = String(c).trim();
+      if (s.startsWith('MJR-ATT-')) return s;
+      if (s.startsWith('ATT-')) return 'MJR-' + s;
+      if (/^\d+$/.test(s)) return 'MJR-ATT-' + s;
+      return s;
+    };
+
+    // Deduplicate and merge events (history registrations + center attendance logs)
+    const eventMap = new Map();
+
+    // 1. Process registrations
+    history.forEach(h => {
+      const code = formatAttCode(h.checkin_code);
+      const title = (h.event_title || 'فعالية مجتمعية').trim();
+      const key = title.toLowerCase();
+      const isAtt = (h.attended == 1 || h.attended === '1' || h.attended === true || h.attendance_status === 'attended');
+      const regDate = h.registered_at ? h.registered_at.replace('T', ' ').substring(0, 10) : '';
+
+      eventMap.set(key, {
+        key,
+        title,
+        date: regDate,
+        timestamp: h.registered_at ? new Date(h.registered_at).getTime() : 0,
+        code: code || ('MJR-ATT-' + h.id),
+        regId: h.id,
+        attLogIds: [],
+        isAttended: isAtt,
+        sessionsCount: isAtt ? 1 : 0
+      });
+    });
+
+    // 2. Merge attendance logs
+    attLogs.forEach(l => {
+      const code = formatAttCode(l.record_id);
+      const title = (l.event_title || l.notes || 'فعالية مجتمعية').trim();
+      const key = title.toLowerCase();
+      const isAtt = (l.attendance_status === 'حاضر' || l.attendance_status === 'متأخر' || !l.attendance_status);
+      const logDate = l.attendance_date || '';
+
+      if (eventMap.has(key)) {
+        const existing = eventMap.get(key);
+        existing.attLogIds.push(l.id);
+        if (code && code.startsWith('MJR-ATT-')) existing.code = code;
+        if (isAtt) {
+          existing.isAttended = true;
+          existing.sessionsCount = (existing.sessionsCount || 0) + 1;
+        }
+        if (logDate && (!existing.date || logDate > existing.date)) {
+          existing.date = logDate;
+        }
+      } else {
+        eventMap.set(key, {
+          key,
+          title,
+          date: logDate,
+          timestamp: logDate ? new Date(logDate).getTime() : 0,
+          code: code || ('MJR-ATT-' + l.id),
+          regId: null,
+          attLogIds: [l.id],
+          isAttended: isAtt,
+          sessionsCount: isAtt ? 1 : 0
+        });
+      }
+    });
+
+    const uniqueEvents = Array.from(eventMap.values());
+    const eventsCount = uniqueEvents.length;
+    const attendedCount = uniqueEvents.filter(e => e.isAttended).length;
+    const absentCount = Math.max(0, eventsCount - attendedCount);
+    const ratio = eventsCount > 0 ? Math.min(100, Math.round((attendedCount / eventsCount) * 100)) : 0;
 
     const kpiReg = document.getElementById('prof-page-kpi-registered');
-    if (kpiReg) kpiReg.innerText = regCount;
+    if (kpiReg) kpiReg.innerText = String(eventsCount);
 
     const kpiAtt = document.getElementById('prof-page-kpi-attended');
-    if (kpiAtt) kpiAtt.innerText = effectiveAttended;
+    if (kpiAtt) kpiAtt.innerText = String(attendedCount);
 
     const kpiAbs = document.getElementById('prof-page-kpi-absent');
-    if (kpiAbs) kpiAbs.innerText = absentCount;
+    if (kpiAbs) kpiAbs.innerText = String(absentCount);
 
     const kpiRatio = document.getElementById('prof-page-kpi-ratio');
     if (kpiRatio) kpiRatio.innerText = ratio + '%';
@@ -8410,51 +8484,33 @@ async function openMemberProfilePage(memberId) {
     // Build Unified Activity Timeline Items
     const timeline = [];
 
-    // 1. Attendance Logs (Field attendance in center)
-    attLogs.forEach(l => {
+    // 1. Events (Merged & Deduplicated)
+    uniqueEvents.forEach(item => {
+      const codeLabel = item.code ? `كود ${item.code}` : '';
+      const sessionsLabel = item.sessionsCount > 1 ? ` (${item.sessionsCount} جلسات حضور)` : '';
       timeline.push({
-        type: 'attendance',
+        type: 'event',
         category: 'events',
-        date: l.attendance_date || '',
-        timestamp: l.attendance_date ? new Date(l.attendance_date).getTime() : 0,
-        title: `حضور وتفقد: ${l.event_title || l.notes || 'لقاء مجتمعي'}`,
-        subtitle: `${l.attendance_date || '-'} • ${l.month_label || 'سجل تفقد المركز'} • كود ${l.record_id || 'ATT'}`,
-        icon: 'fa-solid fa-clipboard-user',
-        iconColor: '#34d399',
-        iconBg: 'rgba(16, 185, 129, 0.12)',
-        badgeText: 'حاضر ✓',
-        badgeClass: 'status-attended',
-        rawId: l.id,
-        recordCode: l.record_id,
-        clickable: false
-      });
-    });
-
-    // 2. Event Registrations (Website forms)
-    history.forEach(h => {
-      const isAtt = (h.attended == 1 || h.attended === '1');
-      const regDate = h.registered_at ? h.registered_at.replace('T', ' ').substring(0, 10) : '';
-      timeline.push({
-        type: 'event_reg',
-        category: 'events',
-        date: regDate,
-        timestamp: h.registered_at ? new Date(h.registered_at).getTime() : 0,
-        title: `تسجيل فعالية: ${h.event_title || 'فعالية مجتمعية'}`,
-        subtitle: `${regDate || '-'} • كود ${h.checkin_code || '-'}`,
+        date: item.date || '',
+        timestamp: item.timestamp || 0,
+        title: `فعالية: ${item.title}`,
+        subtitle: `${item.date || '-'} • ${codeLabel}${sessionsLabel}`,
         icon: 'fa-solid fa-calendar-check',
         iconColor: '#38bdf8',
         iconBg: 'rgba(56, 189, 248, 0.12)',
-        badgeText: isAtt ? 'حضر ✓' : 'لم يحضر',
-        badgeClass: isAtt ? 'status-attended' : 'status-absent',
-        rawId: h.id,
-        recordCode: h.checkin_code,
+        badgeText: item.isAttended ? 'حاضر ✓' : 'لم يحضر ✕',
+        badgeClass: item.isAttended ? 'status-attended' : 'status-absent',
+        rawId: item.regId || (item.attLogIds.length ? item.attLogIds[0] : ''),
+        regId: item.regId,
+        attLogIds: item.attLogIds,
         canToggle: true,
-        isAttended: isAtt,
+        canDelete: true,
+        isAttended: item.isAttended,
         clickable: false
       });
     });
 
-    // 3. PC Workstations Bookings
+    // 2. PC Workstations Bookings
     pcBookings.forEach(p => {
       const durLabel = (p.duration_hours == 1 || p.duration_hours === '1') ? 'ساعة واحدة' : ((p.duration_hours == 2 || p.duration_hours === '2') ? 'ساعتان' : (p.duration_hours ? `${p.duration_hours} ساعات` : 'ساعة واحدة'));
       let statusBadgeText = 'قيد المراجعة ⏳';
@@ -8480,12 +8536,13 @@ async function openMemberProfilePage(memberId) {
         badgeClass: statusBadgeClass,
         rawId: p.id,
         recordCode: p.id,
+        canDelete: true,
         clickable: true,
         clickAction: `showPcBookingDetailsModal('${p.id}')`
       });
     });
 
-    // 4. Hall Bookings
+    // 3. Hall Bookings
     hallBookings.forEach(b => {
       let statusBadgeText = 'قيد المراجعة ⏳';
       let statusBadgeClass = 'status-pending';
@@ -8510,6 +8567,7 @@ async function openMemberProfilePage(memberId) {
         badgeClass: statusBadgeClass,
         rawId: b.id,
         recordCode: b.id,
+        canDelete: true,
         clickable: true,
         clickAction: `showBookingDetailsModal('${b.id}')`
       });
@@ -8539,7 +8597,7 @@ async function openMemberProfilePage(memberId) {
     if (elCountHalls) elCountHalls.innerText = String(countHalls);
 
     // Reset filter to 'all' and render
-    filterMemberTimeline('all');
+    filterMemberTimeline(currentTimelineFilter || 'all');
 
   } catch (err) {
     console.error('openMemberProfilePage error:', err);
@@ -8802,37 +8860,160 @@ async function saveCurrentMemberNotes() {
   }
 }
 
-async function toggleMemberEventAttendance(regId, newAttendedStatus) {
+async function toggleMemberEventAttendanceUnified(regId, attLogIdsStr, newAttendedStatus) {
   try {
     const headersReq = { 'Content-Type': 'application/json' };
     const token = (typeof getAdminAuthToken === 'function' ? await getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
     if (token) headersReq['Authorization'] = `Bearer ${token}`;
 
-    const res = await fetch(`/api/admin/events/registrations/${encodeURIComponent(regId)}/attendance`, {
-      method: 'PUT',
-      headers: headersReq,
-      body: JSON.stringify({
-        attended: newAttendedStatus,
-        method: newAttendedStatus === 1 ? 'manual_toggle' : null
-      })
-    });
-    const data = await res.json();
-    if (data.success) {
-      if (typeof Toast !== 'undefined') {
-        Toast.show('success', newAttendedStatus === 1 ? 'تم تأكيد حضور الفعالية بنجاح 🟢' : 'تم إلغاء تأكيد الحضور ⚪');
+    if (regId) {
+      await fetch(`/api/admin/events/registrations/${encodeURIComponent(regId)}/attendance`, {
+        method: 'PUT',
+        headers: headersReq,
+        body: JSON.stringify({
+          attended: newAttendedStatus,
+          method: newAttendedStatus === 1 ? 'manual_toggle' : null
+        })
+      });
+    }
+
+    if (attLogIdsStr) {
+      const ids = String(attLogIdsStr).split(',').filter(Boolean);
+      for (const logId of ids) {
+        await fetch(`/api/admin/community-members/attendance-log/${encodeURIComponent(logId)}`, {
+          method: 'PUT',
+          headers: headersReq,
+          body: JSON.stringify({
+            attendance_status: newAttendedStatus === 1 ? 'حاضر' : 'غائب'
+          })
+        });
       }
-      if (currentViewingMemberData && currentViewingMemberData.member) {
-        await openMemberProfilePage(currentViewingMemberData.member.member_id || currentViewingMemberData.member.id);
-      }
+    }
+
+    if (typeof Toast !== 'undefined') {
+      Toast.show('success', newAttendedStatus === 1 ? 'تم تأكيد حضور الفعالية بنجاح 🟢' : 'تم إلغاء تأكيد الحضور ⚪');
+    }
+    if (currentViewingMemberData && currentViewingMemberData.member) {
+      await openMemberProfilePage(currentViewingMemberData.member.member_id || currentViewingMemberData.member.id);
+    }
+    if (typeof loadArchiveCommunityMembers === 'function') {
       loadArchiveCommunityMembers();
-    } else {
-      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'فشل تغيير حالة الحضور');
     }
   } catch (err) {
-    console.error('toggleMemberEventAttendance error:', err);
+    console.error('toggleMemberEventAttendanceUnified error:', err);
     if (typeof Toast !== 'undefined') Toast.show('error', 'تعذر تحديث حالة الحضور');
   }
 }
+window.toggleMemberEventAttendanceUnified = toggleMemberEventAttendanceUnified;
+
+async function toggleMemberEventAttendance(regId, newAttendedStatus) {
+  return toggleMemberEventAttendanceUnified(regId, '', newAttendedStatus);
+}
+window.toggleMemberEventAttendance = toggleMemberEventAttendance;
+
+async function deleteActivityItem(type, rawId, secondaryId, title) {
+  const label = title || 'هذا السجل';
+  let confirmMsg = `هل أنت متأكد من حذف "${label}" نهائياً من سجل هذا العضو؟`;
+  if (type === 'pc') {
+    confirmMsg = `هل أنت متأكد من إلغاء وحذف حجز محطة العمل "${label}" نهائياً؟`;
+  } else if (type === 'hall') {
+    confirmMsg = `هل أنت متأكد من إلغاء وحذف حجز القاعة "${label}" نهائياً؟`;
+  } else if (type === 'event') {
+    confirmMsg = `هل أنت متأكد من حذف سجل الفعالية "${label}" نهائياً؟`;
+  }
+
+  if (!confirm(confirmMsg)) return;
+
+  try {
+    const headersReq = {};
+    const token = (typeof getAdminAuthToken === 'function' ? await getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headersReq['Authorization'] = `Bearer ${token}`;
+
+    if (type === 'pc') {
+      const res = await fetch(`/api/pc/bookings/${encodeURIComponent(rawId)}`, {
+        method: 'DELETE',
+        headers: headersReq
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'فشل حذف حجز محطة العمل');
+    } else if (type === 'hall') {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(rawId)}`, {
+        method: 'DELETE',
+        headers: headersReq
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'فشل حذف حجز القاعة');
+    } else if (type === 'event') {
+      if (rawId) {
+        await fetch(`/api/admin/events/registrations/${encodeURIComponent(rawId)}`, {
+          method: 'DELETE',
+          headers: headersReq
+        });
+      }
+      if (secondaryId) {
+        const ids = String(secondaryId).split(',').filter(Boolean);
+        for (const logId of ids) {
+          await fetch(`/api/admin/community-members/attendance-log/${encodeURIComponent(logId)}`, {
+            method: 'DELETE',
+            headers: headersReq
+          });
+        }
+      }
+    } else if (type === 'attendance') {
+      const res = await fetch(`/api/admin/community-members/attendance-log/${encodeURIComponent(rawId)}`, {
+        method: 'DELETE',
+        headers: headersReq
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'فشل حذف سجل الحضور');
+    }
+
+    if (typeof Toast !== 'undefined') Toast.show('success', 'تم حذف السجل بنجاح 🗑️');
+
+    if (currentViewingMemberData && currentViewingMemberData.member) {
+      await openMemberProfilePage(currentViewingMemberData.member.member_id || currentViewingMemberData.member.id);
+    }
+    if (typeof loadArchiveCommunityMembers === 'function') {
+      loadArchiveCommunityMembers();
+    }
+  } catch (err) {
+    console.error('deleteActivityItem error:', err);
+    if (typeof Toast !== 'undefined') Toast.show('error', err.message || 'حدث خطأ أثناء محاولة الحذف');
+  }
+}
+window.deleteActivityItem = deleteActivityItem;
+
+async function confirmDeleteCurrentMember() {
+  if (!currentViewingMemberData || !currentViewingMemberData.member) return;
+  const m = currentViewingMemberData.member;
+  const name = m.full_name || 'العضو';
+  const memberCode = m.member_id || '';
+  const confirmMsg = `هل أنت متأكد من حذف العضو "${name}" (${memberCode}) نهائياً من سجل المجتمع؟\nلا يمكن التراجع عن هذا الإجراء وسيتم مسح كافة سجلاته المرتبطة.`;
+  if (!confirm(confirmMsg)) return;
+
+  try {
+    const headersReq = {};
+    const token = (typeof getAdminAuthToken === 'function' ? await getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+    if (token) headersReq['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`/api/admin/community-members/${encodeURIComponent(m.id)}`, {
+      method: 'DELETE',
+      headers: headersReq
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', `تم حذف العضو "${name}" بنجاح 🗑️`);
+      closeMemberProfilePage();
+      if (typeof loadArchiveCommunityMembers === 'function') loadArchiveCommunityMembers();
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'فشل حذف العضو');
+    }
+  } catch (err) {
+    console.error('confirmDeleteCurrentMember error:', err);
+    if (typeof Toast !== 'undefined') Toast.show('error', 'حدث خطأ أثناء محاولة حذف العضو');
+  }
+}
+window.confirmDeleteCurrentMember = confirmDeleteCurrentMember;
 
 async function promptEditMemberContact() {
   if (!currentViewingMemberData || !currentViewingMemberData.member) {
@@ -8891,6 +9072,15 @@ async function exportCurrentMemberProfileReport() {
   const pcBookings = currentViewingMemberData.pc_bookings || [];
   const hallBookings = currentViewingMemberData.hall_bookings || [];
 
+  const formatAttCode = (c) => {
+    if (!c) return '';
+    const s = String(c).trim();
+    if (s.startsWith('MJR-ATT-')) return s;
+    if (s.startsWith('ATT-')) return 'MJR-' + s;
+    if (/^\d+$/.test(s)) return 'MJR-ATT-' + s;
+    return s;
+  };
+
   const headers = ['النوع / السجل', 'الفعالية / الحدث', 'التاريخ والوقت', 'رمز الحضور / المعرف', 'الحالة'];
   const rows = [];
 
@@ -8899,7 +9089,7 @@ async function exportCurrentMemberProfileReport() {
       'فعالية على الموقع',
       h.event_title || 'فعالية مجتمعية',
       h.registered_at || '-',
-      h.checkin_code || '-',
+      formatAttCode(h.checkin_code) || '-',
       h.attended == 1 ? 'حاضر 🟢' : 'لم يحضر ⚪'
     ]);
   });
@@ -8909,7 +9099,7 @@ async function exportCurrentMemberProfileReport() {
       'سجل حضور المركز (Sheet 2)',
       l.notes || l.event_title || 'حضور دوري بالمركز',
       `${l.attendance_date || '-'} (${l.month_label || '-'})`,
-      l.record_id || '-',
+      formatAttCode(l.record_id) || '-',
       'حاضر 🟢'
     ]);
   });
@@ -8941,8 +9131,8 @@ async function exportCurrentMemberProfileReport() {
     { label: 'اسم العضو', value: m.full_name || '-' },
     { label: 'معرف العضو', value: m.member_id || '-' },
     { label: 'رقم الهاتف', value: m.phone || '-' },
-    { label: 'إجمالي الفعاليات المسجل بها', value: history.length },
-    { label: 'إجمالي مرات الحضور المؤكدة', value: Math.max(history.filter(h => h.attended == 1).length, attLogs.length) },
+    { label: 'إجمالي الفعاليات المسجل بها', value: document.getElementById('prof-page-kpi-registered')?.innerText || history.length },
+    { label: 'إجمالي مرات الحضور المؤكدة', value: document.getElementById('prof-page-kpi-attended')?.innerText || Math.max(history.filter(h => h.attended == 1).length, attLogs.length) },
     { label: 'إجمالي حجوزات محطات الـ PC', value: pcBookings.length },
     { label: 'إجمالي حجوزات القاعات', value: hallBookings.length }
   ];

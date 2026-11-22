@@ -4145,6 +4145,10 @@
               <i class="fa-solid fa-pen-to-square"></i>
               <span>تعديل الملف</span>
             </button>
+            <button type="button" onclick="confirmDeleteCurrentMember()" class="prof-action-btn delete" title="حذف العضو نهائياً من سجل المجتمع">
+              <i class="fa-solid fa-trash-can"></i>
+              <span>حذف العضو</span>
+            </button>
             <button type="button" onclick="exportCurrentMemberProfileReport()" class="prof-action-btn export" title="تصدير كشف وسجل العضو إلى ملف Excel">
               <i class="fa-solid fa-file-excel" style="color: #34d399;"></i>
               <span>تصدير Excel</span>
@@ -4189,10 +4193,15 @@
               <div class="prof-select-group">
                 <label>نوع العضوية</label>
                 <select id="prof-page-type-select" class="prof-select-control" onchange="updateCurrentMemberType(this.value)">
-                  <option value="عضو عادي">عضو عادي</option>
-                  <option value="عضو أساسي">عضو أساسي</option>
-                  <option value="متطوع">متطوع</option>
-                  <option value="مرشد">مرشد</option>
+                  <option value="مصور">مصور 📷</option>
+                  <option value="مبرمج">مبرمج 💻</option>
+                  <option value="مصمم">مصمم 🎨</option>
+                  <option value="صانع محتوى">صانع محتوى 🎬</option>
+                  <option value="رائد أعمال">رائد أعمال 🚀</option>
+                  <option value="عضو أساسي">عضو أساسي ⭐</option>
+                  <option value="عضو عادي">عضو عادي 👤</option>
+                  <option value="متطوع">متطوع 🤝</option>
+                  <option value="مرشد">مرشد 🎓</option>
                 </select>
               </div>
             </div>

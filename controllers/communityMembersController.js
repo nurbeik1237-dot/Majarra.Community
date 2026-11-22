@@ -953,14 +953,14 @@ exports.createAttendanceLogEntry = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'اسم العضو مطلوب' });
     }
 
-    // Auto next record ID (e.g. ATT-144)
-    const lastRow = await dbGet(`SELECT record_id FROM community_attendance_log WHERE record_id LIKE 'ATT-%' ORDER BY id DESC LIMIT 1`);
+    // Auto next record ID (e.g. MJR-ATT-144)
+    const lastRow = await dbGet(`SELECT record_id FROM community_attendance_log WHERE record_id LIKE '%ATT-%' ORDER BY id DESC LIMIT 1`);
     let nextNum = 144;
     if (lastRow && lastRow.record_id) {
       const match = lastRow.record_id.match(/ATT-(\d+)/);
       if (match && match[1]) nextNum = parseInt(match[1], 10) + 1;
     }
-    const record_id = `ATT-${nextNum}`;
+    const record_id = `MJR-ATT-${nextNum}`;
 
     const dateVal = attendance_date || new Date().toISOString().split('T')[0];
     const monthVal = month_label || getArabicMonthLabel(dateVal);

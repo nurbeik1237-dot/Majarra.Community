@@ -6994,6 +6994,16 @@ select:-webkit-autofill {
   transform: translateY(-1px) !important;
 }
 
+.prof-action-btn.delete {
+  background: rgba(244, 63, 94, 0.12) !important;
+  color: #fb7185 !important;
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+.prof-action-btn.delete:hover {
+  background: rgba(244, 63, 94, 0.22) !important;
+  transform: translateY(-1px) !important;
+}
+
 .prof-action-btn.export {
   background: rgba(255, 255, 255, 0.05) !important;
   color: #cbd5e1 !important;
@@ -7184,18 +7194,18 @@ select:-webkit-autofill {
 .prof-info-item {
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 12px !important;
   font-size: 0.8rem !important;
 }
 
 .prof-info-icon {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 7px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 0.76rem !important;
+  font-size: 0.78rem !important;
   flex-shrink: 0 !important;
 }
 .prof-info-icon.phone {
@@ -7217,6 +7227,8 @@ select:-webkit-autofill {
 .prof-info-content {
   display: flex !important;
   flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: right !important;
   min-width: 0 !important;
   flex: 1 !important;
 }
@@ -7225,12 +7237,15 @@ select:-webkit-autofill {
   font-size: 0.68rem !important;
   color: #64748b !important;
   font-weight: 600 !important;
+  text-align: right !important;
 }
 
 .prof-info-val {
   color: #f1f5f9 !important;
   font-weight: 700 !important;
-  font-size: 0.78rem !important;
+  font-size: 0.8rem !important;
+  text-align: right !important;
+  unicode-bidi: plaintext !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -7391,14 +7406,18 @@ select:-webkit-autofill {
   color: #38bdf8 !important;
 }
 
-/* Timeline Cards List */
+/* Timeline Cards List - with generous padding to prevent clipping */
 .prof-timeline-list {
   display: flex !important;
   flex-direction: column !important;
   gap: 10px !important;
   max-height: 750px !important;
   overflow-y: auto !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
   padding-left: 4px !important;
+  padding-right: 2px !important;
+  margin-top: 4px !important;
 }
 .prof-timeline-list::-webkit-scrollbar {
   width: 5px !important;
@@ -7517,10 +7536,10 @@ select:-webkit-autofill {
   border: 1px solid rgba(244, 63, 94, 0.28) !important;
 }
 
-.prof-timeline-toggle-btn {
-  height: 26px !important;
-  width: 26px !important;
-  border-radius: 6px !important;
+.prof-timeline-action-btn {
+  height: 28px !important;
+  width: 28px !important;
+  border-radius: 7px !important;
   background: rgba(255, 255, 255, 0.05) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   color: #94a3b8 !important;
@@ -7528,16 +7547,30 @@ select:-webkit-autofill {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 0.7rem !important;
-  transition: all 0.2s ease !important;
+  font-size: 0.75rem !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
-.prof-timeline-toggle-btn.attended {
+.prof-timeline-action-btn:hover {
+  transform: scale(1.08) !important;
+}
+.prof-timeline-action-btn.toggle.attended {
   background: rgba(16, 185, 129, 0.15) !important;
   border-color: rgba(16, 185, 129, 0.35) !important;
   color: #34d399 !important;
 }
-.prof-timeline-toggle-btn:hover {
-  transform: scale(1.08) !important;
+.prof-timeline-action-btn.toggle:not(.attended) {
+  background: rgba(244, 63, 94, 0.12) !important;
+  border-color: rgba(244, 63, 94, 0.25) !important;
+  color: #fb7185 !important;
+}
+.prof-timeline-action-btn.delete {
+  background: rgba(244, 63, 94, 0.08) !important;
+  border-color: rgba(244, 63, 94, 0.2) !important;
+  color: #fb7185 !important;
+}
+.prof-timeline-action-btn.delete:hover {
+  background: rgba(244, 63, 94, 0.22) !important;
+  color: #fda4af !important;
 }
 
 .prof-timeline-empty {
