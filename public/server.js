@@ -151,6 +151,9 @@ const publicController = require('./controllers/publicController');
 
 // 6. Standalone Routes
 app.get(['/book', '/booking', '/book.html', '/booking.html'], (req, res) => {
+  if (req.query.event) {
+    return res.redirect(`/e/${encodeURIComponent(req.query.event)}`);
+  }
   res.sendFile('book.html', { root: __dirname });
 });
 
@@ -298,6 +301,9 @@ app.use('/api/admin/pc', pcRoutes);
 
 const omnisearchRoutes = require('./routes/omnisearchRoutes');
 app.use('/api/admin/omnisearch', omnisearchRoutes);
+
+const aiAssistantRoutes = require('./routes/aiAssistantRoutes');
+app.use('/api/admin/ai', aiAssistantRoutes);
 
 // High-fidelity Styled Excel Export Route (Protected by authenticateToken)
 const { execFile } = require('child_process');

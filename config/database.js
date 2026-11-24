@@ -731,6 +731,7 @@ async function initDatabase() {
         purpose TEXT DEFAULT '',
         purpose_details TEXT DEFAULT '',
         is_community_member TEXT DEFAULT 'لا',
+        email TEXT DEFAULT '',
         custom_fields TEXT DEFAULT '[]',
         status TEXT DEFAULT 'pending',
         rejection_reason TEXT,
@@ -746,6 +747,7 @@ async function initDatabase() {
     // Migration safety for missing columns in existing DB
     try { await dbRun(`ALTER TABLE pc_bookings ADD COLUMN purpose_details TEXT DEFAULT ''`); } catch(e){}
     try { await dbRun(`ALTER TABLE pc_bookings ADD COLUMN is_community_member TEXT DEFAULT 'لا'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE pc_bookings ADD COLUMN email TEXT DEFAULT ''`); } catch(e){}
 
     // Sequential ID Migration for PC Bookings (MJR-PC-0001, MJR-PC-0002, ...)
     try {
@@ -782,6 +784,33 @@ async function initDatabase() {
       questions: []
     });
     await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('pc_workstations_config', ?)`, [defaultPcConfig]);
+
+    // 11. AI Executive Assistant (مساعد مجرّة الذكي) Tables
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS ai_conversations (
+        id TEXT PRIMARY KEY,
+        admin_user_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(admin_user_id) REFERENCES admin_users(id) ON DELETE CASCADE
+      )
+    `);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_ai_conv_user ON ai_conversations(admin_user_id)`);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_ai_conv_updated ON ai_conversations(updated_at)`);
+
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS ai_messages (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        action_payload TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(conversation_id) REFERENCES ai_conversations(id) ON DELETE CASCADE
+      )
+    `);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_ai_msg_conv ON ai_messages(conversation_id)`);
   } catch (err) {
     console.error('❌ Error initializing database schemas:', err.message);
   }

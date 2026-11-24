@@ -3022,6 +3022,18 @@
 
       <!-- 3.2 Main Navigation Section -->
       <nav class="sidebar-nav-section" aria-label="التنقل الأساسي">
+
+        <!-- Top Featured AI Assistant Tab (Directly below Omnisearch) -->
+        <div class="sidebar-ai-featured-wrapper">
+          <button type="button" class="sidebar-nav-item sub-tab-btn sidebar-ai-tab" id="subTabAiAssistant" onclick="switchAdminSubTab('aiAssistant'); closeAdminSidebarOnMobile();">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color: #c084fc;"></i>
+            <span class="sidebar-nav-text">مساعد مجرّة الذكي</span>
+            <span class="sidebar-badge ai-badge-glow">AI</span>
+            <span class="sidebar-tooltip">مساعد مجرّة الذكي</span>
+          </button>
+        </div>
+        <div class="sidebar-ai-divider"></div>
+
         <div class="sidebar-section-label">القائمة الرئيسية</div>
 
         <button type="button" class="sidebar-nav-item sub-tab-btn active" id="subTabHub" onclick="switchAdminSubTab('hub'); closeAdminSidebarOnMobile();">
@@ -3506,6 +3518,9 @@
               <button class="toolbar-export-chip excel" onclick="exportPcBookingsExcel()" title="تصدير جدول الحجوزات إلى ملف Excel (.xlsx)">
                 <i class="fa-solid fa-file-excel"></i> <span>Excel</span>
               </button>
+              <button class="toolbar-export-chip csv" onclick="exportPcBookingsCSV()" title="تصدير جدول الحجوزات إلى ملف CSV (.csv)">
+                <i class="fa-solid fa-file-csv"></i> <span>CSV</span>
+              </button>
               <button class="toolbar-export-chip pdf" onclick="exportPcBookingsPDF()" title="تصدير تقرير الحجوزات إلى ملف PDF">
                 <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
               </button>
@@ -3537,6 +3552,112 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- 1.48 MAJARRA EXECUTIVE AI ASSISTANT FULL WORKSPACE -->
+      <div id="admin-ai-assistant-view" style="display: none;">
+        <div class="ai-assistant-workspace">
+          
+          <!-- 1. History Sidebar (Isolated per staff member) -->
+          <aside class="ai-history-sidebar" id="aiHistorySidebar">
+            <div class="ai-history-header">
+              <button type="button" class="btn-new-chat" id="btnNewAiChat" onclick="startNewAiConversation()">
+                <i class="fa-solid fa-plus"></i>
+                <span>محادثة جديدة</span>
+              </button>
+            </div>
+
+            <div class="ai-history-search">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="aiHistorySearchInput" placeholder="بحث في المحادثات..." oninput="filterAiConversations(this.value)">
+            </div>
+
+            <div class="ai-history-list" id="aiConversationsList">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <div class="ai-history-footer">
+              <div class="ai-user-badge" id="aiCurrentUserBadge">
+                <i class="fa-solid fa-user-shield"></i>
+                <span id="aiCurrentUserName">مستخدم النظام</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Mobile Sidebar Backdrop Overlay -->
+          <div class="ai-history-backdrop" id="aiSidebarBackdrop" onclick="closeAiSidebarMobile()"></div>
+
+          <!-- 2. Chat Main Workspace -->
+          <main class="ai-chat-main">
+            <!-- Topbar -->
+            <div class="ai-chat-topbar">
+              <div class="ai-chat-topbar-start">
+                <button type="button" class="btn-toggle-ai-sidebar" id="btnToggleAiSidebarMobile" onclick="toggleAiSidebarMobile()" title="سجل المحادثات">
+                  <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+                <div class="ai-chat-title-info">
+                  <div class="ai-badge-status">
+                    <span class="ai-status-dot"></span>
+                    <span class="ai-status-text">مساعد مجرّة الذكي • متصل</span>
+                  </div>
+                  <div class="ai-title-header-wrapper" id="aiTitleHeaderWrapper">
+                    <h3 class="ai-current-conv-title" id="aiCurrentConvTitle">محادثة جديدة</h3>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ai-chat-topbar-actions">
+                <button type="button" class="ai-action-btn" id="btnRenameAiConv" onclick="startInlineRenameTopbar()" title="إعادة تسمية المحادثة">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" class="ai-action-btn danger" id="btnDeleteAiConv" onclick="deleteCurrentAiConversation()" title="حذف المحادثة">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Messages Stream (Centered Column Layout) -->
+            <div class="ai-messages-container" id="aiMessagesContainer">
+              <div class="ai-messages-inner" id="aiMessagesInner">
+                <!-- Empty state shown by default if new -->
+                <div class="ai-empty-hero" id="aiEmptyHero">
+                  <div class="ai-hero-icon-glow">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  </div>
+                  <h2 class="ai-hero-title" id="aiHeroGreetingTitle">مساعد مجرّة التنفيذي الذكي</h2>
+                  <p class="ai-hero-subtitle">
+                    مرحباً بك! أنا مساعد مجرّة الذكي، مدير العمليات المباشر تحت تصرفك. يمكنك سؤالي عن حجوزات القاعات، محطات الـ PC، أعضاء مجتمع مجرّة، تنظيم الفعاليات، أو إصدار التقارير التنفيذية بدقة وفورية.
+                  </p>
+                </div>
+
+                <!-- Typing Indicator (Appended when waiting) -->
+                <div class="ai-typing-indicator" id="aiTypingIndicator" style="display: none;">
+                  <span class="ai-typing-dot"></span>
+                  <span class="ai-typing-dot"></span>
+                  <span class="ai-typing-dot"></span>
+                  <span style="font-size: 0.78rem; color: #c084fc; margin-right: 6px; font-weight: 700;">جاري المعالجة والتنفيذ...</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Gemini-Style Composer (Centered, Zero Text Overlap, No Quick Chips) -->
+            <div class="ai-chat-input-container">
+              <div class="ai-composer-wrapper">
+                <form id="aiChatForm" class="ai-composer-card" onsubmit="handleAiChatSubmit(event)">
+                  <textarea id="aiChatInput" class="ai-chat-textarea" rows="1" placeholder="اسأل مساعد مجرّة الذكي عن الحجوزات، المحطات، الأعضاء، أو التقارير..." oninput="autoResizeAiTextarea(this)" onkeydown="handleAiInputKeydown(event)"></textarea>
+                  <button type="submit" id="btnSendAiMessage" class="ai-send-btn" title="إرسال (Enter)">
+                    <i class="fa-solid fa-paper-plane"></i>
+                  </button>
+                </form>
+                <div class="ai-input-footnote">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span>اضغط Enter للإرسال، و Shift + Enter لسطر جديد • مدعوم بنموذج Google Gemini للعمليات الذكية</span>
+                </div>
+              </div>
+            </div>
+          </main>
+
+        </div>
       </div>
 
       <!-- 1.5 VISUAL ANALYTICS DASHBOARD VIEW -->
@@ -4149,9 +4270,13 @@
               <i class="fa-solid fa-trash-can"></i>
               <span>حذف العضو</span>
             </button>
-            <button type="button" onclick="exportCurrentMemberProfileReport()" class="prof-action-btn export" title="تصدير كشف وسجل العضو إلى ملف Excel">
+            <button type="button" onclick="exportCurrentMemberProfileReport()" class="prof-action-btn export" title="تصدير كشف وسجل العضو إلى ملف Excel معتمد">
               <i class="fa-solid fa-file-excel" style="color: #34d399;"></i>
               <span>تصدير Excel</span>
+            </button>
+            <button type="button" onclick="exportCurrentMemberProfilePDF()" class="prof-action-btn export" title="تصدير تقرير وسجل العضو إلى ملف PDF فاخر" style="border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); color: #fca5a5;">
+              <i class="fa-solid fa-file-pdf" style="color: #f87171;"></i>
+              <span>تصدير PDF</span>
             </button>
           </div>
         </div>
@@ -4386,9 +4511,15 @@
                 استعراض كافة انطباعات الفعاليات والتقييمات المسجلة من قبل مستفيدي وقاعات المركز
               </p>
             </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn btn-outline btn-sm" onclick="exportFeedbacksCSV()" style="height: 30px !important; padding: 0 12px !important; font-size: 0.76rem !important; border-color: var(--brand-gold); color: var(--brand-gold); font-weight: 700; border-radius: 8px;">
-                <i class="fa-solid fa-file-csv"></i> تصدير التقييمات CSV
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm" onclick="exportFeedbacksExcel()" title="تصدير تقييمات الرواد إلى Excel معتمد" style="height: 30px !important; padding: 0 12px !important; font-size: 0.76rem !important; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: #34d399; font-weight: 700; border-radius: 8px;">
+                <i class="fa-solid fa-file-excel"></i> تصدير Excel
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="exportFeedbacksPDF()" title="تصدير تقييمات الرواد إلى تقرير PDF معتمد" style="height: 30px !important; padding: 0 12px !important; font-size: 0.76rem !important; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08); color: #f87171; font-weight: 700; border-radius: 8px;">
+                <i class="fa-solid fa-file-pdf"></i> تصدير PDF
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="exportFeedbacksCSV()" title="تصدير تقييمات الرواد إلى CSV" style="height: 30px !important; padding: 0 12px !important; font-size: 0.76rem !important; border-color: rgba(59, 130, 246, 0.4); background: rgba(59, 130, 246, 0.08); color: #60a5fa; font-weight: 700; border-radius: 8px;">
+                <i class="fa-solid fa-file-csv"></i> تصدير CSV
               </button>
             </div>
           </div>
@@ -5525,8 +5656,14 @@
                 <button type="button" class="settings-btn-primary" onclick="loadSystemAuditLogs()">
                   <i class="fa-solid fa-arrows-rotate"></i> تحديث السجل
                 </button>
-                <button type="button" class="settings-btn-outline" onclick="exportAuditLogsCSV()">
-                  <i class="fa-solid fa-file-csv"></i> تصدير السجل (CSV)
+                <button type="button" class="settings-btn-outline" onclick="exportAuditLogsExcel()" title="تصدير سجل العمليات إلى Excel معتمد" style="color: #34d399 !important; border-color: rgba(16, 185, 129, 0.4) !important; background: rgba(16, 185, 129, 0.08) !important;">
+                  <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                </button>
+                <button type="button" class="settings-btn-outline" onclick="exportAuditLogsPDF()" title="تصدير سجل العمليات إلى تقرير PDF معتمد" style="color: #f87171 !important; border-color: rgba(239, 68, 68, 0.4) !important; background: rgba(239, 68, 68, 0.08) !important;">
+                  <i class="fa-solid fa-file-pdf"></i> تصدير PDF
+                </button>
+                <button type="button" class="settings-btn-outline" onclick="exportAuditLogsCSV()" title="تصدير سجل العمليات إلى CSV" style="color: #60a5fa !important; border-color: rgba(59, 130, 246, 0.4) !important; background: rgba(59, 130, 246, 0.08) !important;">
+                  <i class="fa-solid fa-file-csv"></i> تصدير CSV
                 </button>
                 <button type="button" class="settings-btn-outline" onclick="clearSystemAuditLogs()" style="color: #fca5a5 !important; border-color: rgba(244,63,94,0.3) !important; background: rgba(244,63,94,0.08) !important;">
                   <i class="fa-solid fa-broom"></i> تصفير السجل
@@ -6465,6 +6602,48 @@
                 <button type="button" class="settings-btn-outline" onclick="switchSettingsSubTab('users')"><i class="fa-solid fa-users"></i> إدارة حسابات المستخدمين</button>
               </div>
             </form>
+          </div>
+
+          <!-- GEMINI AI EXECUTIVE ASSISTANT SETTINGS CARD (OWNER ONLY) -->
+          <div class="settings-card" id="gemini-api-key-settings-card" style="margin-top: 24px; border: 1px solid rgba(163, 103, 220, 0.35); background: linear-gradient(135deg, rgba(16, 28, 48, 0.6), rgba(116, 33, 77, 0.15));">
+            <div class="settings-card-header">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <h2 class="settings-card-title" style="color: #c084fc; display: flex; align-items: center; gap: 10px;">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> إعدادات مساعد مجرّة الذكي (Gemini API Engine)
+                </h2>
+                <span id="gemini-api-status-badge" class="badge-subtle-neutral" style="padding: 4px 12px; border-radius: 8px; font-weight: 700;">
+                  <i class="fa-solid fa-circle-notch fa-spin"></i> جاري فحص الحالة...
+                </span>
+              </div>
+              <p class="settings-card-desc">إدارة وتحديث مفتاح Google Gemini API لتشغيل محرك الذكاء الاصطناعي لمساعد مجرّة لكافة أعضاء الفريق. (خاص بالمالك الرئيسي فقط).</p>
+            </div>
+
+            <div style="padding: 10px 0;">
+              <div class="form-group" style="margin-bottom: 16px;">
+                <label for="setting-gemini-api-key" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; color: #f1f5f9;">
+                  <span>مفتاح Gemini API Key</span>
+                  <span id="gemini-key-masked-display" style="font-family: monospace; font-size: 0.8rem; color: #94a3b8;"></span>
+                </label>
+                <div style="position: relative; display: flex; align-items: center;">
+                  <input type="password" id="setting-gemini-api-key" class="form-control" placeholder="AIzaSy..." style="width: 100%; padding-left: 45px; font-family: monospace; font-size: 0.9rem;" autocomplete="off">
+                  <button type="button" id="btnToggleGeminiKeyVisibility" onclick="toggleGeminiKeyVisibility()" style="position: absolute; left: 10px; background: none; border: none; color: #94a3b8; cursor: pointer; padding: 6px; font-size: 1rem;" title="إظهار / إخفاء المفتاح">
+                    <i class="fa-solid fa-eye" id="iconGeminiEye"></i>
+                  </button>
+                </div>
+                <small style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 6px;">
+                  يتم حفظ المفتاح بصورة مشفرة في قاعدة بيانات النظام واستخدامه لتنفيذ كافة عمليات مساعد مجرّة الذكي.
+                </small>
+              </div>
+
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
+                <button type="button" class="settings-btn-primary" id="btnSaveGeminiKey" onclick="saveGeminiApiKey()" style="background: linear-gradient(135deg, #74214D, #a367dc); border: none;">
+                  <i class="fa-solid fa-floppy-disk"></i> حفظ المفتاح
+                </button>
+                <button type="button" class="settings-btn-outline" id="btnTestGeminiKey" onclick="testGeminiApiKey()">
+                  <i class="fa-solid fa-bolt"></i> اختبار الاتصال الآن
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -9427,6 +9606,7 @@
         'admin-hub-view',
         'admin-requests-view',
         'admin-pc-view',
+        'admin-ai-assistant-view',
         'admin-calendar-view',
         'admin-analytics-view',
         'admin-archive-view',
@@ -10708,6 +10888,7 @@
         modal.style.display = 'flex';
       });
     };
+    window.majarraConfirm = window.showMajarraConfirm;
 
     async function clearSystemAuditLogs() {
       const confirmed = await showMajarraConfirm({
@@ -11209,24 +11390,119 @@
       }
     }
 
-    function exportAuditLogsCSV() {
-      if (!cachedAuditLogs || cachedAuditLogs.length === 0) {
-        if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات لتصديرها حالياً');
+    function getAuditLogsExportPayload() {
+      if (!cachedAuditLogs || cachedAuditLogs.length === 0) return null;
+
+      const total = cachedAuditLogs.length;
+      const uniqueActors = new Set(cachedAuditLogs.map(l => l.actor_email).filter(Boolean)).size;
+      const loginCount = cachedAuditLogs.filter(l => l.action && l.action.includes('LOGIN')).length;
+      const changeCount = cachedAuditLogs.filter(l => l.action && (l.action.includes('UPDATE') || l.action.includes('DELETE') || l.action.includes('CREATE'))).length;
+
+      const headers = [
+        'م',
+        'رقم الحركة',
+        'البريد الإلكتروني للمسؤول',
+        'الدور الصلاحي',
+        'نوع الحركة',
+        'التفاصيل والهدف',
+        'التاريخ والوقت'
+      ];
+
+      const rows = cachedAuditLogs.map((log, idx) => {
+        const meta = (typeof AUDIT_ACTION_META !== 'undefined' && AUDIT_ACTION_META[log.action]) ? AUDIT_ACTION_META[log.action] : { label: log.action };
+        const details = (typeof formatAuditDetailsText === 'function') ? formatAuditDetailsText(log) : (log.details || log.target || '-');
+        return [
+          idx + 1,
+          `#LOG-${log.id || idx + 1}`,
+          log.actor_email || '-',
+          log.actor_role || 'مسؤول',
+          meta.label || log.action || '-',
+          details,
+          log.created_at || '-'
+        ];
+      });
+
+      const kpis = [
+        { label: 'إجمالي العمليات الموثقة', value: total },
+        { label: 'المسؤولين النشطين', value: `${uniqueActors} مسؤول` },
+        { label: 'تسجيلات الدخول', value: loginCount },
+        { label: 'عمليات الإضافة والتعديل', value: changeCount }
+      ];
+
+      const summaryRow = [
+        'المجموع الكلي',
+        `إجمالي: ${total}`,
+        `${uniqueActors} مسؤول`,
+        '',
+        '',
+        `إضافة وتعديل: ${changeCount}`,
+        ''
+      ];
+
+      const summaryCells = [
+        { colspan: 3, text: `المجموع الكلي للعمليات الأمنية (${total} حركة موثقة)`, align: 'right' },
+        { text: `${uniqueActors} مسؤول` },
+        { text: `${loginCount} دخول` },
+        { text: `${changeCount} تعديل` },
+        { text: 'معتمد' }
+      ];
+
+      const colWidths = [6, 14, 26, 16, 22, 38, 20];
+      const colWidthsPercents = [4, 10, 20, 12, 16, 24, 14];
+
+      return {
+        title: 'سجل الحركات الأمني الشامل — مركز مجرة',
+        subtitle: 'السجل الرسمي المعتمد لتوثيق عمليات وإجراءات النظام الرقمي',
+        filenamePrefix: 'سجل_الحركات_الأمني_مركز_مجرة',
+        sheetName: 'سجل الأمان',
+        kpis,
+        summaryItems: kpis,
+        headers,
+        rows,
+        summaryRow,
+        summaryCells,
+        colWidths,
+        colWidthsPercents
+      };
+    }
+
+    async function exportAuditLogsExcel() {
+      const payload = getAuditLogsExportPayload();
+      if (!payload) {
+        if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات أمنية متاحة للتصدير حالياً');
+        else alert('لا توجد سجلات أمنية متاحة للتصدير حالياً');
         return;
       }
-      let csv = '\uFEFFرقم الحركة,البريد الإلكتروني للمسؤول,الدور,نوع الحركة,الهدف والتفاصيل,التاريخ والوقت\n';
-      cachedAuditLogs.forEach(log => {
-        const meta = AUDIT_ACTION_META[log.action] || { label: log.action };
-        const details = formatAuditDetailsText(log).replace(/"/g, '""');
-        csv += `"${log.id}","${log.actor_email}","${log.actor_role || ''}","${meta.label}","${details}","${log.created_at}"\n`;
+      await MajarraExportEngine.exportExcel({
+        ...payload,
+        filename: `${payload.filenamePrefix}_${getTodayISO()}.xlsx`
       });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Majarra_Security_Audit_Log_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+    }
+
+    async function exportAuditLogsPDF() {
+      const payload = getAuditLogsExportPayload();
+      if (!payload) {
+        if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات أمنية متاحة للتصدير حالياً');
+        else alert('لا توجد سجلات أمنية متاحة للتصدير حالياً');
+        return;
+      }
+      await MajarraExportEngine.exportPDF({
+        ...payload,
+        filename: `${payload.filenamePrefix}_${getTodayISO()}.pdf`
+      });
+    }
+
+    function exportAuditLogsCSV() {
+      const payload = getAuditLogsExportPayload();
+      if (!payload) {
+        if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات أمنية متاحة للتصدير حالياً');
+        else alert('لا توجد سجلات أمنية متاحة للتصدير حالياً');
+        return;
+      }
+      MajarraExportEngine.exportCSV({
+        ...payload,
+        filename: `${payload.filenamePrefix}_${getTodayISO()}.csv`
+      });
     }
 
     function showAdminDashboardView() {

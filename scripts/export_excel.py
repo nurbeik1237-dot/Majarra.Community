@@ -18,8 +18,10 @@ def escape_xml(v):
 
 def generate_styled_excel(data, template_path, output_path):
     title = data.get("title", "سجل مركز مجرة الرسمي")
+    subtitle = data.get("subtitle", "السجل الرسمي المعتمد")
     date_str = data.get("dateStr", "")
     time_str = data.get("timeStr", "")
+    doc_ref = data.get("docRef") or f"MJR-REP-{os.urandom(3).hex().upper()}"
     headers = data.get("headers", [])
     rows = data.get("rows", [])
     summary_items = data.get("summaryItems", []) or data.get("kpis", [])
@@ -29,25 +31,36 @@ def generate_styled_excel(data, template_path, output_path):
     
     sheet_data = []
     
-    # Row 1: Export Date (A1:D1)
-    sheet_data.append(f'<row r="1" ht="25.5" customHeight="true"><c r="A1" s="1" t="inlineStr"><is><t>تاريخ التصدير: {escape_xml(date_str)}</t></is></c><c r="B1" s="1"/><c r="C1" s="1"/><c r="D1" s="1"/></row>')
+    # Row 1: Center Name (Merged across A1:D1 or more)
+    center_cells = [f'<c r="A1" s="1" t="inlineStr"><is><t>مركز مجرّة المجتمعي — Majarra Community Center</t></is></c>']
+    for c in range(1, min(total_cols, 4)):
+        center_cells.append(f'<c r="{col_letter(c)}1" s="1"/>')
+    sheet_data.append(f'<row r="1" ht="25.5" customHeight="true">{"".join(center_cells)}</row>')
     
-    # Row 2: Export Time (A2:D2)
-    sheet_data.append(f'<row r="2" ht="25.5" customHeight="true"><c r="A2" s="2" t="inlineStr"><is><t>وقت التصدير: {escape_xml(time_str)}</t></is></c><c r="B2" s="2"/><c r="C2" s="2"/><c r="D2" s="2"/></row>')
+    # Row 2: Export Meta (Date, Time, Document Ref)
+    meta_text = f"تاريخ التوثيق: {escape_xml(date_str)}   |   وقت الاستخراج: {escape_xml(time_str)}   |   المرجع: {escape_xml(doc_ref)}"
+    meta_cells = [f'<c r="A2" s="2" t="inlineStr"><is><t>{meta_text}</t></is></c>']
+    for c in range(1, min(total_cols, 4)):
+        meta_cells.append(f'<c r="{col_letter(c)}2" s="2"/>')
+    sheet_data.append(f'<row r="2" ht="25.5" customHeight="true">{"".join(meta_cells)}</row>')
     
     # Row 3: Spacer
     sheet_data.append('<row r="3" ht="7.5" customHeight="true"/>')
     
-    # Row 4: Title (Merged across all columns, 18pt bold Navy #17365A)
+    # Row 4: Title (Merged across all columns, 18pt bold Royal Purple #74214D)
     title_cells = [f'<c r="A4" s="4" t="inlineStr"><is><t>{escape_xml(title)}</t></is></c>']
     for c in range(1, total_cols):
         title_cells.append(f'<c r="{col_letter(c)}4" s="4"/>')
     sheet_data.append(f'<row r="4" ht="33.75" customHeight="true">{"".join(title_cells)}</row>')
     
-    # Row 5: Spacer
-    sheet_data.append('<row r="5" ht="7.5" customHeight="true"/>')
+    # Row 5: Subtitle / Accreditation banner
+    sub_text = f"{subtitle}   |   وثيقة إلكترونية رسمية معتمدة من المنظومة الرقمية" if subtitle else "وثيقة إلكترونية رسمية معتمدة من المنظومة الرقمية"
+    sub_cells = [f'<c r="A5" s="2" t="inlineStr"><is><t>{escape_xml(sub_text)}</t></is></c>']
+    for c in range(1, total_cols):
+        sub_cells.append(f'<c r="{col_letter(c)}5" s="2"/>')
+    sheet_data.append(f'<row r="5" ht="20" customHeight="true">{"".join(sub_cells)}</row>')
     
-    # Row 6: Navy Blue Headers (Style 5: #17365A background, white bold text)
+    # Row 6: Royal Purple Headers (Style 5: #74214D background, white bold text)
     header_cells = []
     for c, h in enumerate(headers):
         header_cells.append(f'<c r="{col_letter(c)}6" s="5" t="inlineStr"><is><t>{escape_xml(h)}</t></is></c>')
@@ -60,14 +73,17 @@ def generate_styled_excel(data, template_path, output_path):
         for c, val in enumerate(row):
             cl = col_letter(c)
             ref = f'{cl}{cur_r}'
+            h_text = headers[c] if c < len(headers) else ""
+            is_code_or_phone = any(k in h_text for k in ['هاتف', 'جوال', 'تواصل', 'واتساب', 'رمز', 'كود', 'معرف', 'ID'])
+
             if val is None or val == "":
                 row_cells.append(f'<c r="{ref}" s="6"/>')
-            elif isinstance(val, (int, float)):
+            elif isinstance(val, (int, float)) and not is_code_or_phone and not str(val).startswith('0'):
                 row_cells.append(f'<c r="{ref}" s="9" t="n"><v>{val}</v></c>')
             else:
                 str_val = str(val)
-                # style 7 for longer text (right-aligned), style 6 for short codes/status (centered)
-                style_id = "7" if len(str_val) > 10 else "6"
+                # style 7 for longer text (right-aligned), style 6 for short codes/status/dates (centered)
+                style_id = "7" if len(str_val) > 12 else "6"
                 row_cells.append(f'<c r="{ref}" s="{style_id}" t="inlineStr"><is><t>{escape_xml(str_val)}</t></is></c>')
         sheet_data.append(f'<row r="{cur_r}" ht="19.5" customHeight="true">{"".join(row_cells)}</row>')
         cur_r += 1
@@ -77,9 +93,9 @@ def generate_styled_excel(data, template_path, output_path):
     sheet_data.append(f'<row r="{cur_r}" ht="7.5" customHeight="true"/>')
     cur_r += 1
     
-    # Summary Header "الملخص" (Style 11: 12pt Bold #17365A)
+    # Summary Header "الملخص" (Style 11: 12pt Bold Royal Purple)
     sum_header_r = cur_r
-    sum_cells = [f'<c r="A{sum_header_r}" s="11" t="inlineStr"><is><t>الملخص</t></is></c>']
+    sum_cells = [f'<c r="A{sum_header_r}" s="11" t="inlineStr"><is><t>ملخص المؤشرات والإحصائيات الرسمية</t></is></c>']
     for c in range(1, total_cols):
         sum_cells.append(f'<c r="{col_letter(c)}{sum_header_r}" s="11"/>')
     sheet_data.append(f'<row r="{sum_header_r}" ht="25.5" customHeight="true">{"".join(sum_cells)}</row>')
@@ -106,27 +122,37 @@ def generate_styled_excel(data, template_path, output_path):
             cur_r += 1
             
     # All Merges
+    first_row_span = min(total_cols, 4)
+    first_col_end = col_letter(first_row_span - 1)
     all_merges = [
-        '<mergeCell ref="A1:D1"/>',
-        '<mergeCell ref="A2:D2"/>',
+        f'<mergeCell ref="A1:{first_col_end}1"/>',
+        f'<mergeCell ref="A2:{first_col_end}2"/>',
         f'<mergeCell ref="A4:{last_col}4"/>',
+        f'<mergeCell ref="A5:{last_col}5"/>',
         f'<mergeCell ref="A{sum_header_r}:{last_col}{sum_header_r}"/>'
     ] + summary_merges
     
     merges_xml = f'<mergeCells count="{len(all_merges)}">{"".join(all_merges)}</mergeCells>'
     
-    # Column widths
+    # Auto-fit Column widths so text is NEVER clipped and no ### appears
     col_widths = data.get("colWidths", [])
+    if not col_widths or len(col_widths) == 0:
+        calc_widths = []
+        for c, h in enumerate(headers):
+            max_len = len(str(h)) if h else 8
+            for row in rows:
+                if c < len(row) and row[c] is not None:
+                    c_len = len(str(row[c]))
+                    if c_len > max_len:
+                        max_len = c_len
+            w = max(int(max_len * 1.35) + 5, 15)
+            calc_widths.append(min(w, 55))
+        col_widths = calc_widths
+
     cols_xml = []
-    if col_widths and len(col_widths) > 0:
-        for i, w in enumerate(col_widths):
-            cols_xml.append(f'<col min="{i+1}" max="{i+1}" width="{w}" customWidth="true"/>')
-    else:
-        # Default generous widths
-        default_widths = [6, 14, 18, 36, 24, 20, 16, 20, 14, 16, 18]
-        for i in range(total_cols):
-            w = default_widths[i] if i < len(default_widths) else 20
-            cols_xml.append(f'<col min="{i+1}" max="{i+1}" width="{w}" customWidth="true"/>')
+    for i in range(total_cols):
+        w = col_widths[i] if i < len(col_widths) else 20
+        cols_xml.append(f'<col min="{i+1}" max="{i+1}" width="{w}" customWidth="true"/>')
             
     sheet1_xml = f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" xmlns:xr2="http://schemas.microsoft.com/office/spreadsheetml/2015/revision2" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">

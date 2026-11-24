@@ -528,110 +528,156 @@
       box-shadow: 0 0 12px rgba(163, 103, 220, 0.3);
     }
 
-    /* 2. Simplified Clean 2-Column Row (RTL): Start Time (Right 50%) & End Time (Left 50%) */
-    .time-selection-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-top: 20px;
-      align-items: flex-start;
-      direction: rtl;
-    }
-
-    .time-col {
+    /* ==========================================================================
+       SECTION 3: COMPACT GLASS TIME PILLS (24-HOUR CLEAN SYSTEM)
+       ========================================================================== */
+    .time-pills-sections {
       display: flex;
       flex-direction: column;
+      gap: 20px;
+      margin-top: 22px;
+      direction: rtl;
     }
 
-    .time-col-label {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: #cbd5e1;
-      margin-bottom: 8px;
+    .time-pill-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .time-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .time-group-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #ffffff;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      margin: 0;
     }
 
-    .select-wrapper-luxury {
-      position: relative;
-      width: 100%;
+    .time-group-hint {
+      font-size: 0.76rem;
+      color: #94a3b8;
     }
 
-    .select-luxury {
+    .time-pills-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
       width: 100%;
-      height: 48px;
-      background: rgba(18, 23, 38, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      color: #ffffff;
-      font-size: 0.92rem;
-      font-weight: 700;
-      padding: 0 40px 0 16px;
-      appearance: none;
-      -webkit-appearance: none;
-      cursor: pointer;
-      font-family: inherit;
-      direction: rtl;
-      transition: all 0.2s ease;
       box-sizing: border-box;
     }
 
-    .select-luxury:focus {
-      outline: none;
-      border-color: #A367DC;
-      box-shadow: 0 0 14px rgba(163, 103, 220, 0.35);
-      background: rgba(15, 20, 32, 0.95);
-    }
-
-    .select-luxury:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      background: rgba(15, 20, 32, 0.5);
-      border-color: rgba(255, 255, 255, 0.06);
-      color: #64748b;
-    }
-
-    .select-luxury option {
-      background: #0f1420;
-      color: #ffffff;
-      padding: 10px;
-    }
-
-    .select-chevron {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #a855f7;
-      font-size: 0.85rem;
-      pointer-events: none;
-    }
-
-    @media (max-width: 640px) {
-      .time-selection-row {
-        grid-template-columns: 1fr;
-        gap: 14px;
+    @media (max-width: 900px) {
+      .time-pills-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
       }
     }
 
-    /* Selected Slot Feedback Banner */
-    .selected-slot-banner {
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-top: 16px;
+    @media (max-width: 520px) {
+      .time-pills-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+    }
+
+    .time-pill-btn {
+      position: relative;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 10px 6px;
+      min-height: 42px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-sizing: border-box;
+      outline: none;
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: center;
+    }
+
+    .time-pill-btn:hover:not(:disabled):not(.is-disabled):not(.is-selected) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(163, 103, 220, 0.55);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .time-pill-btn.is-selected {
+      background: rgba(163, 103, 220, 0.22) !important;
+      border-color: #A367DC !important;
+      color: #ffffff !important;
+      font-weight: 800;
+      box-shadow: 0 0 0 1px #A367DC, 0 4px 18px rgba(163, 103, 220, 0.35) !important;
+    }
+
+    .time-pill-btn:disabled,
+    .time-pill-btn.is-disabled,
+    .time-pill-btn.is-booked {
+      opacity: 0.32;
+      cursor: not-allowed;
+      background: rgba(15, 20, 32, 0.45);
+      border-color: rgba(255, 255, 255, 0.04);
+      color: #64748b;
+      text-decoration: line-through;
+      pointer-events: none;
+    }
+
+    .time-pills-placeholder {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 18px;
+      background: rgba(15, 20, 32, 0.45);
+      border: 1px dashed rgba(255, 255, 255, 0.10);
+      border-radius: 12px;
+      color: #94a3b8;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Smart 1-Line Clean Summary Bar */
+    .selected-slot-banner {
+      background: rgba(163, 103, 220, 0.09);
+      border: 1px solid rgba(163, 103, 220, 0.35);
+      border-radius: 12px;
+      padding: 11px 16px;
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 18px rgba(163, 103, 220, 0.12);
       animation: studioFadeIn 0.2s ease-out;
+      direction: rtl;
     }
 
     .selected-slot-banner .banner-icon {
       color: #34d399;
-      font-size: 1.3rem;
+      font-size: 1.15rem;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
     }
 
     .selected-slot-banner .banner-info {
@@ -639,17 +685,16 @@
       text-align: right;
     }
 
-    .selected-slot-banner .banner-title {
-      display: block;
-      font-size: 0.74rem;
-      color: #94a3b8;
-      margin-bottom: 2px;
+    .selected-slot-banner .banner-detail {
+      font-size: 0.90rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.2px;
     }
 
-    .selected-slot-banner .banner-detail {
-      font-size: 0.92rem;
+    .selected-slot-banner .banner-detail strong {
+      color: #c084fc;
       font-weight: 800;
-      color: #ffffff;
     }
 
     /* ==========================================================================
@@ -782,6 +827,15 @@
       box-sizing: border-box;
       transition: all 0.2s ease;
       font-family: inherit;
+      direction: rtl !important;
+      text-align: right !important;
+    }
+
+    .form-group-pc input::placeholder,
+    .form-group-pc textarea::placeholder {
+      color: #64748b;
+      direction: rtl !important;
+      text-align: right !important;
     }
 
     .form-group-pc textarea {
@@ -796,6 +850,54 @@
       border-color: var(--pc-purple-glow);
       box-shadow: 0 0 14px rgba(163, 103, 220, 0.3);
       background: rgba(11, 15, 25, 0.95);
+    }
+
+    /* Ultra-luxury Toast System */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+      max-width: 90vw;
+    }
+    .toast-item {
+      pointer-events: auto;
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px rgba(163, 103, 220, 0.2);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      direction: rtl;
+      animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: all 0.3s ease;
+    }
+    .toast-item.error {
+      border-color: rgba(244, 63, 94, 0.5);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px rgba(244, 63, 94, 0.25);
+      color: #fecdd3;
+    }
+    .toast-item.error i { color: #f43f5e; }
+    .toast-item.success {
+      border-color: rgba(34, 197, 94, 0.5);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px rgba(34, 197, 94, 0.25);
+      color: #bbf7d0;
+    }
+    .toast-item.success i { color: #22c55e; }
+    @keyframes toastSlideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
     }
 
     /* Button Actions */
@@ -1256,45 +1358,56 @@
             </div>
           </div>
 
-          <!-- 2. Two Equal 50%/50% Columns (RTL): Right is Start Time, Left is End Time -->
-          <div class="time-selection-row">
+          <!-- 2. Two Distinct Sections: Start Time Pills -> End Time Pills (24-Hour System) -->
+          <div class="time-pills-sections">
             
-            <!-- Col 1 (Right): Start Time (ساعة البدء) -->
-            <div class="time-col time-col-start">
-              <label class="time-col-label" for="pc-start-time-select">
-                <i class="fa-regular fa-clock" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
-                ساعة البدء
-              </label>
-              <div class="select-wrapper-luxury">
-                <select id="pc-start-time-select" class="select-luxury" onchange="handleStartTimeSelect(this.value)">
-                  <option value="">اختر ساعة البدء...</option>
-                </select>
-                <i class="fa-solid fa-chevron-down select-chevron"></i>
+            <!-- Section 1: ساعة البدء -->
+            <div class="time-pill-group">
+              <div class="time-group-header">
+                <label class="time-group-label" for="pc-start-pills-container">
+                  <i class="fa-regular fa-clock" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
+                  <span>ساعة البدء</span>
+                </label>
+                <span class="time-group-hint">اختر ساعة بداية الجلسة (نظام 24 ساعة)</span>
               </div>
+              <div class="time-pills-grid" id="pc-start-pills-container">
+                <!-- Rendered Dynamically as Compact Glass Time Pills -->
+              </div>
+              <!-- Hidden select preserved for backward compatibility and automated tests -->
+              <select id="pc-start-time-select" style="display:none;" onchange="handleStartTimeSelect(this.value)" aria-hidden="true">
+                <option value="">اختر ساعة البدء...</option>
+              </select>
             </div>
 
-            <!-- Col 2 (Left): End Time (ساعة الانتهاء) -->
-            <div class="time-col time-col-end">
-              <label class="time-col-label" for="pc-end-time-select">
-                <i class="fa-solid fa-flag-checkered" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
-                ساعة الانتهاء
-              </label>
-              <div class="select-wrapper-luxury">
-                <select id="pc-end-time-select" class="select-luxury" onchange="handleEndTimeSelect(this.value)" disabled>
-                  <option value="">حدد ساعة البدء أولاً...</option>
-                </select>
-                <i class="fa-solid fa-chevron-down select-chevron"></i>
+            <!-- Section 2: ساعة الانتهاء -->
+            <div class="time-pill-group">
+              <div class="time-group-header">
+                <label class="time-group-label" for="pc-end-pills-container">
+                  <i class="fa-solid fa-flag-checkered" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>
+                  <span>ساعة الانتهاء</span>
+                </label>
+                <span class="time-group-hint">اختر ساعة إنهاء الجلسة</span>
               </div>
+              <div class="time-pills-grid" id="pc-end-pills-container">
+                <!-- Rendered Dynamically as Compact Glass Time Pills -->
+                <div class="time-pills-placeholder">
+                  <i class="fa-regular fa-clock"></i>
+                  <span>حدد ساعة البدء أولاً لعرض خيارات الانتهاء المتاحة</span>
+                </div>
+              </div>
+              <!-- Hidden select preserved for backward compatibility and automated tests -->
+              <select id="pc-end-time-select" style="display:none;" onchange="handleEndTimeSelect(this.value)" disabled aria-hidden="true">
+                <option value="">حدد ساعة البدء أولاً...</option>
+              </select>
             </div>
 
           </div>
 
-          <!-- Selected Slot Visual Feedback Banner -->
+          <!-- 3. Smart 1-Line Clean Summary Bar -->
           <div class="selected-slot-banner" id="selected-slot-banner" style="display: none;">
             <div class="banner-icon"><i class="fa-solid fa-circle-check"></i></div>
             <div class="banner-info">
-              <span class="banner-title">تم اعتماد الفترة المختارة:</span>
-              <strong class="banner-detail" id="selected-slot-preview">-</strong>
+              <span class="banner-detail" id="selected-slot-preview">-</span>
             </div>
           </div>
 
@@ -1334,17 +1447,23 @@
             <form id="pc-booking-form" onsubmit="submitPcBooking(event)">
               <!-- 1. Full Name -->
               <div class="form-group-pc">
-                <label for="pc-user-name"><i class="fa-regular fa-user" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>الاسم والكنية <span style="color: #f43f5e;">*</span></label>
-                <input type="text" id="pc-user-name" required dir="auto" placeholder="الاسم الكامل كما في الهوية" autocomplete="name">
+                <label for="pc-user-name"><i class="fa-regular fa-user" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>الاسم الكامل <span style="color: #f43f5e;">*</span></label>
+                <input type="text" id="pc-user-name" required dir="rtl" placeholder="الاسم الكامل" autocomplete="name" style="direction: rtl !important; text-align: right !important;">
               </div>
 
-              <!-- 2. WhatsApp Number (Strictly 05XXXXXXXXX) -->
+              <!-- 2. WhatsApp Number (Strictly 05XXXXXXXXX - 11 digits only) -->
               <div class="form-group-pc">
                 <label for="pc-user-whatsapp"><i class="fa-brands fa-whatsapp" style="color: #22c55e; margin-left: 6px;"></i>رقم الواتساب للتواصل وتأكيد الحجز <span style="color: #f43f5e;">*</span></label>
-                <input type="tel" id="pc-user-whatsapp" required dir="auto" placeholder="05XX XXX XX XX" maxlength="14" oninput="formatAndValidatePhone(this)" autocomplete="tel">
+                <input type="tel" id="pc-user-whatsapp" required dir="ltr" placeholder="05XXXXXXXXX" maxlength="11" oninput="formatAndValidatePhone(this)" autocomplete="tel" style="direction: ltr !important; text-align: right !important;">
                 <div id="phone-validation-hint" style="font-size: 0.74rem; color: #94a3b8; margin-top: 5px;">
-                  الصيغة المطلوبة: يبدأ بـ 05 ومكون من 11 رقماً (مثال: 05XX XXX XX XX)
+                  الصيغة المطلوبة: إجباري يبدأ بـ 05 ومكون من 11 رقماً حصراً (مثال: 05XXXXXXXXX)
                 </div>
+              </div>
+
+              <!-- 3. Email Address (البريد الإلكتروني) -->
+              <div class="form-group-pc">
+                <label for="pc-user-email"><i class="fa-regular fa-envelope" style="color: var(--pc-purple-glow); margin-left: 6px;"></i>البريد الإلكتروني (اختياري)</label>
+                <input type="email" id="pc-user-email" dir="ltr" placeholder="name@example.com" autocomplete="email" style="direction: ltr !important; text-align: right !important;">
               </div>
 
               <!-- 3. Question: Are you a member of Majarra Community? -->
@@ -1820,11 +1939,13 @@
       updateLivePass();
     }
 
-    // 6. Two-Column Time Selection (Start Time -> Dynamic End Time)
+    // 6. Compact Glass Time Pills Selection (24-Hour Clean System)
     function renderSlots(allSlots) {
+      const startPillsEl = document.getElementById('pc-start-pills-container');
       const startSelectEl = document.getElementById('pc-start-time-select');
-      if (!startSelectEl) return;
-      startSelectEl.innerHTML = '';
+      if (!startPillsEl) return;
+      startPillsEl.innerHTML = '';
+      if (startSelectEl) startSelectEl.innerHTML = '';
 
       let activeBooked = [];
       if (availabilityData && availabilityData.stations && selectedStationId) {
@@ -1858,7 +1979,8 @@
       }
 
       if (fullHourlySlots.length === 0) {
-        startSelectEl.innerHTML = '<option value="">لا توجد فترات عمل مجدولة في هذا اليوم</option>';
+        startPillsEl.innerHTML = '<div class="time-pills-placeholder"><i class="fa-regular fa-calendar-xmark"></i> <span>لا توجد فترات عمل مجدولة في هذا اليوم</span></div>';
+        if (startSelectEl) startSelectEl.innerHTML = '<option value="">لا توجد فترات عمل مجدولة في هذا اليوم</option>';
         selectedStartTime = null;
         selectedEndTime = null;
         resetEndTimeSelect('لا توجد فترات متاحة');
@@ -1867,79 +1989,95 @@
         return;
       }
 
-      const defaultOpt = document.createElement('option');
-      defaultOpt.value = '';
-      defaultOpt.innerText = 'اختر ساعة البدء...';
-      startSelectEl.appendChild(defaultOpt);
+      if (startSelectEl) {
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.innerText = 'اختر ساعة البدء...';
+        startSelectEl.appendChild(defaultOpt);
+      }
 
       let availableCount = 0;
 
       fullHourlySlots.forEach(slot => {
         const slotM = timeToMinutes(slot);
         const minEndM = slotM + 60;
-        const opt = document.createElement('option');
-        opt.value = slot;
 
         // Check conditions
         const isPastToday = (selectedDate === todayStr && slotM < nowMin);
         const isBooked = activeBooked.some(b => isTimeOverlap(slot, minutesToTime(minEndM), b.start, b.end));
 
+        // Create Compact Glass Time Pill Button
+        const pillBtn = document.createElement('button');
+        pillBtn.type = 'button';
+        pillBtn.className = 'time-pill-btn';
+        pillBtn.dataset.time = slot;
+        pillBtn.innerText = slot; // Pure 24h format: "09:00", "10:00", "14:00"
+
         if (isBooked) {
-          opt.disabled = true;
-          opt.innerText = `${formatArabicTime(slot)} (محجوز)`;
-          opt.style.color = '#94a3b8';
-          opt.style.background = '#0f172a';
+          pillBtn.disabled = true;
+          pillBtn.classList.add('is-booked');
+          pillBtn.title = 'محجوز';
         } else if (isPastToday) {
-          opt.disabled = true;
-          opt.innerText = `${formatArabicTime(slot)} (انتهى الموعد اليوم)`;
-          opt.style.color = '#64748b';
-          opt.style.background = '#0f172a';
+          pillBtn.disabled = true;
+          pillBtn.classList.add('is-disabled');
+          pillBtn.title = 'انتهى الموعد اليوم';
         } else {
-          opt.disabled = false;
-          opt.innerText = `${formatArabicTime(slot)}`;
+          pillBtn.onclick = () => selectStartTimePill(slot);
           availableCount++;
         }
+        startPillsEl.appendChild(pillBtn);
 
-        startSelectEl.appendChild(opt);
+        // Keep hidden select options in sync for automated tests
+        if (startSelectEl) {
+          const opt = document.createElement('option');
+          opt.value = slot;
+          opt.innerText = slot;
+          if (isBooked || isPastToday) opt.disabled = true;
+          startSelectEl.appendChild(opt);
+        }
       });
 
       if (availableCount === 0) {
-        defaultOpt.innerText = 'كافة ساعات الدوام محجوزة اليوم في هذه المحطة';
+        startPillsEl.innerHTML = '<div class="time-pills-placeholder"><i class="fa-solid fa-lock" style="color: #f59e0b;"></i> <span>كافة ساعات دوام هذا اليوم محجوزة بالكامل في هذه المحطة</span></div>';
       }
 
       // Preserve previously selected start slot if still available and not disabled
       if (selectedStartTime && fullHourlySlots.includes(selectedStartTime)) {
-        const chosenOpt = startSelectEl.querySelector(`option[value="${selectedStartTime}"]`);
-        if (chosenOpt && !chosenOpt.disabled) {
-          startSelectEl.value = selectedStartTime;
+        const targetPill = startPillsEl.querySelector(`.time-pill-btn[data-time="${selectedStartTime}"]`);
+        if (targetPill && !targetPill.disabled) {
+          targetPill.classList.add('is-selected');
+          if (startSelectEl) startSelectEl.value = selectedStartTime;
           populateEndTimeOptions(selectedStartTime, false);
         } else {
           selectedStartTime = null;
           selectedEndTime = null;
-          resetEndTimeSelect('حدد ساعة البدء أولاً...');
+          resetEndTimeSelect('حدد ساعة البدء أولاً لعرض خيارات الانتهاء المتاحة');
         }
       } else {
         selectedStartTime = null;
         selectedEndTime = null;
-        resetEndTimeSelect('حدد ساعة البدء أولاً...');
+        resetEndTimeSelect('حدد ساعة البدء أولاً لعرض خيارات الانتهاء المتاحة');
       }
 
       updateSlotPreview();
       validateStep2NextButton();
     }
 
-    function resetEndTimeSelect(placeholder = 'حدد ساعة البدء أولاً...') {
-      const endSelectEl = document.getElementById('pc-end-time-select');
-      if (!endSelectEl) return;
-      endSelectEl.innerHTML = `<option value="">${placeholder}</option>`;
-      endSelectEl.disabled = true;
-    }
+    function selectStartTimePill(slot) {
+      selectedStartTime = slot || null;
 
-    function handleStartTimeSelect(startTime) {
-      selectedStartTime = startTime || null;
+      // Update pill classes in start pills grid
+      const allStartPills = document.querySelectorAll('#pc-start-pills-container .time-pill-btn');
+      allStartPills.forEach(b => {
+        b.classList.toggle('is-selected', b.dataset.time === slot);
+      });
+
+      const startSelectEl = document.getElementById('pc-start-time-select');
+      if (startSelectEl) startSelectEl.value = slot || '';
+
       if (!selectedStartTime) {
         selectedEndTime = null;
-        resetEndTimeSelect('حدد ساعة البدء أولاً...');
+        resetEndTimeSelect('حدد ساعة البدء أولاً لعرض خيارات الانتهاء المتاحة');
         updateSlotPreview();
         validateStep2NextButton();
         updateCheckoutSummary();
@@ -1952,6 +2090,22 @@
       updateCheckoutSummary();
     }
 
+    function handleStartTimeSelect(startTime) {
+      selectStartTimePill(startTime);
+    }
+
+    function resetEndTimeSelect(placeholder = 'حدد ساعة البدء أولاً لعرض خيارات الانتهاء المتاحة') {
+      const endPillsEl = document.getElementById('pc-end-pills-container');
+      if (endPillsEl) {
+        endPillsEl.innerHTML = `<div class="time-pills-placeholder"><i class="fa-regular fa-clock"></i> <span>${placeholder}</span></div>`;
+      }
+      const endSelectEl = document.getElementById('pc-end-time-select');
+      if (endSelectEl) {
+        endSelectEl.innerHTML = `<option value="">${placeholder}</option>`;
+        endSelectEl.disabled = true;
+      }
+    }
+
     function getArabicDurationLabel(dur) {
       if (dur === 1) return 'ساعة واحدة';
       if (dur === 2) return 'ساعتان';
@@ -1960,11 +2114,15 @@
     }
 
     function populateEndTimeOptions(startTime, autoSelectFirst = true) {
+      const endPillsEl = document.getElementById('pc-end-pills-container');
       const endSelectEl = document.getElementById('pc-end-time-select');
-      if (!endSelectEl) return;
+      if (!endPillsEl) return;
 
-      endSelectEl.innerHTML = '';
-      endSelectEl.disabled = false;
+      endPillsEl.innerHTML = '';
+      if (endSelectEl) {
+        endSelectEl.innerHTML = '';
+        endSelectEl.disabled = false;
+      }
 
       let activeBooked = [];
       if (availabilityData && availabilityData.stations && selectedStationId) {
@@ -1998,75 +2156,101 @@
       }
 
       if (validEndTimes.length === 0) {
-        endSelectEl.innerHTML = '<option value="">لا تتوفر ساعات انتهاء متاحة بعد هذا الوقت</option>';
-        endSelectEl.disabled = true;
+        endPillsEl.innerHTML = '<div class="time-pills-placeholder"><i class="fa-regular fa-circle-xmark" style="color: #f87171;"></i> <span>لا تتوفر ساعات انتهاء متاحة بعد هذا الوقت (محجوز)</span></div>';
+        if (endSelectEl) {
+          endSelectEl.innerHTML = '<option value="">لا تتوفر ساعات انتهاء متاحة بعد هذا الوقت</option>';
+          endSelectEl.disabled = true;
+        }
         selectedEndTime = null;
+        updateSlotPreview();
+        validateStep2NextButton();
         return;
       }
 
-      const defaultOpt = document.createElement('option');
-      defaultOpt.value = '';
-      defaultOpt.innerText = 'اختر ساعة الانتهاء...';
-      endSelectEl.appendChild(defaultOpt);
+      if (endSelectEl) {
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.innerText = 'اختر ساعة الانتهاء...';
+        endSelectEl.appendChild(defaultOpt);
+      }
 
       validEndTimes.forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item.time;
-        const durLabel = getArabicDurationLabel(item.duration);
-        const isClosing = (timeToMinutes(item.time) === closingM);
-        opt.innerText = isClosing
-          ? `${formatArabicTime(item.time)} (${durLabel} — نهاية الدوام)`
-          : `${formatArabicTime(item.time)} (${durLabel})`;
-        endSelectEl.appendChild(opt);
+        // Create Compact Glass Time Pill Button for End Time
+        const pillBtn = document.createElement('button');
+        pillBtn.type = 'button';
+        pillBtn.className = 'time-pill-btn';
+        pillBtn.dataset.time = item.time;
+        pillBtn.dataset.duration = item.duration;
+        pillBtn.innerText = item.time; // Pure 24h format: "11:00", "12:00", "13:00"
+        pillBtn.onclick = () => selectEndTimePill(item.time, item.duration);
+        endPillsEl.appendChild(pillBtn);
+
+        // Keep hidden select options in sync
+        if (endSelectEl) {
+          const opt = document.createElement('option');
+          opt.value = item.time;
+          opt.innerText = item.time;
+          endSelectEl.appendChild(opt);
+        }
       });
 
       // If user had a selected end time and it's valid, restore it
       if (selectedEndTime && validEndTimes.some(v => v.time === selectedEndTime)) {
-        endSelectEl.value = selectedEndTime;
         const found = validEndTimes.find(v => v.time === selectedEndTime);
-        selectedDuration = found ? found.duration : 1;
+        selectEndTimePill(selectedEndTime, found ? found.duration : 1);
       } else if (autoSelectFirst && validEndTimes.length > 0) {
-        selectedEndTime = validEndTimes[0].time;
-        selectedDuration = validEndTimes[0].duration;
-        endSelectEl.value = selectedEndTime;
+        selectEndTimePill(validEndTimes[0].time, validEndTimes[0].duration);
       } else {
         selectedEndTime = null;
+        updateSlotPreview();
+        validateStep2NextButton();
       }
     }
 
-    function handleEndTimeSelect(endTime) {
+    function selectEndTimePill(endTime, duration) {
       selectedEndTime = endTime || null;
-      if (selectedEndTime && selectedStartTime) {
+      if (duration !== undefined && duration !== null) {
+        selectedDuration = duration;
+      } else if (selectedEndTime && selectedStartTime) {
         const startM = timeToMinutes(selectedStartTime);
         const endM = timeToMinutes(selectedEndTime);
         selectedDuration = Math.max(1, Math.round((endM - startM) / 60));
       }
+
+      // Update pill classes in end pills grid
+      const allEndPills = document.querySelectorAll('#pc-end-pills-container .time-pill-btn');
+      allEndPills.forEach(b => {
+        b.classList.toggle('is-selected', b.dataset.time === endTime);
+      });
+
+      const endSelectEl = document.getElementById('pc-end-time-select');
+      if (endSelectEl) endSelectEl.value = endTime || '';
+
       updateSlotPreview();
       validateStep2NextButton();
       updateCheckoutSummary();
     }
 
+    function handleEndTimeSelect(endTime) {
+      selectEndTimePill(endTime);
+    }
+
     // Backward compatibility helpers
     function selectSlot(startTime) {
-      const selectEl = document.getElementById('pc-start-time-select');
-      if (selectEl) selectEl.value = startTime || '';
-      handleStartTimeSelect(startTime);
+      selectStartTimePill(startTime);
     }
 
     function updateEndTimeDisplay() {}
 
     function updateSlotPreview() {
       const banner = document.getElementById('selected-slot-banner');
-      const bannerMain = document.getElementById('selected-slot-preview') || document.getElementById('slot-banner-main');
+      const bannerDetail = document.getElementById('selected-slot-preview');
 
       if (selectedStartTime && selectedEndTime) {
         const durationLabel = getArabicDurationLabel(selectedDuration);
-        const timeText = `${formatArabicTime(selectedStartTime)} — ${formatArabicTime(selectedEndTime)} (${durationLabel})`;
-        const dateName = formatArabicDate(selectedDate);
-
-        if (banner && bannerMain) {
+        if (banner && bannerDetail) {
           banner.style.display = 'flex';
-          bannerMain.innerText = `${dateName ? dateName + ' • ' : ''}${timeText}`;
+          bannerDetail.innerHTML = `الفترة المحددة: <strong>${selectedStartTime} ← ${selectedEndTime}</strong> (${durationLabel})`;
         }
       } else {
         if (banner) banner.style.display = 'none';
@@ -2084,9 +2268,8 @@
       if (!textEl) return;
       if (selectedStationId && selectedDate && selectedStartTime && selectedEndTime) {
         const durText = getArabicDurationLabel(selectedDuration);
-        const timeText = `${formatArabicTime(selectedStartTime)} – ${formatArabicTime(selectedEndTime)}`;
         const dateText = formatArabicDate(selectedDate);
-        textEl.innerHTML = `<span class="summary-station-badge">${selectedStationId}</span> • ${dateText} • ${timeText} (${durText})`;
+        textEl.innerHTML = `<span class="summary-station-badge">${selectedStationId}</span> • ${dateText} • <strong>${selectedStartTime} ← ${selectedEndTime}</strong> (${durText})`;
       }
     }
 
@@ -2106,33 +2289,74 @@
       }
     }
 
-    // 8. Strict Phone Validation & Formatting (05XX XXX XX XX)
+    // Ultra-Luxury Toast Notification System (Zero window.alert)
+    function showToast(msg, type = 'info') {
+      let container = document.getElementById('toast-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+      }
+      const toast = document.createElement('div');
+      toast.className = `toast-item ${type}`;
+      let icon = '<i class="fa-solid fa-circle-check"></i>';
+      if (type === 'error') icon = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      else if (type === 'info') icon = '<i class="fa-solid fa-circle-info"></i>';
+      toast.innerHTML = `${icon} <span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // 8. Strict Phone Validation & Formatting (Mandatory 05 prefix, strictly 11 digits, max 11)
     function formatAndValidatePhone(input) {
-      let val = input.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+      // Normalize Eastern / Arabic numerals
+      let val = input.value
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+      // Keep only digits
       val = val.replace(/[^0-9]/g, '');
 
-      if (val.startsWith('5') && !val.startsWith('05')) {
+      // Normalize common entries
+      if (val.startsWith('905')) {
+        val = '0' + val.substring(2);
+      } else if (val.startsWith('5')) {
         val = '0' + val;
+      } else if (val.length === 1 && val !== '0') {
+        val = '05' + val;
+      } else if (val.length >= 2 && val.startsWith('0') && val[1] !== '5') {
+        val = '05' + val.slice(2);
+      }
+
+      // Enforce strict max length of 11 digits: impossible to type more
+      if (val.length > 11) {
+        val = val.slice(0, 11);
       }
 
       input.value = val;
 
       const hint = document.getElementById('phone-validation-hint');
+      if (!hint) return;
+
       if (val.length === 0) {
         hint.style.color = '#94a3b8';
-        hint.innerText = 'الصيغة المطلوبة: يبدأ بـ 05 ومكون من 11 رقماً (مثال: 05XX XXX XX XX)';
+        hint.innerText = 'الصيغة المطلوبة: إجباري يبدأ بـ 05 ومكون من 11 رقماً حصراً (مثال: 05XXXXXXXXX)';
         input.setCustomValidity('');
       } else if (!val.startsWith('05')) {
         hint.style.color = '#ef4444';
-        hint.innerText = '❌ خطأ: يجب أن يبدأ الرقم بـ 05';
+        hint.innerText = '❌ خطأ: الرقم إجباري يجب أن يبدأ بـ 05';
         input.setCustomValidity('يجب أن يبدأ الرقم بـ 05');
-      } else if (val.length !== 11) {
+      } else if (val.length < 11) {
         hint.style.color = '#f59e0b';
-        hint.innerText = `⚠️ متبقي ${11 - val.length} أرقام (يجب أن يكون 11 رقماً)`;
-        input.setCustomValidity('يجب أن يتكون الرقم من 11 رقماً');
+        hint.innerText = `⚠️ متبقي ${11 - val.length} أرقام (المطلوب 11 رقماً يبدأ بـ 05)`;
+        input.setCustomValidity('يجب أن يتكون الرقم من 11 رقماً بالضبط يبدأ بـ 05');
       } else {
         hint.style.color = '#10b981';
-        hint.innerText = '✓ رقم هاتف صحيح بصيغة معتمدة';
+        hint.innerText = '✓ رقم هاتف صحيح معتمد (11 رقماً يبدأ بـ 05)';
         input.setCustomValidity('');
       }
     }
@@ -2142,7 +2366,7 @@
       e.preventDefault();
 
       if (!selectedStartTime || !selectedEndTime) {
-        alert('يرجى اختيار وقت بداية ونهاية الجلسة من قائمة الساعات المتاحة.');
+        showToast('يرجى اختيار وقت بداية ونهاية الجلسة من قائمة الساعات المتاحة.', 'error');
         goToStep(2);
         return;
       }
@@ -2150,17 +2374,22 @@
       const submitBtn = document.getElementById('btn-submit-pc-booking');
       const userName = document.getElementById('pc-user-name').value.trim();
       const whatsapp = document.getElementById('pc-user-whatsapp').value.trim();
+      const email = (document.getElementById('pc-user-email')?.value || '').trim();
       const purpose = document.getElementById('pc-user-purpose').value;
       const purposeDetails = (document.getElementById('pc-purpose-details')?.value || '').trim();
       const memberRadio = document.querySelector('input[name="pc_is_community_member"]:checked');
       const isMember = memberRadio ? memberRadio.value : 'لا';
 
       if (!userName) {
-        alert('يرجى إدخال الاسم الكامل.');
+        showToast('يرجى إدخال الاسم الكامل.', 'error');
         return;
       }
       if (!whatsapp || !whatsapp.startsWith('05') || whatsapp.length !== 11) {
-        alert('يرجى إدخال رقم واتساب صحيح يبدأ بـ 05 ومكون من 11 رقماً.');
+        showToast('يرجى إدخال رقم واتساب صحيح يبدأ بـ 05 ومكون من 11 رقماً حصراً.', 'error');
+        return;
+      }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('يرجى كتابة عنوان بريد إلكتروني صحيح أو ترك الحقل فارغاً.', 'error');
         return;
       }
 
@@ -2171,6 +2400,7 @@
         const payload = {
           user_name: userName,
           whatsapp_number: whatsapp,
+          email: email,
           station_id: selectedStationId,
           booking_date: selectedDate,
           start_time: selectedStartTime,
@@ -2193,11 +2423,11 @@
           openPassModal(data.booking);
           await fetchAvailability();
         } else {
-          alert(data.message || 'تعذر إرسال طلب الحجز، يرجى التحقق من المدخلات.');
+          showToast(data.message || 'تعذر إرسال طلب الحجز، يرجى التحقق من المدخلات.', 'error');
         }
       } catch (err) {
         console.error('Submit error:', err);
-        alert('حدث خطأ أثناء الاتصال بالخادم، يرجى المحاولة مرة أخرى.');
+        showToast('حدث خطأ أثناء الاتصال بالخادم، يرجى المحاولة مرة أخرى.', 'error');
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>إرسال طلب الحجز ←</span>';
@@ -2230,7 +2460,7 @@
       document.getElementById('pass-user-name').innerText = b.user_name;
       document.getElementById('pass-station-name').innerText = b.station_id;
       document.getElementById('pass-date').innerText = b.booking_date;
-      document.getElementById('pass-time').innerText = `${formatArabicTime(b.start_time)} — ${formatArabicTime(b.end_time)}`;
+      document.getElementById('pass-time').innerText = `${b.start_time} — ${b.end_time}`;
       const durText = getArabicDurationLabel(b.duration_hours || 1);
       document.getElementById('pass-duration').innerText = durText;
 
@@ -2249,11 +2479,23 @@
       closePassModal();
       selectedStationId = null;
       selectedStartTime = null;
+      selectedEndTime = null;
+      document.querySelectorAll('.time-pill-btn').forEach(c => c.classList.remove('is-selected'));
+      resetEndTimeSelect('حدد ساعة البدء أولاً لعرض خيارات الانتهاء المتاحة');
       const selectEl = document.getElementById('pc-start-time-select');
       if (selectEl) selectEl.value = '';
+      const endSelectEl = document.getElementById('pc-end-time-select');
+      if (endSelectEl) endSelectEl.value = '';
       document.querySelectorAll('.station-card-3d').forEach(c => c.classList.remove('is-selected'));
       document.getElementById('pc-user-name').value = '';
       document.getElementById('pc-user-whatsapp').value = '';
+      const emailInput = document.getElementById('pc-user-email');
+      if (emailInput) emailInput.value = '';
+      const phoneHint = document.getElementById('phone-validation-hint');
+      if (phoneHint) {
+        phoneHint.style.color = '#94a3b8';
+        phoneHint.innerText = 'الصيغة المطلوبة: إجباري يبدأ بـ 05 ومكون من 11 رقماً حصراً (مثال: 05XXXXXXXXX)';
+      }
       if (document.getElementById('pc-purpose-details')) document.getElementById('pc-purpose-details').value = '';
       const noMemberRadio = document.querySelector('input[name="pc_is_community_member"][value="لا"]');
       if (noMemberRadio) noMemberRadio.checked = true;
@@ -2280,14 +2522,14 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert('تم إلغاء طلب الحجز بنجاح.');
+          showToast('تم إلغاء طلب الحجز بنجاح.', 'success');
           closePassModal();
           await fetchAvailability();
         } else {
-          alert(data.message || 'تعذر إلغاء الحجز، يرجى التأكد من رقم الهاتف.');
+          showToast(data.message || 'تعذر إلغاء الحجز، يرجى التأكد من رقم الهاتف.', 'error');
         }
       } catch (e) {
-        alert('حدث خطأ أثناء الإلغاء.');
+        showToast('حدث خطأ أثناء الإلغاء.', 'error');
       }
     }
 

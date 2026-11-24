@@ -220,8 +220,8 @@ exports.getPublicAvailability = async (req, res, next) => {
     });
 
     // Generate Hourly Time Slots based on working hours
-    const startMin = timeToMinutes(config.workingHours.start || '10:00');
-    const endMin = timeToMinutes(config.workingHours.end || '19:00');
+    const startMin = timeToMinutes(config.workingHours.start || '09:00');
+    const endMin = timeToMinutes(config.workingHours.end || '20:00');
     const slots = [];
 
     for (let t = startMin; t < endMin; t += 60) {
@@ -251,6 +251,7 @@ exports.createPublicBooking = async (req, res, next) => {
     const {
       user_name,
       whatsapp_number,
+      email,
       station_id,
       booking_date,
       start_time,
@@ -273,6 +274,12 @@ exports.createPublicBooking = async (req, res, next) => {
       return res.status(400).json({ success: false, message: phoneCheck.error });
     }
     const cleanPhone = phoneCheck.phone;
+
+    // Optional email validation
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'صيغة البريد الإلكتروني غير صحيحة' });
+    }
 
     // 3. Validate Date
     if (!/^\d{4}-\d{2}-\d{2}$/.test(booking_date)) {
@@ -380,15 +387,16 @@ exports.createPublicBooking = async (req, res, next) => {
 
     await dbRun(`
       INSERT INTO pc_bookings (
-        id, station_id, user_name, whatsapp_number, booking_date,
+        id, station_id, user_name, whatsapp_number, email, booking_date,
         start_time, end_time, duration_hours, purpose, purpose_details,
         is_community_member, custom_fields, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
     `, [
       bookingId,
       assignedStation,
       cleanName,
       cleanPhone,
+      cleanEmail,
       booking_date,
       start_time,
       endTime,
@@ -404,6 +412,7 @@ exports.createPublicBooking = async (req, res, next) => {
       station_id: assignedStation,
       user_name: cleanName,
       whatsapp_number: cleanPhone,
+      email: cleanEmail,
       booking_date,
       start_time,
       end_time: endTime,
@@ -547,6 +556,7 @@ exports.approvePcBooking = async (req, res, next) => {
       await addPersonToCommunityMembers({
         name: booking.user_name,
         phone: booking.whatsapp_number,
+        email: booking.email || '',
         membershipType: isMember ? 'عضو مجتمع مجرّة' : 'مستفيد',
         notes: isMember 
           ? `عضو مجتمع مجرّة مسجل - حجز محطة العمل ${booking.station_id} (كود الحجز: ${booking.id})`
