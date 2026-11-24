@@ -209,6 +209,58 @@ function fallbackCopyText(text, successMsg, btnEl = null, onSuccessCallback = nu
 
 // MASTER CONFIRM DELETE MODAL DIALOG
 window.confirmDeleteModal = function({ title, message, dangerBtnText = 'حذف الآن 🗑️', onConfirm }) {
+  const majarraModal = document.getElementById('majarra-confirm-modal');
+  if (majarraModal) {
+    const titleEl = document.getElementById('majarra-confirm-title');
+    const msgEl = document.getElementById('majarra-confirm-message');
+    const iconEl = document.getElementById('majarra-confirm-icon');
+    const iconWrap = document.getElementById('majarra-confirm-icon-wrap');
+    const okBtn = document.getElementById('majarra-confirm-ok-btn');
+    const cancelBtn = document.getElementById('majarra-confirm-cancel-btn');
+
+    if (titleEl) titleEl.innerText = title || 'تأكيد الحذف';
+    if (msgEl) msgEl.innerText = message || 'هل أنت متأكد من إجراء عملية الحذف؟';
+    if (iconEl) iconEl.className = 'fa-solid fa-trash-can';
+    if (iconWrap) {
+      iconWrap.style.background = 'rgba(244, 63, 94, 0.12)';
+      iconWrap.style.borderColor = 'rgba(244, 63, 94, 0.35)';
+      iconWrap.style.color = '#fb7185';
+    }
+    if (okBtn) {
+      okBtn.innerText = dangerBtnText;
+      okBtn.style.background = 'linear-gradient(135deg, #e11d48, #be123c)';
+      okBtn.disabled = false;
+    }
+    majarraModal.style.display = 'flex';
+
+    const closeFn = () => {
+      majarraModal.style.display = 'none';
+      if (okBtn) okBtn.onclick = null;
+      if (cancelBtn) cancelBtn.onclick = null;
+      majarraModal.onclick = null;
+    };
+
+    if (cancelBtn) cancelBtn.onclick = closeFn;
+    majarraModal.onclick = (e) => {
+      if (e.target === majarraModal) closeFn();
+    };
+
+    if (okBtn) {
+      okBtn.onclick = async () => {
+        okBtn.disabled = true;
+        okBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحذف...';
+        try {
+          if (typeof onConfirm === 'function') await onConfirm();
+        } catch (e) {
+          console.error('Delete error:', e);
+        } finally {
+          closeFn();
+        }
+      };
+    }
+    return;
+  }
+
   let modal = document.getElementById('modal-custom-confirm');
   if (!modal) {
     modal = document.createElement('div');
@@ -1516,6 +1568,7 @@ function switchAdminSubTab(subTabId) {
     feedbacks: { icon: 'fa-solid fa-star', text: 'تقييمات الرواد' },
     bio: { icon: 'fa-solid fa-link', text: 'إدارة الروابط' },
     pc: { icon: 'fa-solid fa-desktop', text: 'محطات الـ PC الثلاث' },
+    aiAssistant: { icon: 'fa-solid fa-wand-magic-sparkles', text: 'مساعد مجرّة الذكي' },
     halls: { icon: 'fa-solid fa-door-open', text: 'القاعات والأسعار' },
     settings: { icon: 'fa-solid fa-sliders', text: 'الإعدادات العامة' },
     analytics: { icon: 'fa-solid fa-chart-pie', text: 'الإحصائيات' }
@@ -1603,6 +1656,7 @@ function switchAdminSubTab(subTabId) {
     'admin-hub-view',
     'admin-requests-view',
     'admin-pc-view',
+    'admin-ai-assistant-view',
     'admin-calendar-view',
     'admin-analytics-view',
     'admin-archive-view',
@@ -1620,6 +1674,16 @@ function switchAdminSubTab(subTabId) {
     if (el) el.style.display = 'none';
   });
 
+  // Manage full-viewport active class for AI Assistant view
+  const adminMainWrapper = document.getElementById('adminMainWrapper');
+  if (adminMainWrapper) {
+    if (subTabId === 'aiAssistant') {
+      adminMainWrapper.classList.add('ai-view-active');
+    } else {
+      adminMainWrapper.classList.remove('ai-view-active');
+    }
+  }
+
   // Clean slate for views
   if (typeof toggleSettingsDrawer === 'function') toggleSettingsDrawer(false);
 
@@ -1635,6 +1699,11 @@ function switchAdminSubTab(subTabId) {
     if (document.getElementById('subTabPc')) document.getElementById('subTabPc').classList.add('active');
     if (document.getElementById('admin-pc-view')) document.getElementById('admin-pc-view').style.display = 'block';
     loadAdminPcData();
+  } else if (subTabId === 'aiAssistant') {
+    if (document.getElementById('subTabAiAssistant')) document.getElementById('subTabAiAssistant').classList.add('active');
+    if (document.getElementById('admin-ai-assistant-view')) document.getElementById('admin-ai-assistant-view').style.display = 'block';
+    if (typeof initAiAssistantView === 'function') initAiAssistantView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (subTabId === 'calendar') {
     if (document.getElementById('subTabCalendar')) document.getElementById('subTabCalendar').classList.add('active');
     if (document.getElementById('admin-calendar-view')) document.getElementById('admin-calendar-view').style.display = 'block';
@@ -6972,6 +7041,8 @@ async function openArchiveEventsPickerPage() {
   // Hide all other views
   const allAdminViews = [
     'admin-requests-view',
+    'admin-pc-view',
+    'admin-ai-assistant-view',
     'admin-calendar-view',
     'admin-analytics-view',
     'admin-archive-view',
@@ -8360,6 +8431,8 @@ async function openMemberProfilePage(memberId) {
     const allViews = [
       'admin-hub-view',
       'admin-requests-view',
+      'admin-pc-view',
+      'admin-ai-assistant-view',
       'admin-calendar-view',
       'admin-analytics-view',
       'admin-archive-view',
@@ -9145,10 +9218,9 @@ async function promptEditMemberContact() {
   }
 }
 
-async function exportCurrentMemberProfileReport() {
+function getMemberProfileExportPayload() {
   if (!currentViewingMemberData || !currentViewingMemberData.member) {
-    if (typeof Toast !== 'undefined') Toast.show('warning', 'لا توجد بيانات عضو مفتوحة حالياً للتصدير');
-    return;
+    return null;
   }
   const m = currentViewingMemberData.member;
   const history = currentViewingMemberData.history || [];
@@ -9221,16 +9293,52 @@ async function exportCurrentMemberProfileReport() {
     { label: 'إجمالي حجوزات القاعات', value: hallBookings.length }
   ];
 
-  await MajarraExportEngine.exportExcel({
+  const colWidths = [24, 34, 26, 20, 18];
+  const colWidthsPercents = [18, 32, 22, 16, 12];
+
+  return {
     title: `كشف وسجل الأنشطة الشامل للعضو: ${m.full_name}`,
     subtitle: `المعرف: ${m.member_id} | الهاتف: ${m.phone || '-'} | نوع العضوية: ${m.membership_type || '-'}`,
-    filename: `كشف_العضو_${(m.full_name || 'member').replace(/\s+/g, '_')}_${getTodayISO()}.xlsx`,
+    filenamePrefix: `كشف_العضو_${(m.full_name || 'member').replace(/\s+/g, '_')}`,
     sheetName: 'سجل العضو',
     kpis,
+    summaryItems: kpis,
     headers,
     rows,
     summaryRow: ['الإجمالي', `إجمالي السجلات: ${rows.length}`, '', '', ''],
-    colWidths: [24, 34, 26, 20, 18]
+    summaryCells: [
+      { colspan: 3, text: `إجمالي السجلات والأنشطة (${rows.length} حركة)`, align: 'right' },
+      { text: `${m.member_id}` },
+      { text: `${rows.length} سجل` }
+    ],
+    colWidths,
+    colWidthsPercents
+  };
+}
+
+async function exportCurrentMemberProfileReport() {
+  const payload = getMemberProfileExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined') Toast.show('warning', 'لا توجد بيانات عضو مفتوحة حالياً للتصدير');
+    else alert('لا توجد بيانات عضو مفتوحة حالياً للتصدير');
+    return;
+  }
+  await MajarraExportEngine.exportExcel({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.xlsx`
+  });
+}
+
+async function exportCurrentMemberProfilePDF() {
+  const payload = getMemberProfileExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined') Toast.show('warning', 'لا توجد بيانات عضو مفتوحة حالياً للتصدير');
+    else alert('لا توجد بيانات عضو مفتوحة حالياً للتصدير');
+    return;
+  }
+  await MajarraExportEngine.exportPDF({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.pdf`
   });
 }
 
@@ -12014,28 +12122,113 @@ function deleteFeedback(id) {
   });
 }
 
-function exportFeedbacksCSV() {
-  const feedbacks = getStoredFeedbacks();
-  if (feedbacks.length === 0) {
-    alert('لا توجد تقييمات لتصديرها حالياً');
-    return;
-  }
+function getFeedbacksExportPayload() {
+  const feedbacks = (typeof getStoredFeedbacks === 'function') ? getStoredFeedbacks() : [];
+  if (!feedbacks || feedbacks.length === 0) return null;
 
-  let csvContent = '\uFEFF'; // UTF-8 BOM
-  csvContent += 'رقم التقييم,عدد النجوم,الانطباع والتعليق,تاريخ التقييم\n';
+  const total = feedbacks.length;
+  const avgRating = (feedbacks.reduce((acc, f) => acc + (parseFloat(f.rating) || 5), 0) / (total || 1)).toFixed(1);
+  const fiveStars = feedbacks.filter(f => Math.round(parseFloat(f.rating)) === 5).length;
+  const fourStars = feedbacks.filter(f => Math.round(parseFloat(f.rating)) === 4).length;
 
-  feedbacks.forEach(f => {
-    const cleanComm = (f.comments || '').replace(/"/g, '""');
-    csvContent += `"${f.id}","${f.rating}","${cleanComm}","${f.createdAt || ''}"\n`;
+  const headers = [
+    'م',
+    'رقم التقييم',
+    'التقييم بالنجوم',
+    'الانطباع والتعليق',
+    'تاريخ وتوقيت التقييم'
+  ];
+
+  const rows = feedbacks.map((f, idx) => {
+    const starsCount = Math.min(Math.max(Math.round(parseFloat(f.rating) || 5), 1), 5);
+    const starsStr = '★'.repeat(starsCount) + ' (' + (f.rating || 5) + '/5)';
+    return [
+      idx + 1,
+      `#FB-${f.id || (idx + 1)}`,
+      starsStr,
+      f.comments || 'بدون تعليق نصي',
+      f.createdAt || f.date || '-'
+    ];
   });
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.setAttribute('download', `Majarra_Visitor_Feedbacks_${new Date().toISOString().slice(0, 10)}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  const kpis = [
+    { label: 'إجمالي التقييمات', value: total },
+    { label: 'متوسط التقييم العام', value: `${avgRating} من 5` },
+    { label: 'تقييمات 5 نجوم (ممتاز)', value: fiveStars },
+    { label: 'تقييمات 4 نجوم (جيد جداً)', value: fourStars }
+  ];
+
+  const summaryRow = [
+    'المجموع الكلي',
+    `إجمالي: ${total}`,
+    `متوسط: ${avgRating}/5`,
+    `5 نجوم: ${fiveStars}`,
+    ''
+  ];
+
+  const summaryCells = [
+    { colspan: 2, text: `المجموع الكلي للتقييمات (${total} تقييم)`, align: 'right' },
+    { text: `متوسط: ${avgRating} / 5` },
+    { text: `5 نجوم: ${fiveStars}` },
+    { text: 'معتمد' }
+  ];
+
+  const colWidths = [6, 16, 20, 48, 22];
+  const colWidthsPercents = [5, 14, 18, 43, 20];
+
+  return {
+    title: 'سجل آراء وتقييمات رواد مركز مجرة المجتمعي',
+    subtitle: 'السجل الرسمي المعتمد لانطباعات وملاحظات الزوار والمستفيدين',
+    filenamePrefix: 'سجل_تقييمات_رواد_مركز_مجرة',
+    sheetName: 'تقييمات الرواد',
+    kpis,
+    summaryItems: kpis,
+    headers,
+    rows,
+    summaryRow,
+    summaryCells,
+    colWidths,
+    colWidthsPercents
+  };
+}
+
+async function exportFeedbacksExcel() {
+  const payload = getFeedbacksExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا توجد تقييمات متاحة للتصدير حالياً');
+    else alert('لا توجد تقييمات متاحة للتصدير حالياً');
+    return;
+  }
+  await MajarraExportEngine.exportExcel({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.xlsx`
+  });
+}
+
+async function exportFeedbacksPDF() {
+  const payload = getFeedbacksExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا توجد تقييمات متاحة للتصدير حالياً');
+    else alert('لا توجد تقييمات متاحة للتصدير حالياً');
+    return;
+  }
+  await MajarraExportEngine.exportPDF({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.pdf`
+  });
+}
+
+function exportFeedbacksCSV() {
+  const payload = getFeedbacksExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا توجد تقييمات متاحة للتصدير حالياً');
+    else alert('لا توجد تقييمات متاحة للتصدير حالياً');
+    return;
+  }
+  MajarraExportEngine.exportCSV({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.csv`
+  });
 }
 
 /* ==========================================================================
@@ -12538,6 +12731,8 @@ async function openEventRegistrationsFullview(eventId, eventTitle = '', eventSlu
   // Identify currently visible view to restore upon returning
   const allAdminViews = [
     'admin-requests-view',
+    'admin-pc-view',
+    'admin-ai-assistant-view',
     'admin-calendar-view',
     'admin-analytics-view',
     'admin-archive-view',
@@ -14736,7 +14931,8 @@ const MajarraExportEngine = {
       headers = [],
       rows = [],
       summaryRow = null,
-      colWidths = []
+      colWidths = [],
+      docRef = ('MJR-REP-' + Math.random().toString(36).substring(2, 8).toUpperCase())
     } = config;
 
     const now = new Date();
@@ -14760,6 +14956,7 @@ const MajarraExportEngine = {
           sheetName,
           dateStr,
           timeStr,
+          docRef,
           headers,
           rows,
           summaryItems: (summaryItems && summaryItems.length > 0) ? summaryItems : (kpis || []),
@@ -14803,22 +15000,38 @@ const MajarraExportEngine = {
 
     const totalCols = Math.max(headers.length, 11);
 
-    // Row 0: Clean Main Title Banner (Merged across all columns)
-    sheetData.push([title]);
+    // Row 0: Center Name (Merged across all columns)
+    sheetData.push(['مركز مجرّة المجتمعي — Majarra Community Center']);
     merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } });
 
-    // Row 1: Subtitle with Date and Time of Export (Merged across all columns)
-    sheetData.push([`تاريخ التصدير: ${dateStr}   |   وقت التصدير: ${timeStr}   |   مركز مجرّة المجتمعي`]);
+    // Row 1: Title Banner (Merged across all columns)
+    sheetData.push([title]);
     merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } });
 
-    // Row 2: Empty spacer
+    // Row 2: Subtitle with Date, Time, and Document Ref (Merged across all columns)
+    sheetData.push([`تاريخ التوثيق: ${dateStr}   |   وقت الاستخراج: ${timeStr}   |   المرجع: ${docRef}   |   وثيقة معتمدة`]);
+    merges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: totalCols - 1 } });
+
+    // Row 3: Empty spacer
     sheetData.push([]);
 
-    // Row 3: Table Header Row
+    // Row 4: Table Header Row
     sheetData.push(headers);
 
-    // Rows 4+: Data Rows
-    rows.forEach(r => sheetData.push(r));
+    // Rows 5+: Data Rows (Ensure phone numbers and codes are strictly formatted as text)
+    rows.forEach(r => {
+      const formattedRow = r.map((cellVal, cIdx) => {
+        const hText = headers[cIdx] || '';
+        const isCodeOrPhone = /هاتف|جوال|تواصل|واتساب|رمز|كود|معرف|ID/i.test(hText);
+        if (cellVal === null || cellVal === undefined) return '';
+        const sVal = String(cellVal).trim();
+        if (isCodeOrPhone || sVal.startsWith('0') || sVal.startsWith('+') || sVal.startsWith('#') || sVal.startsWith('MJR-')) {
+          return { t: 's', v: sVal };
+        }
+        return cellVal;
+      });
+      sheetData.push(formattedRow);
+    });
 
     // Summary Section at the Bottom (Matching template layout)
     const finalSummaryItems = (summaryItems && summaryItems.length > 0) ? summaryItems : (kpis || []);
@@ -14826,7 +15039,7 @@ const MajarraExportEngine = {
       sheetData.push([]); // Empty spacer row
       
       const summaryHeaderRowIndex = sheetData.length;
-      sheetData.push(['الملخص']);
+      sheetData.push(['ملخص المؤشرات والإحصائيات الرسمية']);
       merges.push({ s: { r: summaryHeaderRowIndex, c: 0 }, e: { r: summaryHeaderRowIndex, c: totalCols - 1 } });
 
       finalSummaryItems.forEach((item) => {
@@ -14842,14 +15055,22 @@ const MajarraExportEngine = {
     const ws = XLSX.utils.aoa_to_sheet(sheetData);
 
     // Enable Native RTL View in Excel and Google Sheets
-    ws['!views'] = [{ RTL: true }];
+    ws['!views'] = [{ RTL: true, rightToLeft: true }];
     ws['!merges'] = merges;
 
     // Generous Column Widths so text is never truncated
     if (colWidths && colWidths.length > 0) {
       ws['!cols'] = colWidths.map(w => ({ wch: w }));
     } else {
-      ws['!cols'] = headers.map(() => ({ wch: 20 }));
+      const autoCols = headers.map((h, cIdx) => {
+        let maxL = String(h || '').length;
+        rows.forEach(r => {
+          const cVal = String(r[cIdx] || '');
+          if (cVal.length > maxL) maxL = cVal.length;
+        });
+        return { wch: Math.min(Math.max(Math.round(maxL * 1.35) + 5, 15), 52) };
+      });
+      ws['!cols'] = autoCols;
     }
 
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
@@ -14907,7 +15128,8 @@ const MajarraExportEngine = {
       headers = [],
       rows = [],
       summaryCells = [],
-      colWidthsPercents = []
+      colWidthsPercents = [],
+      docRef = ('MJR-REP-' + Math.random().toString(36).substring(2, 8).toUpperCase())
     } = config;
 
     const fixAr = (v, maxLine = 0) => this.fixCanvasArabicText(v, maxLine);
@@ -14975,7 +15197,7 @@ const MajarraExportEngine = {
     pdfContainer.style.color = '#1d2a40';
     pdfContainer.style.padding = '10px 12px';
     pdfContainer.style.margin = '0';
-    pdfContainer.style.fontFamily = "'Tajawal', 'IBM Plex Sans Arabic', sans-serif";
+    pdfContainer.style.fontFamily = "'Tajawal', 'IBM Plex Sans Arabic', 'Cairo', sans-serif";
     pdfContainer.dir = 'rtl';
     pdfContainer.style.boxSizing = 'border-box';
 
@@ -15020,14 +15242,28 @@ const MajarraExportEngine = {
     colgroupHtml += '</colgroup>';
     theadHtml += '</tr>';
 
-    // Clean Official Cell Formatter (No word-break: break-word so Arabic ligatures stay 100% connected!)
+    // Clean Official Cell Formatter (Zebra rows, Royal Status Badges, LTR formatting)
     const formatCellHtml = (cellVal, cellIdx) => {
       if (cellVal === null || cellVal === undefined || cellVal === '') return '-';
       const raw = String(cellVal).trim();
 
+      // 0. Status Pill Badges
+      if (['مقبول ومؤكد', 'مؤكد', 'حاضر', 'حاضر ✓', 'حاضر 🟢', 'نشط', 'مقبول'].includes(raw)) {
+        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+      }
+      if (['قيد المراجعة', 'قيد المراجعة 🟡', 'معلق', 'لم يحضر بعد'].includes(raw)) {
+        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #fffbeb; border: 1px solid #fde68a; color: #b45309; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+      }
+      if (['مرفوض', 'ملغي', 'ملغي 🔴', 'ملغي ومرفوض', 'لم يحضر', 'لم يحضر ⚪', 'غير نشط'].includes(raw)) {
+        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+      }
+      if (['مكتمل', 'مكتمل 🏁'].includes(raw)) {
+        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #f5f3ff; border: 1px solid #ddd6fe; color: #6b21a8; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+      }
+
       // 1. Booking / Registration Code (#MJR-... or #...)
-      if (raw.startsWith('#')) {
-        return `<span dir="ltr" style="display: inline-block; font-weight: 700; font-size: 8.2px; color: #74214D; white-space: nowrap;">${raw}</span>`;
+      if (raw.startsWith('#') || raw.startsWith('MJR-') || raw.startsWith('ATT-')) {
+        return `<span dir="ltr" style="display: inline-block; font-weight: 800; font-size: 8.3px; color: #74214D; white-space: nowrap;">${raw}</span>`;
       }
 
       // 2. Time range ("من 11:00 ص إلى 2:00 م") -> split into 2 compact lines for A4 Portrait
@@ -15037,8 +15273,8 @@ const MajarraExportEngine = {
       }
 
       // 3. Date (YYYY-MM-DD) or Phone numbers
-      if (/^\d{4}-\d{2}-\d{2}$/.test(raw) || /^\+?\d[\d\s-]{6,}$/.test(raw)) {
-        return `<span dir="ltr" style="display: inline-block; font-weight: 600; font-size: 8.2px; color: #1d2a40; white-space: nowrap;">${raw}</span>`;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw) || /^\+?\d[\d\s-]{6,}$/.test(raw) || /^05\d{8}$/.test(raw)) {
+        return `<span dir="ltr" style="display: inline-block; font-weight: 700; font-size: 8.3px; color: #1d2a40; white-space: nowrap;">${raw}</span>`;
       }
 
       // 4. Pure numbers (Fees, Attendees, Row Index)
@@ -15058,12 +15294,13 @@ const MajarraExportEngine = {
       return fixAr(raw);
     };
 
-    // Table Rows
+    // Table Rows with Zebra Striping
     let tbodyHtml = '';
-    rows.forEach((row) => {
-      tbodyHtml += `<tr style="background-color: #ffffff; page-break-inside: avoid; break-inside: avoid;">`;
+    rows.forEach((row, rIdx) => {
+      const bg = (rIdx % 2 === 1) ? '#f8fafc' : '#ffffff';
+      tbodyHtml += `<tr style="background-color: ${bg}; page-break-inside: avoid; break-inside: avoid;">`;
       row.forEach((cellVal, cellIdx) => {
-        tbodyHtml += `<td style="padding: 5px 2px; font-size: 8.6px; border: 1px solid #C9D1E0; text-align: center; vertical-align: middle; font-weight: 600; color: #1d2a40; line-height: 1.35; overflow: hidden; text-overflow: ellipsis;">${formatCellHtml(cellVal, cellIdx)}</td>`;
+        tbodyHtml += `<td style="padding: 5px 3px; font-size: 8.6px; border: 1px solid #C9D1E0; text-align: center; vertical-align: middle; font-weight: 600; color: #1d2a40; line-height: 1.35; overflow: hidden; text-overflow: ellipsis;">${formatCellHtml(cellVal, cellIdx)}</td>`;
       });
       tbodyHtml += `</tr>`;
     });
@@ -15088,7 +15325,7 @@ const MajarraExportEngine = {
       <style>
         #temp-pdf-export-container,
         #temp-pdf-export-container * {
-          font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif !important;
+          font-family: 'Tajawal', 'IBM Plex Sans Arabic', 'Cairo', sans-serif !important;
           letter-spacing: 0px !important;
           word-break: normal !important;
           overflow-wrap: normal !important;
@@ -15096,30 +15333,38 @@ const MajarraExportEngine = {
         }
       </style>
 
-      <!-- OFFICIAL HEADER (Matches views/templates/booking-voucher.ejs) -->
-      <div class="official-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%; page-break-inside: avoid; break-inside: avoid;">
-        <div style="display: flex; align-items: center;">
-          <img src="/assets/majarra_receipt_logo.png" alt="مركز مجرة" style="height: 42px; width: auto; max-width: 160px; object-fit: contain; display: block;" onerror="this.onerror=null; this.src='/assets/majarra_official_icon.png';">
+      <!-- OFFICIAL ROYAL HEADER (Matches views/templates/booking-voucher.ejs) -->
+      <div class="official-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%; page-break-inside: avoid; break-inside: avoid; margin-bottom: 6px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <img src="/assets/majarra_receipt_logo.png" alt="مركز مجرة" style="height: 44px; width: auto; max-width: 160px; object-fit: contain; display: block;" onerror="this.onerror=null; this.src='/assets/majarra_official_icon.png';">
+          <div style="text-align: right; border-right: 2px solid #74214D; padding-right: 10px;">
+            <div style="font-size: 13px; font-weight: 800; color: #74214D; line-height: 1.2;">مركز مجرّة المجتمعي</div>
+            <div style="font-size: 9.5px; color: #51607c; font-weight: 600; line-height: 1.3;">نظام الإدارة والأرشفة الموحد</div>
+          </div>
         </div>
-        <div style="text-align: right; font-size: 10px; line-height: 1.55;">
-          <div style="display: flex; justify-content: flex-start; gap: 6px;">
+        <div style="text-align: left; font-size: 9.5px; line-height: 1.6; direction: rtl;">
+          <div style="display: flex; justify-content: flex-end; gap: 6px;">
             <span style="color: #51607c; font-weight: 700;">${fixAr('تاريخ التوثيق:')}</span>
             <strong dir="ltr" style="color: #74214D; font-weight: 800;">${dateStr}</strong>
           </div>
-          <div style="display: flex; justify-content: flex-start; gap: 6px;">
+          <div style="display: flex; justify-content: flex-end; gap: 6px;">
             <span style="color: #51607c; font-weight: 700;">${fixAr('وقت الاستخراج:')}</span>
             <strong style="color: #74214D; font-weight: 800;">${timeStr}</strong>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 6px;">
+            <span style="color: #51607c; font-weight: 700;">${fixAr('الرقم المرجعي:')}</span>
+            <strong dir="ltr" style="color: #74214D; font-weight: 800;">${docRef}</strong>
           </div>
         </div>
       </div>
 
       <!-- HEADER DIVIDER (Official Royal Purple #74214D rule) -->
-      <div style="border-bottom: 2px solid #74214D; margin: 8px 0 10px 0; width: 100%;"></div>
+      <div style="border-bottom: 2.5px solid #74214D; margin: 6px 0 10px 0; width: 100%;"></div>
 
       <!-- DOCUMENT TITLE -->
       <div style="text-align: center; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid;">
-        <div style="font-size: 16.5px; font-weight: 800; color: #74214D; margin: 0 0 3px 0; line-height: 1.3;">${fixAr(title)}</div>
-        <div style="font-size: 10.5px; color: #51607c; margin: 0; font-weight: 700;">${fixAr(subtitle)}</div>
+        <div style="font-size: 17px; font-weight: 800; color: #74214D; margin: 0 0 3px 0; line-height: 1.3;">${fixAr(title)}</div>
+        <div style="font-size: 10px; color: #51607c; margin: 0; font-weight: 700;">${fixAr(subtitle)}</div>
       </div>
 
       <!-- SUMMARY METRICS TABLE -->
@@ -15134,9 +15379,10 @@ const MajarraExportEngine = {
       </table>
 
       <!-- OFFICIAL FOOTER (Matches official identity) -->
-      <div class="official-footer" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #C9D1E0; display: flex; justify-content: space-between; align-items: center; font-size: 9px; color: #51607c; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
-        <div>${fixAr('مركز مجرّة المجتمعي — التقرير معتمد رسمياً من المنظومة الرقمية')}</div>
-        <div style="color: #74214D; font-weight: 800;">${fixAr('وثيقة إلكترونية رسمية معتمدة')}</div>
+      <div class="official-footer" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #C9D1E0; display: flex; justify-content: space-between; align-items: center; font-size: 8.8px; color: #51607c; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
+        <div>${fixAr('مركز مجرّة المجتمعي — نظام الإدارة والأرشفة الموحد')}</div>
+        <div style="color: #74214D; font-weight: 800;">${fixAr('وثيقة إلكترونية رسمية معتمدة من المنظومة الرقمية')}</div>
+        <div dir="ltr" style="color: #64748b; font-weight: 700;">${docRef}</div>
       </div>
     `;
 
@@ -19164,10 +19410,11 @@ function renderPcBookingsTable() {
     if (searchVal) {
       const matchName = (b.user_name || '').toLowerCase().includes(searchVal);
       const matchPhone = (b.whatsapp_number || '').includes(searchVal);
+      const matchEmail = (b.email || '').toLowerCase().includes(searchVal);
       const matchCode = (b.id || '').toLowerCase().includes(searchVal);
       const matchPurpose = (b.purpose || '').toLowerCase().includes(searchVal) || (b.purpose_details || '').toLowerCase().includes(searchVal);
       const matchMember = (b.is_community_member || '').toLowerCase().includes(searchVal);
-      if (!matchName && !matchPhone && !matchCode && !matchPurpose && !matchMember) return false;
+      if (!matchName && !matchPhone && !matchEmail && !matchCode && !matchPurpose && !matchMember) return false;
     }
 
     return true;
@@ -19445,6 +19692,14 @@ function showPcBookingDetailsModal(id) {
           <i class="fa-brands fa-whatsapp"></i> ${b.whatsapp_number}
         </a>
       </div>
+      ${b.email ? `
+        <div style="grid-column: span 2;">
+          <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 3px;">البريد الإلكتروني</label>
+          <a href="mailto:${b.email}" style="color: #38bdf8; text-decoration: none; font-size: 0.88rem; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;" dir="ltr">
+            <i class="fa-regular fa-envelope"></i> ${b.email}
+          </a>
+        </div>
+      ` : ''}
     </div>
 
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
@@ -19966,62 +20221,139 @@ async function submitDirectPcBooking(e) {
   }
 }
 
-function exportPcBookingsExcel() {
-  if (typeof XLSX === 'undefined') {
-    if (typeof Toast !== 'undefined') Toast.show('error', 'مكتبة SheetJS غير متوفرة');
-    return;
-  }
+function getPcBookingsExportPayload(customList = null) {
+  const list = customList || (typeof pcBookingsCache !== 'undefined' ? pcBookingsCache : []);
+  if (!list || list.length === 0) return null;
 
-  const rows = pcBookingsCache.map(b => ({
-    'رمز الحجز': b.id,
-    'المحطة': b.station_id,
-    'اسم المستفيد': b.user_name,
-    'رقم الواتساب': b.whatsapp_number,
-    'تاريخ الحجز': b.booking_date,
-    'وقت البدء': b.start_time,
-    'وقت الانتهاء': b.end_time,
-    'المدة (ساعات)': b.duration_hours,
-    'الحالة': b.status,
-    'الغرض': b.purpose || '',
-    'تاريخ الإنشاء': b.created_at
-  }));
+  const totalCount = list.length;
+  const confirmedCount = list.filter(b => b.status === 'accepted' || b.status === 'confirmed').length;
+  const pendingCount = list.filter(b => b.status === 'pending').length;
+  const cancelledCount = list.filter(b => b.status === 'cancelled' || b.status === 'rejected').length;
+  const completedCount = list.filter(b => b.status === 'completed').length;
+  const totalHours = list.reduce((acc, b) => acc + (parseFloat(b.duration_hours) || 1), 0);
+  const uniqueUsers = new Set(list.map(b => (b.user_name || '').trim()).filter(Boolean)).size;
 
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'حجوزات محطات PC');
-  XLSX.writeFile(wb, `سجل_حجوزات_محطات_الـPC_مركز_مجرة_${new Date().toISOString().split('T')[0]}.xlsx`);
+  const headers = [
+    'م',
+    'رمز الحجز',
+    'المحطة',
+    'اسم المستفيد',
+    'رقم التواصل (واتساب)',
+    'تاريخ الحجز',
+    'التوقيت',
+    'المدة',
+    'الغرض والاستخدام',
+    'حالة الحجز'
+  ];
+
+  const rows = list.map((b, idx) => {
+    const durLabel = (b.duration_hours == 1 || b.duration_hours === '1') ? 'ساعة واحدة' : ((b.duration_hours == 2 || b.duration_hours === '2') ? 'ساعتان' : (b.duration_hours ? `${b.duration_hours} ساعات` : 'ساعة واحدة'));
+    let statusAr = 'قيد المراجعة';
+    if (b.status === 'accepted' || b.status === 'confirmed') statusAr = 'مقبول ومؤكد';
+    else if (b.status === 'completed') statusAr = 'مكتمل';
+    else if (b.status === 'cancelled' || b.status === 'rejected') statusAr = 'ملغي ومرفوض';
+
+    const timeRange = (b.start_time && b.end_time) ? `من ${b.start_time} إلى ${b.end_time}` : (b.start_time || '-');
+
+    return [
+      idx + 1,
+      b.id ? (String(b.id).startsWith('#') ? b.id : `#${b.id}`) : `#MJR-PC-${idx + 100}`,
+      b.station_id || '-',
+      b.user_name || '-',
+      b.whatsapp_number || '-',
+      b.booking_date || '-',
+      timeRange,
+      durLabel,
+      b.purpose || 'استخدام محطة عمل',
+      statusAr
+    ];
+  });
+
+  const kpis = [
+    { label: 'إجمالي الحجوزات', value: totalCount },
+    { label: 'الحجوزات المؤكدة', value: confirmedCount },
+    { label: 'قيد المراجعة', value: pendingCount },
+    { label: 'مكتملة / ملغية', value: `${completedCount} / ${cancelledCount}` },
+    { label: 'إجمالي الساعات', value: `${totalHours} ساعة` },
+    { label: 'المستفيدين الفريدين', value: `${uniqueUsers} مستفيد` }
+  ];
+
+  const summaryRow = [
+    'المجموع الكلي',
+    '',
+    `إجمالي الحجوزات: ${totalCount}`,
+    '',
+    '',
+    '',
+    '',
+    `${totalHours} ساعة`,
+    `${uniqueUsers} مستفيد`,
+    `${confirmedCount} مؤكد`
+  ];
+
+  const summaryCells = [
+    { colspan: 7, text: `المجموع الكلي لحجوزات محطات الـ PC (${totalCount} حجز)`, align: 'right' },
+    { text: `${totalHours} ساعة` },
+    { text: `${uniqueUsers} مستفيد` },
+    { text: `${confirmedCount} مؤكد` }
+  ];
+
+  const colWidths = [6, 16, 14, 24, 20, 16, 22, 14, 26, 16];
+  const colWidthsPercents = [4, 11, 8, 16, 13, 10, 13, 8, 9, 8];
+
+  return {
+    title: 'سجل حجوزات محطات العمل والـ PC — مركز مجرة',
+    subtitle: 'السجل الرسمي المعتمد لمحطات الحاسوب وتطوير المشاريع التقنية',
+    filenamePrefix: 'سجل_حجوزات_محطات_PC_مركز_مجرة',
+    sheetName: 'حجوزات PC',
+    kpis,
+    summaryItems: kpis,
+    headers,
+    rows,
+    summaryRow,
+    summaryCells,
+    colWidths,
+    colWidthsPercents
+  };
 }
 
-function exportPcBookingsPDF() {
-  const tableEl = document.getElementById('pcArchiveTable');
-  if (!tableEl) return;
+async function exportPcBookingsExcel() {
+  const payload = getPcBookingsExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا توجد بيانات حجوزات PC للتصدير حالياً');
+    else alert('لا توجد بيانات حجوزات PC للتصدير حالياً');
+    return;
+  }
+  await MajarraExportEngine.exportExcel({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.xlsx`
+  });
+}
 
-  const printWin = window.open('', '_blank');
-  printWin.document.write(`
-    <html dir="rtl" lang="ar">
-    <head>
-      <meta charset="UTF-8">
-      <title>تقرير سجل حجوزات محطات الـ PC — مركز مجرّة المجتمعي</title>
-      <style>
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 24px; direction: rtl; color: #1e293b; }
-        h2 { margin-bottom: 4px; color: #74214d; }
-        p { color: #64748b; font-size: 0.9rem; margin-top: 0; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.82rem; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; }
-        th { background: #f1f5f9; font-weight: 700; }
-      </style>
-    </head>
-    <body>
-      <h2>مركز مجرّة المجتمعي — تقرير حجوزات محطات العمل والـ PC</h2>
-      <p>تاريخ استخراج التقرير: ${new Date().toLocaleString('ar-SA')}</p>
-      ${tableEl.outerHTML}
-      <script>
-        window.onload = function() { window.print(); }
-      </script>
-    </body>
-    </html>
-  `);
-  printWin.document.close();
+async function exportPcBookingsPDF() {
+  const payload = getPcBookingsExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا توجد بيانات حجوزات PC للتصدير حالياً');
+    else alert('لا توجد بيانات حجوزات PC للتصدير حالياً');
+    return;
+  }
+  await MajarraExportEngine.exportPDF({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.pdf`
+  });
+}
+
+function exportPcBookingsCSV() {
+  const payload = getPcBookingsExportPayload();
+  if (!payload) {
+    if (typeof Toast !== 'undefined' && Toast.show) Toast.show('warning', 'لا توجد بيانات حجوزات PC للتصدير حالياً');
+    else alert('لا توجد بيانات حجوزات PC للتصدير حالياً');
+    return;
+  }
+  MajarraExportEngine.exportCSV({
+    ...payload,
+    filename: `${payload.filenamePrefix}_${getTodayISO()}.csv`
+  });
 }
 
 async function loadPcSettingsAdmin() {
@@ -20117,3 +20449,1149 @@ window.exportPcBookingsExcel = exportPcBookingsExcel;
 window.exportPcBookingsPDF = exportPcBookingsPDF;
 window.loadPcSettingsAdmin = loadPcSettingsAdmin;
 window.savePcSettingsAdmin = savePcSettingsAdmin;
+
+// ==========================================================================
+// MAJARRA EXECUTIVE AI ASSISTANT (مساعد مجرّة الذكي) CLIENT CONTROLLER ENGINE
+// ==========================================================================
+let currentAiConversationId = null;
+let aiConversationsCache = [];
+let aiIsSubmitting = false;
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeAttr(str) {
+  if (!str) return '';
+  return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+function formatAiTime(isoStr) {
+  if (!isoStr) return '';
+  try {
+    const d = new Date(isoStr);
+    return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+  } catch (e) {
+    return '';
+  }
+}
+
+function copyAiBubbleText(btn) {
+  if (!btn) return;
+  const bubble = btn.closest('.ai-bubble-model');
+  if (!bubble) return;
+  const contentEl = bubble.querySelector('.ai-bubble-content') || bubble;
+  const text = (contentEl.innerText || contentEl.textContent || '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    if (typeof Toast !== 'undefined') Toast.show('success', 'تم نسخ الرد بنجاح');
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> <span>تم النسخ</span>';
+    setTimeout(() => { btn.innerHTML = origHtml; }, 2000);
+  }).catch(() => {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'تعذر نسخ النص');
+  });
+}
+
+function copyCodeSnippet(codeId, btn) {
+  const el = document.getElementById(codeId);
+  if (!el) return;
+  const text = el.innerText || el.textContent || '';
+  navigator.clipboard.writeText(text).then(() => {
+    if (typeof Toast !== 'undefined') Toast.show('success', 'تم نسخ الكود بنجاح');
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> تم النسخ';
+      setTimeout(() => { btn.innerHTML = orig; }, 2000);
+    }
+  }).catch(() => {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'تعذر نسخ الكود');
+  });
+}
+
+function formatAiMarkdown(rawText) {
+  if (!rawText) return '';
+  let text = escapeHtml(rawText);
+
+  // Multi-line code blocks (```lang ... ```)
+  text = text.replace(/```([a-zA-Z0-9_\-\+]*)\n([\s\S]*?)```/g, (match, lang, code) => {
+    const codeId = 'code_' + Math.random().toString(36).substring(2, 9);
+    return `
+      <div class="ai-code-block" dir="ltr">
+        <div class="ai-code-header">
+          <span class="ai-code-lang">${lang || 'code'}</span>
+          <button type="button" class="ai-code-copy-btn" onclick="copyCodeSnippet('${codeId}', this)">
+            <i class="fa-regular fa-copy"></i> نسخ الكود
+          </button>
+        </div>
+        <pre><code id="${codeId}">${code.trim()}</code></pre>
+      </div>
+    `;
+  });
+
+  // Headers (###, ##, #)
+  text = text.replace(/^###\s+(.*$)/gim, '<h4 class="ai-md-h4">$1</h4>');
+  text = text.replace(/^##\s+(.*$)/gim, '<h3 class="ai-md-h3">$1</h3>');
+  text = text.replace(/^#\s+(.*$)/gim, '<h2 class="ai-md-h2">$1</h2>');
+
+  // Bold & Italic
+  text = text.replace(/\*\*(.*?)\*\*/g, '<strong class="ai-md-strong">$1</strong>');
+  text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+  // Inline Code
+  text = text.replace(/`([^`]+)`/g, '<code class="ai-md-inline-code">$1</code>');
+
+  // Markdown tables parsing
+  const lines = text.split('\n');
+  let inTable = false;
+  let tableHeaderParsed = false;
+  let tableHtml = [];
+  let processedLines = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.length > 2) {
+      if (!inTable) {
+        inTable = true;
+        tableHeaderParsed = false;
+        tableHtml = ['<div class="ai-table-wrapper"><table class="ai-md-table">'];
+      }
+      if (/^\|[\s\-:|]+\|$/.test(trimmed)) {
+        tableHeaderParsed = true;
+        continue;
+      }
+      const cells = trimmed.slice(1, -1).split('|').map(c => c.trim());
+      if (!tableHeaderParsed) {
+        tableHtml.push('<thead><tr>' + cells.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>');
+      } else {
+        tableHtml.push('<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>');
+      }
+    } else {
+      if (inTable) {
+        tableHtml.push('</tbody></table></div>');
+        processedLines.push(tableHtml.join(''));
+        inTable = false;
+        tableHeaderParsed = false;
+        tableHtml = [];
+      }
+      processedLines.push(line);
+    }
+  }
+  if (inTable) {
+    tableHtml.push('</tbody></table></div>');
+    processedLines.push(tableHtml.join(''));
+  }
+
+  // Lists & Paragraphs
+  let inUl = false;
+  let inOl = false;
+  let result = [];
+
+  for (let line of processedLines) {
+    if (line.startsWith('<div class="ai-table-wrapper">') || line.startsWith('<div class="ai-code-block"')) {
+      if (inUl) { result.push('</ul>'); inUl = false; }
+      if (inOl) { result.push('</ol>'); inOl = false; }
+      result.push(line);
+      continue;
+    }
+
+    const trimmed = line.trim();
+    const isUlItem = trimmed.startsWith('- ') || trimmed.startsWith('* ');
+    const isOlItem = /^\d+\.\s+/.test(trimmed);
+
+    if (isUlItem) {
+      if (!inUl) {
+        if (inOl) { result.push('</ol>'); inOl = false; }
+        result.push('<ul style="margin: 8px 0; padding-right: 22px; list-style-type: disc;">');
+        inUl = true;
+      }
+      result.push(`<li style="margin-bottom: 4px;">${trimmed.replace(/^[-*]\s+/, '')}</li>`);
+    } else if (isOlItem) {
+      if (!inOl) {
+        if (inUl) { result.push('</ul>'); inUl = false; }
+        result.push('<ol style="margin: 8px 0; padding-right: 22px;">');
+        inOl = true;
+      }
+      result.push(`<li style="margin-bottom: 4px;">${trimmed.replace(/^\d+\.\s+/, '')}</li>`);
+    } else {
+      if (inUl) { result.push('</ul>'); inUl = false; }
+      if (inOl) { result.push('</ol>'); inOl = false; }
+      if (trimmed.length > 0) {
+        result.push(`<p style="margin: 0 0 8px 0;">${line}</p>`);
+      } else {
+        result.push('<br>');
+      }
+    }
+  }
+  if (inUl) result.push('</ul>');
+  if (inOl) result.push('</ol>');
+
+  return result.join('');
+}
+
+function scrollAiMessagesToBottom() {
+  const container = document.getElementById('aiMessagesContainer');
+  if (container) {
+    setTimeout(() => {
+      container.scrollTop = container.scrollHeight;
+    }, 50);
+  }
+}
+
+async function initAiAssistantView() {
+  const adminName = localStorage.getItem('admin_username') || localStorage.getItem('adminEmail') || (window.currentLoggedAdminUser && window.currentLoggedAdminUser.name) || 'عضو فريق مجرّة';
+  const nameEl = document.getElementById('aiCurrentUserName');
+  if (nameEl) nameEl.textContent = adminName;
+
+  const heroGreetingEl = document.getElementById('aiHeroGreetingTitle');
+  if (heroGreetingEl) {
+    if (adminName && !adminName.includes('@')) {
+      heroGreetingEl.textContent = `أهلاً بك، ${adminName} 👋`;
+    } else {
+      heroGreetingEl.textContent = 'أهلاً بك في مساعد مجرّة التنفيذي 👋';
+    }
+  }
+
+  await loadAiConversations();
+  loadGeminiApiKeyStatus();
+}
+
+async function loadAiConversations(autoSelectId = null) {
+  try {
+    const token = getAdminAuthToken();
+    if (!token) return;
+
+    const res = await fetch('/api/admin/ai/conversations', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.conversations)) {
+      aiConversationsCache = data.conversations;
+      renderAiConversationsList(autoSelectId);
+    }
+  } catch (err) {
+    console.error('[AI Assistant] Error loading conversations:', err);
+  }
+}
+
+function renderAiConversationsList(autoSelectId = null) {
+  const listEl = document.getElementById('aiConversationsList');
+  if (!listEl) return;
+
+  if (aiConversationsCache.length === 0) {
+    listEl.innerHTML = `
+      <div style="padding: 24px 12px; text-align: center; color: #64748b; font-size: 0.8rem; line-height: 1.6;">
+        لا توجد محادثات سابقة.<br>اضغط «محادثة جديدة» للبدء!
+      </div>
+    `;
+    if (!currentAiConversationId) {
+      startNewAiConversation();
+    }
+    return;
+  }
+
+  listEl.innerHTML = aiConversationsCache.map(c => `
+    <div class="ai-conv-item ${c.id === currentAiConversationId ? 'active' : ''}" id="ai-conv-item-${c.id}" onclick="selectAiConversation('${c.id}')">
+      <div class="ai-conv-info" id="ai-conv-info-${c.id}">
+        <i class="fa-regular fa-message"></i>
+        <span class="ai-conv-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</span>
+      </div>
+      <div class="ai-conv-item-actions" id="ai-conv-actions-${c.id}">
+        <button type="button" class="ai-conv-action-btn" title="إعادة تسمية" onclick="event.stopPropagation(); startInlineRenameItem('${c.id}', '${escapeAttr(c.title)}', event)">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+        <button type="button" class="ai-conv-action-btn delete" title="حذف" onclick="event.stopPropagation(); deleteAiConversationById('${c.id}')">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  if (autoSelectId) {
+    selectAiConversation(autoSelectId);
+  } else if (!currentAiConversationId && aiConversationsCache.length > 0) {
+    selectAiConversation(aiConversationsCache[0].id);
+  }
+}
+
+function filterAiConversations(term) {
+  const t = (term || '').trim().toLowerCase();
+  const listEl = document.getElementById('aiConversationsList');
+  if (!listEl) return;
+
+  const filtered = aiConversationsCache.filter(c => (c.title || '').toLowerCase().includes(t));
+  if (filtered.length === 0) {
+    listEl.innerHTML = `
+      <div style="padding: 20px 10px; text-align: center; color: #64748b; font-size: 0.8rem;">
+        لم يتم العثور على محادثات مطابقة.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(c => `
+    <div class="ai-conv-item ${c.id === currentAiConversationId ? 'active' : ''}" id="ai-conv-item-${c.id}" onclick="selectAiConversation('${c.id}')">
+      <div class="ai-conv-info" id="ai-conv-info-${c.id}">
+        <i class="fa-regular fa-message"></i>
+        <span class="ai-conv-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</span>
+      </div>
+      <div class="ai-conv-item-actions" id="ai-conv-actions-${c.id}">
+        <button type="button" class="ai-conv-action-btn" title="إعادة تسمية" onclick="event.stopPropagation(); startInlineRenameItem('${c.id}', '${escapeAttr(c.title)}', event)">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+        <button type="button" class="ai-conv-action-btn delete" title="حذف" onclick="event.stopPropagation(); deleteAiConversationById('${c.id}')">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function selectAiConversation(id) {
+  currentAiConversationId = id;
+  document.querySelectorAll('.ai-conv-item').forEach(el => el.classList.remove('active'));
+  const activeEl = document.getElementById(`ai-conv-item-${id}`);
+  if (activeEl) activeEl.classList.add('active');
+
+  const container = document.getElementById('aiMessagesInner') || document.getElementById('aiMessagesContainer');
+  const typingInd = document.getElementById('aiTypingIndicator');
+  const emptyHero = document.getElementById('aiEmptyHero');
+
+  if (container) {
+    container.querySelectorAll('.ai-msg-row').forEach(row => row.remove());
+  }
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch(`/api/admin/ai/conversations/${id}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (data.success && data.conversation) {
+      const titleEl = document.getElementById('aiCurrentConvTitle');
+      if (titleEl) titleEl.textContent = data.conversation.title || 'محادثة';
+
+      if (data.messages && data.messages.length > 0) {
+        if (emptyHero) emptyHero.style.display = 'none';
+        data.messages.forEach(m => renderAiMessageBubble(m));
+      } else {
+        if (emptyHero) emptyHero.style.display = 'flex';
+      }
+      scrollAiMessagesToBottom();
+      closeAiSidebarMobile();
+
+      const input = document.getElementById('aiChatInput');
+      if (input) input.focus();
+    }
+  } catch (err) {
+    console.error('[AI Assistant] Error fetching conversation:', err);
+  }
+}
+
+function startNewAiConversation() {
+  currentAiConversationId = null;
+  document.querySelectorAll('.ai-conv-item').forEach(el => el.classList.remove('active'));
+
+  const titleEl = document.getElementById('aiCurrentConvTitle');
+  if (titleEl) titleEl.textContent = 'محادثة جديدة';
+
+  const container = document.getElementById('aiMessagesInner') || document.getElementById('aiMessagesContainer');
+  if (container) {
+    container.querySelectorAll('.ai-msg-row').forEach(row => row.remove());
+  }
+  const emptyHero = document.getElementById('aiEmptyHero');
+  if (emptyHero) emptyHero.style.display = 'flex';
+
+  const input = document.getElementById('aiChatInput');
+  if (input) {
+    input.value = '';
+    autoResizeAiTextarea(input);
+    input.focus();
+  }
+  closeAiSidebarMobile();
+}
+
+function renderAiMessageBubble(msg) {
+  const container = document.getElementById('aiMessagesInner') || document.getElementById('aiMessagesContainer');
+  const typingInd = document.getElementById('aiTypingIndicator');
+  if (!container) return;
+
+  const isUser = msg.role === 'user';
+  const row = document.createElement('div');
+  row.className = `ai-msg-row ${isUser ? 'user' : 'model'}`;
+
+  const timeStr = formatAiTime(msg.created_at);
+
+  if (isUser) {
+    row.innerHTML = `
+      <div class="ai-bubble-user">
+        ${escapeHtml(msg.content).replace(/\n/g, '<br>')}
+        <span class="ai-msg-time">${timeStr}</span>
+      </div>
+    `;
+  } else {
+    const formattedContent = formatAiMarkdown(msg.content);
+    let cardHtml = '';
+    if (msg.action_payload) {
+      cardHtml = renderAiActionCard(msg.action_payload);
+    }
+    row.innerHTML = `
+      <div class="ai-model-avatar" title="مساعد مجرّة الذكي">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </div>
+      <div class="ai-bubble-model">
+        <div class="ai-bubble-content">${formattedContent}</div>
+        ${cardHtml}
+        <div class="ai-msg-meta">
+          <span class="ai-msg-time">${timeStr}</span>
+          <button type="button" class="ai-msg-copy-btn" onclick="copyAiBubbleText(this)" title="نسخ الرد">
+            <i class="fa-regular fa-copy"></i>
+            <span>نسخ</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (typingInd && typingInd.parentNode === container) {
+    container.insertBefore(row, typingInd);
+  } else {
+    container.appendChild(row);
+  }
+}
+
+function renderAiActionCard(payload) {
+  if (!payload || !payload.type) return '';
+
+  switch (payload.type) {
+    case 'hall_booking_card':
+    case 'voucher_card': {
+      const bId = payload.id || payload.bookingId || '';
+      const vUrl = payload.voucherUrl || `/voucher/${bId}?admin=1`;
+      return `
+        <div class="ai-action-card">
+          <div class="ai-action-card-header">
+            <div class="ai-action-card-title">
+              <i class="fa-solid fa-calendar-check" style="color: #c084fc;"></i>
+              <span>${escapeHtml(payload.title || 'حجز قاعة في مجرّة')}</span>
+            </div>
+            <span class="ai-action-card-badge">${escapeHtml(payload.hallName || 'القاعة')}</span>
+          </div>
+          <div class="ai-action-card-grid">
+            <div class="ai-action-card-item"><label>المسؤول / الجهة:</label><strong>${escapeHtml(payload.organizerName || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>التاريخ:</label><strong>${escapeHtml(payload.startDate || payload.date || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>الفترة:</label><strong>${escapeHtml(payload.timeRange || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>رقم الحجز:</label><strong style="font-family: monospace; color: #c084fc;">#${escapeHtml(String(bId))}</strong></div>
+          </div>
+          <div class="ai-action-card-buttons">
+            <a href="${vUrl}" target="_blank" class="ai-btn-card voucher">
+              <i class="fa-solid fa-file-invoice"></i> عرض / طباعة الإيصال الرسمي
+            </a>
+            ${payload.whatsappUrl ? `
+              <a href="${payload.whatsappUrl}" target="_blank" class="ai-btn-card whatsapp">
+                <i class="fa-brands fa-whatsapp"></i> إرسال عبر واتساب
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    case 'conflict_card': {
+      return `
+        <div class="ai-action-card" style="border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08);">
+          <div class="ai-action-card-header">
+            <div class="ai-action-card-title">
+              <i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i>
+              <span style="color: #fca5a5;">تعارض زمني ومكاني مباشر</span>
+            </div>
+            <span class="ai-action-card-badge" style="border-color: #ef4444; color: #ef4444;">تنبيه تعارض</span>
+          </div>
+          <div class="ai-action-card-grid">
+            <div class="ai-action-card-item"><label>الحجز المطلوب:</label><strong>#${escapeHtml(payload.id || '')} (${escapeHtml(payload.title || '')})</strong></div>
+            <div class="ai-action-card-item"><label>القاعة:</label><strong>${escapeHtml(payload.hallName || '')}</strong></div>
+            <div class="ai-action-card-item"><label>يتعارض مع الحجز:</label><strong style="color: #fca5a5;">#${escapeHtml(payload.conflictWith || '')} (${escapeHtml(payload.conflictTitle || '')})</strong></div>
+            <div class="ai-action-card-item"><label>فترة التعارض:</label><strong style="color: #fca5a5;">${escapeHtml(payload.timeRange || '')}</strong></div>
+          </div>
+          <div class="ai-action-card-buttons">
+            <button type="button" class="ai-btn-card secondary" onclick="switchAdminSubTab('bookings')">
+              <i class="fa-solid fa-calendar-days"></i> فتح جدول الحجوزات
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    case 'pc_booking_card': {
+      return `
+        <div class="ai-action-card">
+          <div class="ai-action-card-header">
+            <div class="ai-action-card-title">
+              <i class="fa-solid fa-desktop" style="color: #a367dc;"></i>
+              <span>حجز محطة PC • ${escapeHtml(payload.stationId || 'PC')}</span>
+            </div>
+            <span class="ai-action-card-badge">${escapeHtml(payload.status || 'مؤكد')}</span>
+          </div>
+          <div class="ai-action-card-grid">
+            <div class="ai-action-card-item"><label>المستفيد:</label><strong>${escapeHtml(payload.userName || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>التاريخ:</label><strong>${escapeHtml(payload.bookingDate || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>الفترة الزمنية:</label><strong>${escapeHtml(payload.timeRange || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>رمز الحجز:</label><strong style="font-family: monospace; color: #a367dc;">${escapeHtml(payload.id || '-')}</strong></div>
+          </div>
+          <div class="ai-action-card-buttons">
+            <button type="button" class="ai-btn-card secondary" onclick="switchAdminSubTab('pc')">
+              <i class="fa-solid fa-desktop"></i> الانتقال لمحطات الـ PC
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    case 'member_card': {
+      const cleanPhone = (payload.phone || '').replace(/[^0-9]/g, '');
+      return `
+        <div class="ai-action-card">
+          <div class="ai-action-card-header">
+            <div class="ai-action-card-title">
+              <i class="fa-solid fa-id-card" style="color: var(--brand-gold);"></i>
+              <span>${escapeHtml(payload.name || 'عضو مجرّة')}</span>
+            </div>
+            <span class="ai-action-card-badge" style="background: rgba(232, 198, 119, 0.15); color: var(--brand-gold); border-color: rgba(232, 198, 119, 0.4);">${escapeHtml(payload.memberId || '')}</span>
+          </div>
+          <div class="ai-action-card-grid">
+            <div class="ai-action-card-item"><label>الهاتف:</label><strong>${escapeHtml(payload.phone || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>البريد الإلكتروني:</label><strong>${escapeHtml(payload.email || '-')}</strong></div>
+            <div class="ai-action-card-item"><label>العضوية:</label><strong>${escapeHtml(payload.membershipType || 'عضو مجتمع')}</strong></div>
+          </div>
+          <div class="ai-action-card-buttons">
+            <button type="button" class="ai-btn-card secondary" onclick="openMemberProfile('${escapeAttr(payload.memberId)}')">
+              <i class="fa-solid fa-address-card"></i> فتح ملف العضو
+            </button>
+            ${cleanPhone ? `
+              <a href="https://wa.me/${cleanPhone}" target="_blank" class="ai-btn-card whatsapp">
+                <i class="fa-brands fa-whatsapp"></i> مراسلة واتساب
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    case 'report_card': {
+      return `
+        <div class="ai-action-card">
+          <div class="ai-action-card-header">
+            <div class="ai-action-card-title">
+              <i class="fa-solid fa-chart-line" style="color: #38bdf8;"></i>
+              <span>${escapeHtml(payload.title || 'تقرير تنفيذي')}</span>
+            </div>
+            <span class="ai-action-card-badge" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">${escapeHtml(String(payload.recordsCount || 0))} سجل</span>
+          </div>
+          <div class="ai-action-card-buttons">
+            <button type="button" class="ai-btn-card secondary" onclick="triggerAiReportExport('${escapeAttr(payload.reportType)}', 'excel')">
+              <i class="fa-solid fa-file-excel" style="color: #22c55e;"></i> تصدير ملف Excel
+            </button>
+            <button type="button" class="ai-btn-card secondary" onclick="triggerAiReportExport('${escapeAttr(payload.reportType)}', 'pdf')">
+              <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> تصدير تقرير PDF
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    case 'confirmation_card': {
+      return `
+        <div class="ai-action-card" style="border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.08);">
+          <div class="ai-action-card-header">
+            <div class="ai-action-card-title" style="color: #f87171;">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>${escapeHtml(payload.title || 'تأكيد العملية الحساسة')}</span>
+            </div>
+            <span class="ai-action-card-badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.4);">مطلوب تأكيد الإدارة</span>
+          </div>
+          <div style="font-size: 0.85rem; color: #e2e8f0; line-height: 1.6; margin: 4px 0;">
+            ${escapeHtml(payload.details || 'هل ترغب بالتأكيد النهائي لهذه العملية؟')}
+          </div>
+          <div class="ai-action-card-buttons">
+            <button type="button" class="ai-btn-card danger" onclick="executeAiConfirmedAction('${escapeAttr(payload.actionType)}', '${escapeAttr(payload.targetId)}', this)">
+              <i class="fa-solid fa-check"></i> تأكيد التنفيذ الآن
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    default:
+      return '';
+  }
+}
+
+async function handleAiChatSubmit(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (aiIsSubmitting) return;
+
+  const input = document.getElementById('aiChatInput');
+  if (!input) return;
+
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  autoResizeAiTextarea(input);
+
+  const emptyHero = document.getElementById('aiEmptyHero');
+  if (emptyHero) emptyHero.style.display = 'none';
+
+  // Render user bubble
+  renderAiMessageBubble({
+    role: 'user',
+    content: text,
+    created_at: new Date().toISOString()
+  });
+
+  const typingInd = document.getElementById('aiTypingIndicator');
+  if (typingInd) typingInd.style.display = 'inline-flex';
+  scrollAiMessagesToBottom();
+
+  aiIsSubmitting = true;
+  const sendBtn = document.getElementById('btnSendAiMessage');
+  if (sendBtn) sendBtn.disabled = true;
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch('/api/admin/ai/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        conversationId: currentAiConversationId,
+        message: text
+      })
+    });
+
+    const data = await res.json();
+    if (typingInd) typingInd.style.display = 'none';
+    aiIsSubmitting = false;
+    if (sendBtn) sendBtn.disabled = false;
+
+    if (data.success && data.message) {
+      if (data.conversation) {
+        currentAiConversationId = data.conversation.id;
+        const titleEl = document.getElementById('aiCurrentConvTitle');
+        if (titleEl) titleEl.textContent = data.conversation.title;
+      }
+
+      renderAiMessageBubble(data.message);
+      scrollAiMessagesToBottom();
+      loadAiConversations();
+    } else {
+      renderAiMessageBubble({
+        role: 'model',
+        content: `❌ ${data.message || 'حدث خطأ غير متوقع أثناء معالجة الطلب.'}`,
+        created_at: new Date().toISOString()
+      });
+      scrollAiMessagesToBottom();
+    }
+  } catch (err) {
+    if (typingInd) typingInd.style.display = 'none';
+    aiIsSubmitting = false;
+    if (sendBtn) sendBtn.disabled = false;
+
+    renderAiMessageBubble({
+      role: 'model',
+      content: `❌ تعذر الاتصال بمساعد مجرّة: ${err.message || 'خطأ في الشبكة'}`,
+      created_at: new Date().toISOString()
+    });
+    scrollAiMessagesToBottom();
+  }
+}
+
+async function executeAiConfirmedAction(actionType, targetId, btnEl) {
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التنفيذ...';
+  }
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch('/api/admin/ai/confirm-action', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ actionType, targetId })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', data.message || 'تم تنفيذ العملية بنجاح');
+      if (btnEl) {
+        btnEl.outerHTML = '<span style="color: #4ade80; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-check"></i> تم التنفيذ بنجاح</span>';
+      }
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر تنفيذ العملية');
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = '<i class="fa-solid fa-rotate-right"></i> إعادة المحاولة';
+      }
+    }
+  } catch (err) {
+    if (typeof Toast !== 'undefined') Toast.show('error', err.message || 'خطأ أثناء التنفيذ');
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = '<i class="fa-solid fa-rotate-right"></i> إعادة المحاولة';
+    }
+  }
+}
+
+function triggerAiReportExport(reportType, format) {
+  if (reportType === 'hall_bookings') {
+    if (format === 'excel') {
+      if (typeof exportBookingsExcel === 'function') exportBookingsExcel();
+      else window.open('/api/admin/bookings/export/excel', '_blank');
+    } else {
+      if (typeof exportBookingsPdf === 'function') exportBookingsPdf();
+      else window.open('/api/admin/bookings/export/pdf', '_blank');
+    }
+  } else if (reportType === 'pc_bookings') {
+    if (format === 'excel') {
+      if (typeof exportPcBookingsExcel === 'function') exportPcBookingsExcel();
+      else window.open('/api/admin/pc/export/excel', '_blank');
+    } else {
+      if (typeof exportPcBookingsPDF === 'function') exportPcBookingsPDF();
+      else window.open('/api/admin/pc/export/pdf', '_blank');
+    }
+  } else if (reportType === 'members') {
+    if (format === 'excel') {
+      if (typeof exportCommunityMembersExcel === 'function') exportCommunityMembersExcel();
+      else window.open('/api/admin/community-members/export/excel', '_blank');
+    } else {
+      if (typeof exportCommunityMembersPdf === 'function') exportCommunityMembersPdf();
+      else window.open('/api/admin/community-members/export/pdf', '_blank');
+    }
+  } else if (reportType === 'attendance') {
+    if (format === 'excel') {
+      if (typeof exportAttendanceExcel === 'function') exportAttendanceExcel();
+      else window.open('/api/admin/attendance/export/excel', '_blank');
+    } else {
+      if (typeof exportAttendancePdf === 'function') exportAttendancePdf();
+      else window.open('/api/admin/attendance/export/pdf', '_blank');
+    }
+  } else if (reportType === 'feedbacks') {
+    if (format === 'excel') {
+      if (typeof exportFeedbacksExcel === 'function') exportFeedbacksExcel();
+      else window.open('/api/admin/feedbacks/export/excel', '_blank');
+    } else {
+      if (typeof exportFeedbacksPdf === 'function') exportFeedbacksPdf();
+      else window.open('/api/admin/feedbacks/export/pdf', '_blank');
+    }
+  } else if (reportType === 'audit') {
+    if (format === 'excel') {
+      if (typeof exportAuditLogsExcel === 'function') exportAuditLogsExcel();
+      else window.open('/api/admin/audit-logs/export/excel', '_blank');
+    } else {
+      if (typeof exportAuditLogsPdf === 'function') exportAuditLogsPdf();
+      else window.open('/api/admin/audit-logs/export/pdf', '_blank');
+    }
+  } else {
+    if (typeof Toast !== 'undefined') Toast.show('info', 'جاري تجهيز التقرير المطلوب...');
+  }
+}
+
+function autoResizeAiTextarea(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+}
+
+function handleAiInputKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleAiChatSubmit();
+  }
+}
+
+function startInlineRenameTopbar() {
+  if (!currentAiConversationId) return;
+  const headerWrapper = document.getElementById('aiTitleHeaderWrapper');
+  const titleEl = document.getElementById('aiCurrentConvTitle');
+  if (!headerWrapper || !titleEl) return;
+  if (headerWrapper.querySelector('.ai-inline-rename-input')) return;
+
+  const oldTitle = titleEl.textContent.trim();
+
+  headerWrapper.innerHTML = `
+    <div class="ai-inline-rename-wrapper" id="aiTopbarRenameWrapper">
+      <input type="text" class="ai-inline-rename-input" id="aiTopbarRenameInput" value="${escapeAttr(oldTitle)}" maxlength="100">
+      <button type="button" class="ai-inline-btn save" id="btnSaveTopbarRename" title="حفظ (Enter)"><i class="fa-solid fa-check"></i></button>
+      <button type="button" class="ai-inline-btn cancel" id="btnCancelTopbarRename" title="إلغاء (Esc)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  `;
+
+  const input = document.getElementById('aiTopbarRenameInput');
+  const saveBtn = document.getElementById('btnSaveTopbarRename');
+  const cancelBtn = document.getElementById('btnCancelTopbarRename');
+
+  const revertTopbar = (resolvedTitle = oldTitle) => {
+    headerWrapper.innerHTML = `<h3 class="ai-current-conv-title" id="aiCurrentConvTitle">${escapeHtml(resolvedTitle)}</h3>`;
+  };
+
+  if (input) {
+    input.focus();
+    input.select();
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        executeSaveTitle(currentAiConversationId, input.value, oldTitle, revertTopbar);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        revertTopbar();
+      }
+    });
+  }
+
+  if (saveBtn) {
+    saveBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      executeSaveTitle(currentAiConversationId, input ? input.value : oldTitle, oldTitle, revertTopbar);
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      revertTopbar();
+    });
+  }
+}
+
+function startInlineRenameItem(id, currentTitle, event) {
+  if (event) event.stopPropagation();
+  const itemEl = document.getElementById(`ai-conv-item-${id}`);
+  if (!itemEl) return;
+
+  const infoEl = itemEl.querySelector('.ai-conv-info');
+  const actionsEl = itemEl.querySelector('.ai-conv-item-actions');
+  if (!infoEl) return;
+  if (itemEl.querySelector('.ai-inline-rename-input')) return;
+
+  if (actionsEl) actionsEl.style.display = 'none';
+
+  infoEl.innerHTML = `
+    <div class="ai-inline-item-rename-wrapper" onclick="event.stopPropagation()">
+      <input type="text" class="ai-inline-rename-input item-input" id="aiItemRenameInput-${id}" value="${escapeAttr(currentTitle)}" maxlength="100">
+      <button type="button" class="ai-inline-btn save" id="btnSaveItemRename-${id}" title="حفظ (Enter)"><i class="fa-solid fa-check"></i></button>
+      <button type="button" class="ai-inline-btn cancel" id="btnCancelItemRename-${id}" title="إلغاء (Esc)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  `;
+
+  const input = document.getElementById(`aiItemRenameInput-${id}`);
+  const saveBtn = document.getElementById(`btnSaveItemRename-${id}`);
+  const cancelBtn = document.getElementById(`btnCancelItemRename-${id}`);
+
+  const revertItem = (resolvedTitle = currentTitle) => {
+    infoEl.innerHTML = `
+      <i class="fa-regular fa-message"></i>
+      <span class="ai-conv-title" title="${escapeHtml(resolvedTitle)}">${escapeHtml(resolvedTitle)}</span>
+    `;
+    if (actionsEl) actionsEl.style.display = '';
+  };
+
+  if (input) {
+    input.focus();
+    input.select();
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        executeSaveTitle(id, input.value, currentTitle, revertItem);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        revertItem();
+      }
+    });
+  }
+
+  if (saveBtn) {
+    saveBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      executeSaveTitle(id, input ? input.value : currentTitle, currentTitle, revertItem);
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      revertItem();
+    });
+  }
+}
+
+async function executeSaveTitle(id, newTitle, oldTitle, revertCb) {
+  const cleanTitle = (newTitle || '').trim();
+  if (!cleanTitle || cleanTitle === oldTitle) {
+    if (revertCb) revertCb(oldTitle);
+    return;
+  }
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch(`/api/admin/ai/conversations/${id}/title`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ title: cleanTitle })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', 'تم تعديل اسم المحادثة بنجاح');
+      const item = aiConversationsCache.find(c => c.id === id);
+      if (item) item.title = cleanTitle;
+
+      if (id === currentAiConversationId) {
+        const topbarTitle = document.getElementById('aiCurrentConvTitle');
+        if (topbarTitle) topbarTitle.textContent = cleanTitle;
+      }
+      if (revertCb) revertCb(cleanTitle);
+      renderAiConversationsList();
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر تعديل اسم المحادثة');
+      if (revertCb) revertCb(oldTitle);
+    }
+  } catch (err) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'خطأ في الشبكة أثناء حفظ الاسم');
+    if (revertCb) revertCb(oldTitle);
+  }
+}
+
+async function renameCurrentAiConversation() {
+  startInlineRenameTopbar();
+}
+
+async function renameAiConversationById(id, currentTitle) {
+  startInlineRenameItem(id, currentTitle);
+}
+
+async function deleteCurrentAiConversation() {
+  if (!currentAiConversationId) return;
+  await deleteAiConversationById(currentAiConversationId);
+}
+
+async function deleteAiConversationById(id) {
+  const confirmed = await showAppConfirm({
+    title: 'حذف المحادثة',
+    message: 'هل أنت متأكد من حذف هذه المحادثة بالكامل؟ لا يمكن التراجع عن هذا الإجراء.'
+  });
+  if (!confirmed) return;
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch(`/api/admin/ai/conversations/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', 'تم حذف المحادثة بنجاح');
+      if (id === currentAiConversationId) {
+        currentAiConversationId = null;
+      }
+      await loadAiConversations();
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر حذف المحادثة');
+    }
+  } catch (err) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'تعذر حذف المحادثة');
+  }
+}
+
+function toggleAiSidebarMobile() {
+  const sidebar = document.getElementById('aiHistorySidebar');
+  const backdrop = document.getElementById('aiSidebarBackdrop');
+  if (sidebar) sidebar.classList.toggle('open');
+  if (backdrop) backdrop.classList.toggle('open');
+}
+
+function closeAiSidebarMobile() {
+  const sidebar = document.getElementById('aiHistorySidebar');
+  const backdrop = document.getElementById('aiSidebarBackdrop');
+  if (sidebar) sidebar.classList.remove('open');
+  if (backdrop) backdrop.classList.remove('open');
+}
+
+// Gemini API Key Settings Functions (Owner View)
+async function loadGeminiApiKeyStatus() {
+  const badge = document.getElementById('gemini-api-status-badge');
+  const maskedDisplay = document.getElementById('gemini-key-masked-display');
+  const input = document.getElementById('setting-gemini-api-key');
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch('/api/admin/ai/key-status', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (data.configured) {
+        if (badge) {
+          badge.className = 'badge-subtle-success';
+          badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> متصل بنجاح (${escapeHtml(data.source || 'Database')})`;
+        }
+        if (maskedDisplay) maskedDisplay.textContent = `المفتاح الحالي: ${data.key_preview || '••••••••'}`;
+      } else {
+        if (badge) {
+          badge.className = 'badge-subtle-danger';
+          badge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> غير مضبوط';
+        }
+        if (maskedDisplay) maskedDisplay.textContent = 'لم يتم تعيين مفتاح بعد';
+      }
+    }
+  } catch (err) {
+    console.error('Error loading Gemini API key status:', err);
+  }
+}
+
+async function saveGeminiApiKey() {
+  const input = document.getElementById('setting-gemini-api-key');
+  const btn = document.getElementById('btnSaveGeminiKey');
+  if (!input) return;
+
+  const apiKey = input.value.trim();
+  if (!apiKey) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى إدخال مفتاح Gemini API صالح');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+  }
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch('/api/admin/ai/save-key', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ apiKey })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', 'تم حفظ وتشفير مفتاح Gemini API بنجاح');
+      input.value = '';
+      await loadGeminiApiKeyStatus();
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر حفظ المفتاح');
+    }
+  } catch (err) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'حدث خطأ أثناء حفظ المفتاح');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ المفتاح';
+    }
+  }
+}
+
+async function testGeminiApiKey() {
+  const btn = document.getElementById('btnTestGeminiKey');
+  const badge = document.getElementById('gemini-api-status-badge');
+  const input = document.getElementById('setting-gemini-api-key');
+
+  const apiKey = input ? input.value.trim() : '';
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الفحص...';
+  }
+
+  try {
+    const token = getAdminAuthToken();
+    const res = await fetch('/api/admin/ai/test-key', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ apiKey: apiKey || undefined })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof Toast !== 'undefined') Toast.show('success', `اتصال ناجح بنموذج: ${data.model || 'Gemini'} 🎉`);
+      if (badge) {
+        badge.className = 'badge-subtle-success';
+        badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> متصل بنجاح (${escapeHtml(data.model || '')})`;
+      }
+    } else {
+      if (typeof Toast !== 'undefined') Toast.show('error', `فشل الاتصال: ${data.message || 'مفتاح غير صالح'}`);
+      if (badge) {
+        badge.className = 'badge-subtle-danger';
+        badge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> فشل الاتصال';
+      }
+    }
+  } catch (err) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'خطأ أثناء اختبار الاتصال');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bolt"></i> اختبار الاتصال الآن';
+    }
+  }
+}
+
+function toggleGeminiKeyVisibility() {
+  const input = document.getElementById('setting-gemini-api-key');
+  const icon = document.getElementById('iconGeminiEye');
+  if (!input) return;
+
+  if (input.type === 'password') {
+    input.type = 'text';
+    if (icon) {
+      icon.classList.remove('fa-eye');
+      icon.classList.add('fa-eye-slash');
+    }
+  } else {
+    input.type = 'password';
+    if (icon) {
+      icon.classList.remove('fa-eye-slash');
+      icon.classList.add('fa-eye');
+    }
+  }
+}
+
+// Window Global Exports
+window.initAiAssistantView = initAiAssistantView;
+window.loadAiConversations = loadAiConversations;
+window.filterAiConversations = filterAiConversations;
+window.selectAiConversation = selectAiConversation;
+window.startNewAiConversation = startNewAiConversation;
+window.handleAiChatSubmit = handleAiChatSubmit;
+window.autoResizeAiTextarea = autoResizeAiTextarea;
+window.handleAiInputKeydown = handleAiInputKeydown;
+window.renameCurrentAiConversation = renameCurrentAiConversation;
+window.renameAiConversationById = renameAiConversationById;
+window.deleteCurrentAiConversation = deleteCurrentAiConversation;
+window.deleteAiConversationById = deleteAiConversationById;
+window.toggleAiSidebarMobile = toggleAiSidebarMobile;
+window.closeAiSidebarMobile = closeAiSidebarMobile;
+window.executeAiConfirmedAction = executeAiConfirmedAction;
+window.triggerAiReportExport = triggerAiReportExport;
+window.loadGeminiApiKeyStatus = loadGeminiApiKeyStatus;
+window.saveGeminiApiKey = saveGeminiApiKey;
+window.testGeminiApiKey = testGeminiApiKey;
+window.toggleGeminiKeyVisibility = toggleGeminiKeyVisibility;
+window.startInlineRenameTopbar = startInlineRenameTopbar;
+window.startInlineRenameItem = startInlineRenameItem;
+window.copyAiBubbleText = copyAiBubbleText;
+window.copyCodeSnippet = copyCodeSnippet;
