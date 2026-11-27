@@ -31,8 +31,9 @@ def generate_styled_excel(data, template_path, output_path):
     
     sheet_data = []
     
-    # Row 1: Center Name (Merged across A1:D1 or more)
-    center_cells = [f'<c r="A1" s="1" t="inlineStr"><is><t>مركز مجرّة المجتمعي — Majarra Community Center</t></is></c>']
+    # Row 1: Center Name (Merged across A1:D1 or more, dynamic from settings)
+    center_name = data.get("centerName") or data.get("siteName") or "مركز مجرّة المجتمعي — Majarra Community Center"
+    center_cells = [f'<c r="A1" s="1" t="inlineStr"><is><t>{escape_xml(center_name)}</t></is></c>']
     for c in range(1, min(total_cols, 4)):
         center_cells.append(f'<c r="{col_letter(c)}1" s="1"/>')
     sheet_data.append(f'<row r="1" ht="25.5" customHeight="true">{"".join(center_cells)}</row>')

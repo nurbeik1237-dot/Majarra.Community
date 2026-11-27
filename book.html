@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
   <title>طلب حجز قاعة جديدة | مركز مجرّة المجتمعي</title>
   
   <!-- Thmanyah Serif Display Font & Google Fonts -->
@@ -739,18 +743,21 @@
   <footer class="app-footer">
     <div class="footer-container">
       <div class="footer-copyright-row">
-        <p class="footer-copy-text" data-i18n="footerRights">© 2026 مركز مجرّة المجتمعي</p>
+        <p class="footer-copy-text" data-i18n="footerRights">© 2026 مركز مجرّة المجتمعي. جميع الحقوق محفوظة.</p>
       </div>
 
-      <div class="social-icons-wrapper">
-        <a id="footer-wa-link" href="#" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب">
+      <div class="footer-social-mono-grid">
+        <a id="footer-wa-link" href="https://wa.me/905016477228" target="_blank" rel="noopener noreferrer" class="footer-mono-icon-btn" title="تواصل عبر واتساب (+90 501 647 72 28)" aria-label="واتساب">
           <i class="fa-brands fa-whatsapp"></i>
         </a>
-        <a id="footer-email-link" href="mailto:majarracommunity@gmail.com" class="social-icon-btn email" title="إرسال بريد إلكتروني (majarracommunity@gmail.com)">
+        <a id="footer-email-link" href="mailto:majarracommunity@gmail.com" class="footer-mono-icon-btn" title="البريد الإلكتروني (majarracommunity@gmail.com)" aria-label="البريد الإلكتروني">
           <i class="fa-solid fa-envelope"></i>
         </a>
-        <a id="footer-insta-link" href="https://www.instagram.com/majarracommunity/" target="_blank" rel="noopener" class="social-icon-btn instagram" title="متابعة صفحتنا على انستغرام">
+        <a id="footer-insta-link" href="https://www.instagram.com/majarracommunity/" target="_blank" rel="noopener noreferrer" class="footer-mono-icon-btn" title="متابعة صفحتنا على إنستغرام" aria-label="إنستغرام">
           <i class="fa-brands fa-instagram"></i>
+        </a>
+        <a id="footer-location-link" href="https://www.google.com/maps/place/Majarra+Community+-+%D9%85%D8%B1%D9%83%D8%B2+%D9%85%D8%AC%D8%B1%D9%91%D8%A9%E2%80%AD/@37.0678503,37.3742895,17z/data=!3m1!4b1!4m6!3m5!1s0x1531e142eed4ad23:0x15a7470cf46658c6!8m2!3d37.0678503!4d37.3742895!16s%2Fg%2F11nbvg75kp" target="_blank" rel="noopener noreferrer" class="footer-mono-icon-btn" title="موقع مركز مجرّة على خرائط Google" aria-label="الموقع الجغرافي">
+          <i class="fa-solid fa-location-dot"></i>
         </a>
       </div>
     </div>
@@ -1657,8 +1664,18 @@
             </div>
           </div>
         `;
-      } else if (diffDays > 10) {
-        // 2. Far away booking (> 10 days): show compact error alert
+      } else if (
+        (() => {
+          const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number') 
+            ? window.siteBookingPolicy.maxAdvanceBookingDays 
+            : 10;
+          return maxDays > 0 && diffDays > maxDays;
+        })()
+      ) {
+        const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number') 
+          ? window.siteBookingPolicy.maxAdvanceBookingDays 
+          : 10;
+        // 2. Far away booking (> maxDays): show compact error alert
         noticeBox.style.display = 'flex';
         noticeBox.className = 'alert-banner alert-error';
         noticeBox.style.background = 'rgba(239, 68, 68, 0.08)';
@@ -1678,7 +1695,7 @@
             <div style="flex: 1; font-size: 12px; line-height: 1.5;">
               <strong style="color: #FECACA;">تنبيه: لا يمكن حجز موعد بعيد:</strong>
               <span style="color: #FCA5A5; margin-right: 4px;">
-                عذراً، لا يمكن حجز موعد بعيد (${diffDays} يوماً). الحجوزات المتاحة هي خلال 10 أيام كحد أقصى من تاريخ اليوم.
+                عذراً، لا يمكن حجز موعد بعيد (${diffDays} يوماً). الحجوزات المتاحة هي خلال ${maxDays} يوماً كحد أقصى من تاريخ اليوم.
               </span>
             </div>
           </div>
@@ -1880,11 +1897,15 @@
           const diffTime = bookingDate.getTime() - todayMidnight.getTime();
           const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
-          if (diffDays > 10) {
+          const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number') 
+            ? window.siteBookingPolicy.maxAdvanceBookingDays 
+            : 10;
+
+          if (maxDays > 0 && diffDays > maxDays) {
             if (alertBox) {
               alertBox.style.display = 'block';
               alertBox.className = 'alert-banner alert-error';
-              alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> <strong>عذراً، لا يمكن حجز موعد بعيد. الحجوزات المتاحة هي خلال 10 أيام كحد أقصى من تاريخ اليوم.</strong>';
+              alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <strong>عذراً، لا يمكن حجز موعد بعيد. الحجوزات المتاحة هي خلال ${maxDays} يوماً كحد أقصى من تاريخ اليوم.</strong>`;
               alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
             openMajarraCalendarModal('start');
@@ -2845,8 +2866,16 @@
         const res = await fetch('/api/public/settings');
         const data = await res.json();
         if (data && data.success) {
+          window.siteSettingsData = data;
+          window.siteBookingPolicy = data.bookingPolicy || {};
+          window.siteOperatingHours = data.operatingHours || {};
+          window.siteFinanceConfig = data.finance || data.financeConfig || {};
+          if (data.siteName) {
+            document.title = `${data.siteName} — بوابة الحجز الإلكتروني`;
+          }
+
           const email = data.adminEmail || 'majarracommunity@gmail.com';
-          const phone = data.adminPhone || '+90 538 506 29 89';
+          const phone = data.adminPhone || '+90 501 647 72 28';
           const cleanPhone = phone.replace(/[^0-9]/g, '');
           const insta = data.adminInstagram || 'https://www.instagram.com/majarracommunity/';
           const fb = data.adminFacebook || '';
@@ -2974,9 +3003,27 @@
       }
     }
 
+    function initSettingsSSE() {
+      if (!('EventSource' in window)) return;
+      try {
+        const es = new EventSource('/api/public/settings-stream');
+        es.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data && (data.event === 'init' || data.event === 'settings_updated')) {
+              syncPublicSiteSettings();
+            }
+          } catch (e) {}
+        };
+      } catch (e) {
+        console.warn('SSE stream init error:', e);
+      }
+    }
+
     // Auto-parse hall & date parameters from URL e.g. book.html?hall=diwan
     window.addEventListener('DOMContentLoaded', () => {
       syncPublicSiteSettings();
+      initSettingsSSE();
       const params = new URLSearchParams(window.location.search);
       const hall = params.get('hall') || 'ofoq';
       const dateParam = params.get('date');
@@ -3931,7 +3978,7 @@
 
                   <!-- 5. BOTTOM METADATA RIBBON -->
                   <div style="border-top: 1px solid #e2e8f0; padding-top: 5px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.62rem; color: #64748b;">
-                    <div>مركز مجرّة المجتمعي • غازي عنتاب - تركيا • هاتف/واتساب: <span dir="ltr">+90 538 506 29 89</span></div>
+                    <div>مركز مجرّة المجتمعي • غازي عنتاب - تركيا • هاتف/واتساب: <span dir="ltr">+90 501 647 72 28</span></div>
                     <div dir="ltr" style="font-family: monospace; font-weight: 700;">REF: #${bookingId} | VERIFIED</div>
                   </div>
                 </div>

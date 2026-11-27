@@ -12,6 +12,7 @@ router.use(authenticateToken);
 
 // ── READ operations: settings view required
 router.get('/', requireModulePermission('settings', 'view'), settingsController.getSettings);
+router.get('/unified', requireModulePermission('settings', 'view'), settingsController.getUnifiedSettings);
 router.get('/site-info', requireModulePermission('settings', 'view'), settingsController.getSettings);
 router.get('/policies', requireModulePermission('settings', 'view'), settingsController.getSettings);
 router.get('/booking-fields', requireModulePermission(['settings', 'halls'], 'view'), settingsController.getBookingFields);
@@ -21,6 +22,8 @@ router.get('/recurring-coordination', requireModulePermission(['settings', 'hall
 router.get('/halls', requireModulePermission('halls', 'view'), settingsController.getHallsConfig);
 
 // ── WRITE operations: halls & pricing
+router.put('/unified', requireModulePermission('settings', 'edit'), settingsController.updateUnifiedSettings);
+router.put('/group/:groupKey', requireModulePermission('settings', 'edit'), settingsController.updateSettingGroupApi);
 router.put('/halls', requireModulePermission('halls', 'edit'), settingsController.updateHallsConfig);
 router.put('/pricing-matrix', requireModulePermission('halls', 'edit'), settingsController.updatePricingMatrix);
 router.put('/booking-fields', requireModulePermission(['settings', 'halls'], 'edit'), settingsController.updateBookingFields);

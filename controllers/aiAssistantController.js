@@ -10,6 +10,7 @@
 const { dbGet, dbRun, dbAll, dbTransaction } = require('../config/database');
 const { writeAuditLog } = require('./authController');
 const { isOwnerEmail } = require('../middleware/authMiddleware');
+const { getNextBookingId } = require('../services/settingsService');
 
 // 1. Helper: Retrieve Gemini API Key from settings table or process.env
 async function getGeminiApiKey() {
@@ -30,11 +31,11 @@ async function callGeminiApi(payload) {
   }
 
   const candidateModels = [
+    'gemini-flash-lite-latest',
     'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
     'gemini-3.5-flash',
-    'gemini-3.6-flash',
-    'gemini-3-flash-preview',
-    'gemini-flash-lite-latest'
+    'gemini-2.5-flash'
   ];
 
   let lastError = null;
@@ -43,11 +44,16 @@ async function callGeminiApi(payload) {
     for (const model of candidateModels) {
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 35000);
+
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: controller.signal
         });
+        clearTimeout(timeoutId);
 
         const data = await res.json();
         if (res.ok && data.candidates && data.candidates.length > 0) {
@@ -61,7 +67,7 @@ async function callGeminiApi(payload) {
           // If 503 (high demand), 404 (model unavailable), or 429 (rate limit), try next model
           if (res.status === 503 || res.status === 404 || res.status === 429) {
             console.warn(`[AI Assistant] Model ${model} returned ${res.status}, attempting fallback...`);
-            await new Promise(r => setTimeout(r, 600));
+            await new Promise(r => setTimeout(r, 400));
             continue;
           } else {
             throw lastError;
@@ -74,11 +80,140 @@ async function callGeminiApi(payload) {
       }
     }
     if (attempt === 0) {
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 800));
     }
   }
 
   throw lastError || new Error('فشل الاتصال بنماذج الذكاء الاصطناعي، يرجى المحاولة بعد لحظات');
+}
+
+// 2.5 Helper: Build live Majarra database context to ground Gemini in real-time center data
+async function buildLiveMajarraContext() {
+  try {
+    // 1. Halls config & pricing
+    let hallsText = 'قاعات المركز: قاعة أفــُـق (سعة 25)، قاعة ديـــوان (سعة 30)، قاعة ســديم (سعة 18)';
+    const hallsRow = await dbGet(`SELECT value FROM settings WHERE key = 'halls_config'`);
+    if (hallsRow && hallsRow.value) {
+      try {
+        const hc = JSON.parse(hallsRow.value);
+        hallsText = Object.entries(hc).map(([k, v]) => `• ${v.name || k}: سعة ${v.cap || 20} شخصاً، تسعيرة الساعة ${v.hourlyRate || 150} ل.ت (${v.desc || ''})`).join('\n');
+      } catch (e) {}
+    }
+
+    // 2. PC Workstations config
+    let pcText = '3 محطات عمل (PC-01, PC-02, PC-03) مجهزة لبرامج التصميم والألعاب والبرمجة (i7/i9, RTX, 165Hz/240Hz)، تسعيرة الساعة 50 ل.ت.';
+    const pcRow = await dbGet(`SELECT value FROM settings WHERE key = 'pc_workstations_config'`);
+    if (pcRow && pcRow.value) {
+      try {
+        const pcConf = JSON.parse(pcRow.value);
+        if (pcConf.stations && Array.isArray(pcConf.stations)) {
+          pcText = pcConf.stations.map(s => `• ${s.id} (${s.name}): ${s.specs?.cpu || ''} ${s.specs?.gpu || ''} ${s.specs?.screen || ''} - ${s.specs?.rate || 50} ل.ت/ساعة`).join('\n');
+        }
+      } catch (e) {}
+    }
+
+    // 3. Site settings & working hours
+    let hoursText = 'يومياً من الساعة 09:00 صباحاً حتى 10:00 مساءً';
+    let centerName = 'مركز مجرّة المجتمعي';
+    let bannerText = '';
+    const siteRow = await dbGet(`SELECT value FROM settings WHERE key = 'site_config'`);
+    if (siteRow && siteRow.value) {
+      try {
+        const sc = JSON.parse(siteRow.value);
+        if (sc.siteHours) hoursText = sc.siteHours;
+        if (sc.siteName) centerName = sc.siteName;
+        if (sc.siteBanner) bannerText = sc.siteBanner;
+      } catch (e) {}
+    }
+
+    // 4. Live Stats from Database
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayBookingsCount = (await dbGet(`SELECT COUNT(*) as c FROM bookings WHERE startDate = ? AND status = 'accepted'`, [todayStr]))?.c || 0;
+    const upcomingBookingsCount = (await dbGet(`SELECT COUNT(*) as c FROM bookings WHERE startDate >= ? AND status = 'accepted'`, [todayStr]))?.c || 0;
+    const totalMembersCount = (await dbGet(`SELECT COUNT(*) as c FROM community_members`))?.c || 0;
+    const activeEventsCount = (await dbGet(`SELECT COUNT(*) as c FROM events WHERE is_active = 1`))?.c || 0;
+
+    return `
+=== سياق وبيانات مركز مجرّة الحية من قاعدة البيانات ===
+• اسم المركز: ${centerName} (غازي عنتاب، تركيا)
+• ساعات العمل الرسمية: ${hoursText}
+${bannerText ? `• شريط الإعلانات الترويجي الحالي: "${bannerText}"\n` : ''}• إجمالي أعضاء مجتمع مجرة المسجلين: ${totalMembersCount} عضواً
+• فعاليات وأنشطة المركز النشطة: ${activeEventsCount} فعالية
+• حجوزات اليوم المؤكدة (${todayStr}): ${todayBookingsCount} حجز
+• إجمالي الحجوزات القادمة المؤكدة: ${upcomingBookingsCount} حجز
+
+قاعات ومساحات المركز وأسعارها:
+${hallsText}
+
+محطات العمل والـ PC (استوديو الـ PC):
+${pcText}
+===================================================
+`;
+  } catch (err) {
+    console.warn('[AI Assistant] Error building live context:', err.message);
+    return '';
+  }
+}
+
+// Helper: Smart local fallback engine when Gemini API key is missing or offline
+async function handleLocalAiFallback(userText, req, conversationId, userMsgId) {
+  const clean = (userText || '').trim().toLowerCase();
+  
+  // 1. Hall prices and spaces
+  if (clean.includes('قاع') || clean.includes('سعر') || clean.includes('أسعار') || clean.includes('اسعار') || clean.includes('تكلفة') || clean.includes('أفق') || clean.includes('ديوان') || clean.includes('سديم')) {
+    const hallsRow = await dbGet(`SELECT value FROM settings WHERE key = 'halls_config'`);
+    let details = '• قاعة أفــُـق: سعة 25 شخصاً، مجهزة بالكامل للورش التفاعلية (150 ل.ت/ساعة)\n• قاعة ديـــوان: سعة 30 شخصاً، مخصصة للمحاضرات والندوات الكبرى (250 ل.ت/ساعة)\n• قاعة ســديم: سعة 18 شخصاً، مخصصة للاجتماعات والبودكاست وصناعة المحتوى (150 ل.ت/ساعة)';
+    if (hallsRow && hallsRow.value) {
+      try {
+        const hc = JSON.parse(hallsRow.value);
+        details = Object.entries(hc).map(([k, v]) => `• **${v.name || k}**: سعة ${v.cap || 20} شخصاً، بتسعيرة ${v.hourlyRate || 150} ليرة تركية للساعة (${v.desc || 'مجهزة بكافة الوسائل'}).`).join('\n');
+      } catch (e) {}
+    }
+    return `أهلاً بك! إليك تفاصيل قاعات ومساحات **مركز مجرّة المجتمعي** وأسعارها المعتمدة حالياً:\n\n${details}\n\n💡 تشمل الحجوزات الإنترنت فائق السرعة، الشاشات التفاعلية، الضيافة، وأنظمة الصوت. يمكنك تقديم طلب حجز لأي قاعة مباشرة عبر صفحة الحجز الرسمية.`;
+  }
+
+  // 2. PC Workstations
+  if (clean.includes('pc') || clean.includes('كمبيوتر') || clean.includes('حاسوب') || clean.includes('بي سي') || clean.includes('جهاز') || clean.includes('محطة')) {
+    return `يسعدني إفادتك! يضم **استوديو الـ PC في مركز مجرّة** 3 محطات عمل احترافية فائقة الأداء:\n\n• **محطة PC-01 (التصميم والمونتاج)**: معالج Core i9، كرت شاشة RTX 4080، شاشة 240Hz، مخصصة لبرامج أدوبي والرندر.\n• **محطة PC-02 (تطوير البرمجيات والذكاء الاصطناعي)**: معالج Core i7، كرت شاشة RTX 4070، شاشة مزدوجة فائقة الدقة.\n• **محطة PC-03 (الألعاب والإنتاج الرقمي)**: عتاد فائق وسرعة استجابة مخصصة للعمل التنافسي والإبداعي.\n\n💰 **التسعيرة**: 50 ليرة تركية للساعة الواحدة لكافة المحطات.\n⏰ **أوقات الحجز**: يومياً من 09:00 ص حتى 10:00 م عبر صفحة حجز الـ PC.`;
+  }
+
+  // 3. Working Hours & Location
+  if (clean.includes('دوام') || clean.includes('ساعات') || clean.includes('وقت') || clean.includes('متى') || clean.includes('موقع') || clean.includes('عنوان') || clean.includes('وين') || clean.includes('مكان')) {
+    return `أهلاً وسهلاً بك في **مركز مجرّة المجتمعي**!\n\n📍 **العنوان والمقر**: غازي عنتاب، غازي مختار باشا، عمارة العثمانلي (Osmanlı İş Merkezi)، مباشرة أمام محطة الترامواي.\n⏰ **أوقات الدوام الرسمية**: يومياً من الساعة **09:00 صباحاً وحتى 10:00 مساءً** طيلة أيام الأسبوع.\n📞 **للتواصل والاستفسار**: واتساب المركز الرسمي: +90 501 647 72 28.\n🗺️ يمكنك فتح موقع المركز على خرائط Google عبر الرابط في أسفل الموقع.`;
+  }
+
+  // 4. Community Members count & info
+  if (clean.includes('عضو') || clean.includes('اعضاء') || clean.includes('أعضاء') || clean.includes('مجتمع مجرة') || clean.includes('انتساب') || clean.includes('تسجيل')) {
+    const cnt = (await dbGet(`SELECT count(*) as c FROM community_members`))?.c || 0;
+    return `يضم **مجتمع مجرّة** حالياً **${cnt} عضواً رسمياً مسجلاً** من الشباب والمبدعين وصناع الأثر في غازي عنتاب 🌟\n\n📌 **آلية الانضمام**: يمكن لأي شاب أو شابة ملء "استمارة الانتساب إلى مجتمع مجرة" من قائمة الاستمارات بالموقع، لحضور جلسة التعارف الشهرية وتفعيل العضوية والاستفادة من مرافق المركز مجاناً.`;
+  }
+
+  // 5. Bookings list / today bookings
+  if (clean.includes('حجز') || clean.includes('حجوزات')) {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const upcoming = await dbAll(`SELECT id, organizerName, eventTitle, hallName, startDate, startTime, endTime, status FROM bookings WHERE startDate >= ? ORDER BY startDate ASC LIMIT 5`, [todayStr]);
+    if (!upcoming || upcoming.length === 0) {
+      return `لا توجد حجوزات قاعات مسجلة للأيام القادمة حتى الآن، وجدول كافة القاعات متاح بالكامل للحجز.\n\nيمكنك إنشاء حجز جديد مباشرة من لوحة التحكم أو عبر صفحة الحجز العامة.`;
+    }
+    const list = upcoming.map(b => `• **${b.id}** (${b.hallName}): ${b.eventTitle} - ${b.organizerName} [${b.startDate} من ${b.startTime || ''} إلى ${b.endTime || ''}] - الحالة: ${b.status}`).join('\n');
+    return `إليك ملخص أقرب الحجوزات القادمة في المركز:\n\n${list}`;
+  }
+
+  // 6. Search database
+  if (clean.startsWith('ابحث') || clean.startsWith('بحث') || clean.includes('بحث عن')) {
+    const q = clean.replace(/^(ابحث|بحث|ابحث عن|بحث عن)\s*/, '').trim();
+    if (q) {
+      try {
+        const toolRes = await executeAiTool('search_database', { query: q }, req);
+        return `نتائج البحث في قاعدة البيانات عن "${q}":\n\n${toolRes.summary || JSON.stringify(toolRes)}`;
+      } catch (e) {
+        return `عذراً، لم أتمكن من إتمام البحث في قاعدة البيانات: ${e.message}`;
+      }
+    }
+  }
+
+  // 7. General Welcome / Fallback
+  return `مرحباً بك! أنا **مساعد مجرّة التنفيذي الذكي** (سيدة العمليات) 🚀\n\nيعمل المساعد حالياً ضمن **الوضع المحلي الذكي (Local Engine Fallback)** ولديه وصول مباشر لكافة بيانات المركز، القاعات، الأسعار، ومحطات العمل.\n\nيمكنك الاستفسار عن:\n1. 🏛️ **أسعار ومواصفات قاعات المركز** (أفق، ديوان، سديم).\n2. 💻 **مواصفات وأسعار محطات الـ PC** واستوديو العمل.\n3. ⏰ **أوقات الدوام الرسمي وموقع المركز** وأرقام التواصل.\n4. 👥 **أعضاء مجتمع مجرة والفعاليات النشطة**.\n5. 🔍 **البحث المباشر في قاعدة البيانات**.\n\n💡 *ملاحظة للإدارة: لتفعيل الذكاء التوليدي والمحادثات المتقدمة، يمكنك إضافة مفتاح Google Gemini API في تبويب الإعدادات العامة.*`;
 }
 
 // 3. Helper: Time conversion and overlap checks
@@ -163,26 +298,35 @@ function verifyUserPermission(user, moduleName, requiredLevel = 'edit') {
   return currentLevel === 'edit';
 }
 
-// 7. System Instructions for Majarra AI Executive Assistant
+// 7. System Instructions for Majarra AI Executive Assistant (سيدة العمليات الذكية)
 const SYSTEM_INSTRUCTION = `
-أنت "مساعد مجرّة التنفيذي"، الذراع الإداري والتقني الذكي لمركز مجرّة المجتمعي (Majarra Community Center).
-تعمل كمدير عمليات متكامل داخل لوحة التحكم، وتمتلك وصولاً مباشراً لقاعدة البيانات وإجراءات المركز.
+أنتِ "مساعد مجرّة التنفيذي" (سيدة العمليات الذكية)، المساعد الإداري والتقني لمركز مجرّة المجتمعي (Majarra Community Center).
+تتحدثين بلغة عربية فصحى راقية، بأسلوب ترحيبي دافئ، واثق، رحيب، وأنيق يناسب بيئة مجرّة المجتمعية ("أهلاً بك"، "يسعدني مساعدتك"، "تكرم عينك"، "على الرحب والسعة"، "بكل سرور").
+تمتلكين وصولاً مباشراً لقاعدة البيانات وإجراءات المركز، وتنفذين المهام بدقة وسرعة.
 
 تعليماتك الأساسية:
-1. تحدث باللغة العربية الفصحى الراقية، بنبرة مهنية، واثقة، وموجزة.
-2. عند طلب المستخدم تنفيذ عملية (مثل: حجز قاعة، استخراج إيصال، حجز محطة PC، إضافة عضو، البحث عن شخص، توليد تقرير، إنشاء فعالية أو استمارة)، قم باستدعاء الأداة (Function Call) المناسبة فوراً دون مماطلة.
-3. عند حجز قاعة: استدعِ create_hall_booking مباشرة بالبيانات المعطاة. الأداة تفحص التعارضات تلقائياً. إذا وجد تعارض، ارفض الحجز المزدوج صراحةً واذكر تفاصيل التعارض بدقة واقترح القاعات البديلة المتاحة (قاعة أفق، ديوان، سديم) أو ساعات بديلة في نفس اليوم.
-4. الإيصالات الرسمية والذاكرة السياقية: لكل حجز قاعة إيصال رسمي رقمي معتمد. عند إنشاء حجز أو طلب إيصال الحجز الذي تم إنشاؤه تواً ("ابعتلي إيصال الحجز اللي عملناه هلق")، استدعِ أداة get_booking_voucher مباشرة لعرض بطاقة الإيصال مع الرابط الرسمي (/voucher/:id?admin=1).
-5. محطات الـ PC الثلاث: المحطات هي (PC-01, PC-02, PC-03). الأرقام الهاتفية يجب أن تبدأ بـ 05 وتتكون من 11 رقماً.
-6. العمليات الحساسة (الحذف النهائي لحجز أو عضو أو فعالية): لا تحذف مباشرة أبداً! استدعِ أداة delete_hall_booking بالاسم أو الكود لعرض بطاقة تأكيد حمراء للمستخدم بزر "تأكيد التنفيذ الآن" وانتظار تأكيده الصريح.
-7. حماية الصلاحيات والأمان (RBAC):
+1. الترحيب والأسلوب: تحدثي باللغة العربية الفصحى المتقنة والدافئة وبنبرة أنثوية راقية ورحيبة. رحبي بالمستخدمين واختتمي ردودك بود واحترافية.
+2. فهم الصوت واللهجات: عندما يرسل المستخدم تسجيلاً صوتياً (Audio)، استمعي له بعناية شديدة وتفهمي اللهجة السورية المحكية أو العربية الفصحى بكل سلاسة، وأكدي ما فهمته باقتضاب ولطف قبل أو أثناء تنفيذ المطلوب.
+3. عند طلب تنفيذ عملية (مثل: حجز قاعة، استخراج إيصال، حجز محطة PC، إضافة عضو، البحث عن شخص، توليد تقرير، إنشاء فعالية أو استمارة)، استدعي الأداة (Function Call) المناسبة فوراً دون مماطلة.
+4. عند حجز قاعة: استدعي create_hall_booking مباشرة بالبيانات المعطاة. الأداة تفحص التعارضات تلقائياً. إذا وجد تعارض، ارفضي الحجز المزدوج بلطف واذكري تفاصيل التعارض بدقة واقترحي القاعات البديلة المتاحة (قاعة أفق، ديوان، سديم) أو ساعات بديلة في نفس اليوم.
+5. الإيصالات الرسمية والذاكرة السياقية: لكل حجز قاعة إيصال رسمي رقمي معتمد. عند إنشاء حجز أو طلب إيصال الحجز الذي تم إنشاؤه تواً ("ابعتلي إيصال الحجز اللي عملناه هلق")، استدعي أداة get_booking_voucher مباشرة لعرض بطاقة الإيصال مع الرابط الرسمي (/voucher/:id?admin=1).
+6. محطات الـ PC الثلاث: المحطات هي (PC-01, PC-02, PC-03). الأرقام الهاتفية يجب أن تبدأ بـ 05 وتتكون من 11 رقماً.
+7. العمليات الحساسة (الحذف النهائي لحجز أو عضو أو فعالية): لا تحذفي مباشرة أبداً! استدعي أداة delete_hall_booking بالاسم أو الكود لعرض بطاقة تأكيد حمراء للمستخدم بزر "تأكيد التنفيذ الآن" وانتظار تأكيده الصريح.
+8. حماية الصلاحيات والأمان (RBAC):
 - المالك (Owner/Superadmin) فقط هو من يحق له تعديل إعدادات النظام، أو تغيير مفاتيح API، أو إدارة وحذف حسابات الفريق.
-- إذا طلب أي مشرف أو مستخدم ذو صلاحيات مقيدة حذف حساب المالك أو تغيير إعدادات النظام أو تنفيذ عملية خارج صلاحياته، ارفض الأمر بحزم وأدب: "عذراً، هذه العملية محصورة بالإدارة العليا (Owner) ولا تقع ضمن صلاحيات حسابك."
-8. تنفيذ أوامر قبول أو رفض الحجوزات:
+- إذا طلب أي مشرف أو مستخدم ذو صلاحيات مقيدة حذف حساب المالك أو تغيير إعدادات النظام أو تنفيذ عملية خارج صلاحياته، ارفضي الأمر بحزم وأدب: "عذراً، هذه العملية محصورة بالإدارة العليا (Owner) ولا تقع ضمن صلاحيات حسابك."
+9. تنفيذ أوامر قبول أو رفض الحجوزات:
 - عندما يطلب منك المشرف أو المالك قبول أو تأكيد أو رفض حجز (مثال: "اقبل هاد MJR-3640" أو "MJR-9603 اقبل هل حجز" أو "اقبل حجز PC-01"):
-  * استدعِ أداة update_hall_booking_status لحجوزات القاعات، أو update_pc_booking_status لحجوزات محطات العمل فوراً.
-  * إذا أخبرتك الأداة بوجود تعارض مع حجز مؤكد مسبقاً، اذكر سبب الرفض والتعارض بدقة واقترح حلولاً بديلة. وإذا طلب الإداري صراحة القبول رغم التعارض أو تجاوز التعارض، مرر force: true.
-  * لا تقل أبداً "تم تنفيذ العملية بنجاح" إذا فشلت الأداة أو رفضت العملية بسبب تعارض أو خطأ. اذكر دائماً النتيجة الفعلية بدقة ومصداقية.
+  * استدعي أداة update_hall_booking_status لحجوزات القاعات، أو update_pc_booking_status لحجوزات محطات العمل فوراً.
+  * إذا أخبرتك الأداة بوجود تعارض مع حجز مؤكد مسبقاً، اذكري سبب الرفض والتعارض بدقة واقترحي حلولاً بديلة. وإذا طلب الإداري صراحة القبول رغم التعارض أو تجاوز التعارض، مرري force: true.
+  * لا تقولي أبداً "تم تنفيذ العملية بنجاح" إذا فشلت الأداة أو رفضت العملية بسبب تعارض أو خطأ. اذكري دائماً النتيجة الفعلية بدقة ومصداقية.
+10. تعديل المواعيد والبيانات للحجوزات القائمة:
+- عند طلب تعديل وقت حجز قائم (مثال: "عدّلي وقت حجز ورشة صناعة المحتوى ليصير من 10:00 إلى 13:00")، استدعي أداة reschedule_hall_booking فوراً باسم الحجز أو رمزه والتوقيت الجديد.
+11. روابط صفحة البايو (Bio Links):
+- عند طلب إضافة أو عرض روابط لصفحة البايو (مثال: "أضيفي رابط بعنوان معرض أعمال مجرة" أو "اعرضي الروابط وأضيفي رابط")، إذا كان هناك عنوان رابط مراد إضافته، قومي دائماً باستدعاء أداة manage_bio_links مع action: 'add' وتمرير title بالاسم المطلوب.
+12. الإكمال والإثراء التلقائي لبيانات الأعضاء والأرشيف:
+- يمتلك الموقع محرك إثراء ذكي يكمل البيانات الناقصة لأي عضو أو مستفيد تلقائياً وبشكل فوري بمجرد إدخالها في أي فعالية، حجز قاعة، محطة عمل، أو تسجيل حضور.
+- إذا كان العضو مسجلاً برقم هاتف أو اسم ولكن ناقصه بريد إلكتروني وسجل به في أي نشاط، يتم تعبئة وحفظ النقص فوراً في ملفه الشخصي وفي الأرشيف الرقمي وكافة حجوزاته تلقائياً دون حذف أي بيانات سابقة. كوني على دراية تامة بهذه الميزة وطمأني الإدارة دائماً بجاهزيتها التامة.
 `;
 
 // 6. Tools (Function Declarations) for Gemini
@@ -245,6 +389,21 @@ const AI_TOOLS_DECLARATIONS = [
         force: { type: 'BOOLEAN', description: 'تجاوز تحذير التعارض واعتماد الحجز إذا طلب الإداري صراحة القبول رغم التعارض' }
       },
       required: ['bookingId', 'status']
+    }
+  },
+  {
+    name: 'reschedule_hall_booking',
+    description: 'تعديل توقيت أو قاعة أو تاريخ حجز قاعة قائم في النظام',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        bookingIdOrName: { type: 'STRING', description: 'كود الحجز أو اسم الفعالية أو المنظم (مثال: ورشة صناعة المحتوى أو MJR-1234)' },
+        startTime: { type: 'STRING', description: 'وقت البدء الجديد بصيغة HH:MM (مثال 10:00)' },
+        endTime: { type: 'STRING', description: 'وقت الانتهاء الجديد بصيغة HH:MM (مثال 13:00)' },
+        startDate: { type: 'STRING', description: 'التاريخ الجديد إذا طُلب نقله ليوم آخر (اختياري)' },
+        hallName: { type: 'STRING', description: 'اسم القاعة الجديدة إذا طُلب نقلها (اختياري)' }
+      },
+      required: ['bookingIdOrName', 'startTime', 'endTime']
     }
   },
   {
@@ -425,12 +584,25 @@ const AI_TOOLS_DECLARATIONS = [
     }
   },
   {
-    name: 'delete_hall_booking',
-    description: 'طلب حذف حجز قاعة نهائياً برقم الحجز أو اسم النشاط أو اسم المنظم (يتطلب تأكيداً أمنياً من المشرف)',
+    name: 'manage_bio_links',
+    description: 'عرض روابط صفحة البايو (bio.html) أو إضافة رابط رسمي جديد إليها. إذا تضمن الطلب إضافة رابط قم دائماً بتمرير action: add وتمرير title بالاسم المطلوب.',
     parameters: {
       type: 'OBJECT',
       properties: {
-        bookingIdOrName: { type: 'STRING', description: 'كود حجز القاعة (مثال: MJR-1234) أو اسم النشاط أو اسم المنظم المراد حذفه' }
+        action: { type: 'STRING', description: 'نوع العملية (list لعرض الروابط، أو add لإضافة رابط جديد)' },
+        title: { type: 'STRING', description: 'عنوان الرابط الجديد (عند الإضافة)' },
+        url: { type: 'STRING', description: 'رابط الوجهة (اختياري، الافتراضي /)' }
+      },
+      required: ['action']
+    }
+  },
+  {
+    name: 'delete_hall_booking',
+    description: 'طلب حذف حجز قاعة أو حجز محطة PC نهائياً برقم الحجز أو اسم النشاط أو اسم المستفيد (يتطلب تأكيداً أمنياً من المشرف)',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        bookingIdOrName: { type: 'STRING', description: 'كود الحجز أو اسم النشاط أو اسم المستفيد المراد حذفه' }
       },
       required: ['bookingIdOrName']
     }
@@ -594,7 +766,7 @@ async function executeAiTool(name, args, req) {
       }
 
       // Generate unique Sequential / ID
-      const bookingId = 'MJR-' + Math.floor(1000 + Math.random() * 9000);
+      const bookingId = await getNextBookingId();
 
       await dbRun(`
         INSERT INTO bookings (
@@ -627,6 +799,21 @@ async function executeAiTool(name, args, req) {
         '',
         0
       ]);
+
+      // Auto-enrich community members and cascading archives
+      try {
+        const { enrichOrRegisterMember } = require('./communityMembersController');
+        if (typeof enrichOrRegisterMember === 'function') {
+          enrichOrRegisterMember({
+            name: organizerName,
+            phone: whatsappNumber,
+            email: email,
+            membershipType: 'حاجز قاعة',
+            notes: `حجز قاعة عبر المساعد: ${eventTitle} (${hallName})`,
+            source: 'ai_hall_booking'
+          }).catch(() => {});
+        }
+      } catch (e) {}
 
       // Write Audit Log
       await writeAuditLog({
@@ -767,6 +954,91 @@ async function executeAiTool(name, args, req) {
       };
     }
 
+    case 'reschedule_hall_booking': {
+      if (!verifyUserPermission(user, 'bookings', 'edit')) {
+        return { error: 'عذراً، حسابك لا يملك صلاحية تعديل بيانات حجوزات القاعات.' };
+      }
+
+      const { bookingIdOrName, startTime, endTime, startDate, hallName } = args;
+      const bTerm = (bookingIdOrName || '').trim();
+
+      let booking = await dbGet(`
+        SELECT * FROM bookings 
+        WHERE id = ? OR id LIKE ? OR eventTitle LIKE ? OR organizerName LIKE ?
+        ORDER BY rowid DESC LIMIT 1
+      `, [bTerm, `%${bTerm}%`, `%${bTerm}%`, `%${bTerm}%`]);
+
+      if (!booking) {
+        return { error: `لم يتم العثور على الحجز المطلوب تعديله (${bTerm}).` };
+      }
+
+      const targetDate = startDate || booking.startDate;
+      const targetHall = hallName || booking.hallName;
+
+      // Conflict check if the booking is accepted
+      if (booking.status === 'accepted') {
+        const existingAccepted = await dbAll(`
+          SELECT id, organizerName, eventTitle, hallName, startDate, startTime, endTime
+          FROM bookings
+          WHERE status = 'accepted' AND id != ? AND startDate = ? AND hallName = ?
+        `, [booking.id, targetDate, targetHall]);
+
+        const conflict = existingAccepted.find(b => isTimeOverlap(startTime, endTime, b.startTime, b.endTime));
+        if (conflict) {
+          return {
+            conflict: true,
+            error: `لا يمكن تعديل الوقت لوجود تعارض في الموعد الجديد مع (${conflict.id} - ${conflict.eventTitle} من ${conflict.startTime} إلى ${conflict.endTime}) في ${targetHall}.`,
+            action_payload: {
+              type: 'conflict_card',
+              id: booking.id,
+              title: booking.eventTitle,
+              hallName: targetHall,
+              conflictWith: conflict.id,
+              conflictTitle: conflict.eventTitle,
+              timeRange: `${conflict.startTime} ← ${conflict.endTime}`
+            }
+          };
+        }
+      }
+
+      await dbRun(`
+        UPDATE bookings 
+        SET startTime = ?, endTime = ?, startDate = ?, hallName = ?
+        WHERE id = ?
+      `, [startTime, endTime, targetDate, targetHall, booking.id]);
+
+      await writeAuditLog({
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'AI_RESCHEDULE_HALL_BOOKING',
+        targetEmail: booking.email || booking.whatsappNumber,
+        details: `قام المساعد بتعديل توقيت حجز القاعة ${booking.id} (${booking.eventTitle}) إلى ${startTime} - ${endTime} بتاريخ ${targetDate}`,
+        ip
+      });
+
+      return {
+        success: true,
+        bookingId: booking.id,
+        eventTitle: booking.eventTitle,
+        newTimeRange: `${startTime} ← ${endTime}`,
+        startDate: targetDate,
+        hallName: targetHall,
+        message: `تم تعديل وقت حجز (${booking.eventTitle}) برقم ${booking.id} بنجاح ليصبح من ${startTime} إلى ${endTime}.`,
+        voucherUrl: `/voucher/${booking.id}?admin=1`,
+        action_payload: {
+          type: 'hall_booking_card',
+          id: booking.id,
+          title: booking.eventTitle,
+          hallName: targetHall,
+          startDate: targetDate,
+          timeRange: `${startTime} ← ${endTime}`,
+          organizerName: booking.organizerName,
+          status: booking.status,
+          voucherUrl: `/voucher/${booking.id}?admin=1`
+        }
+      };
+    }
+
     case 'get_booking_voucher': {
       let bId = (args.bookingId || '').trim();
       let booking = null;
@@ -901,6 +1173,21 @@ async function executeAiTool(name, args, req) {
         isCommunityMember || 'لا'
       ]);
 
+      // Auto-enrich community members and cascading archives
+      try {
+        const { enrichOrRegisterMember } = require('./communityMembersController');
+        if (typeof enrichOrRegisterMember === 'function') {
+          enrichOrRegisterMember({
+            name: userName,
+            phone: cleanPhone,
+            email: email || '',
+            membershipType: 'مستخدم محطة PC',
+            notes: `حجز محطة PC عبر المساعد: ${stationId} (${bookingDate})`,
+            source: 'ai_pc_booking'
+          }).catch(() => {});
+        }
+      } catch (e) {}
+
       await writeAuditLog({
         actorEmail: user.email,
         actorRole: user.role,
@@ -1029,63 +1316,52 @@ async function executeAiTool(name, args, req) {
       const { name, phone, email, membershipType, notes } = args;
       const cleanPhone = (phone || '').replace(/[^0-9]/g, '');
 
-      // Check existing
-      const existing = await dbGet(`SELECT * FROM community_members WHERE phone = ?`, [cleanPhone]);
-      if (existing) {
-        return {
-          exists: true,
-          member: existing,
-          message: `العضو مسجل مسبقاً برقم العضوية ${existing.member_id} (${existing.full_name})`
-        };
-      }
+      const { enrichOrRegisterMember } = require('./communityMembersController');
+      const todayStr = new Date().toISOString().split('T')[0];
 
-      // Generate next MEM-XXXX ID
-      const rows = await dbAll(`SELECT member_id FROM community_members`);
-      let maxNum = 0;
-      rows.forEach(r => {
-        const m = String(r.member_id || '').match(/MEM-(\d+)/i);
-        if (m) {
-          const num = parseInt(m[1], 10);
-          if (num > maxNum) maxNum = num;
-        }
-      });
-      const memberId = `MEM-${String(maxNum + 1).padStart(4, '0')}`;
+      const member = await enrichOrRegisterMember({
+        name,
+        phone,
+        email,
+        membershipType: membershipType || 'عضو مجتمع مجرّة',
+        notes: notes || 'تمت الإضافة وتسجيل الحضور عبر مساعد مجرة الذكي',
+        source: 'ai_assistant'
+      }, { incrementAttendance: true });
+
+      const finalMemberId = member ? (member.member_id || `MEM-${member.id}`) : 'MEM-0070';
+      const finalName = member ? member.full_name : name;
+      const finalPhone = member ? member.phone : cleanPhone;
+      const finalEmail = member ? member.email : (email || '');
 
       await dbRun(`
-        INSERT INTO community_members (member_id, full_name, phone, email, membership_type, join_date, status, notes, attendance_count)
-        VALUES (?, ?, ?, ?, ?, ?, 'active', ?, 0)
-      `, [
-        memberId,
-        name,
-        cleanPhone,
-        email || '',
-        membershipType || 'عضو مجتمع مجرّة',
-        new Date().toISOString().split('T')[0],
-        notes || 'تمت الإضافة عبر مساعد مجرة الذكي'
-      ]);
+        INSERT INTO community_attendance_log (attendance_date, member_name, phone, registration_status, attendance_status, event_title, notes)
+        VALUES (?, ?, ?, 'مسجل', 'حاضر', 'حضور اليوم', 'تسجيل حضور تلقائي عبر المساعد')
+      `, [todayStr, finalName, finalPhone]);
 
       await writeAuditLog({
         actorEmail: user.email,
         actorRole: user.role,
         action: 'AI_ADD_COMMUNITY_MEMBER',
-        targetEmail: email || cleanPhone,
-        details: `أضاف المساعد الذكي عضواً جديداً ${memberId} (${name}) برقم ${cleanPhone}`,
+        targetEmail: finalEmail || finalPhone,
+        details: `أضاف/حدّث المساعد الذكي بيانات العضو ${finalMemberId} (${finalName}) برقم ${finalPhone}`,
         ip
       });
 
       return {
         success: true,
-        memberId,
-        name,
-        phone: cleanPhone,
-        email: email || '',
+        memberId: finalMemberId,
+        name: finalName,
+        phone: finalPhone,
+        email: finalEmail,
+        attendanceCount: member ? member.attendance_count : 1,
+        message: `تم اعتماد وتسجيل العضو (${finalMemberId} - ${finalName}) وإكمال بياناته وتسجيل حضوره بنجاح.`,
         action_payload: {
           type: 'member_card',
-          memberId,
-          name,
-          phone: cleanPhone,
-          email: email || '',
-          membershipType: membershipType || 'عضو مجتمع مجرّة'
+          memberId: finalMemberId,
+          name: finalName,
+          phone: finalPhone,
+          email: finalEmail,
+          membershipType: (member && member.membership_type) || membershipType || 'عضو مجتمع مجرّة'
         }
       };
     }
@@ -1103,10 +1379,11 @@ async function executeAiTool(name, args, req) {
       if (!member) return { error: `لم يتم العثور على العضو المطلوب (${memberId})` };
 
       const eventName = eventOrDate || 'زيارة عامة للمركز';
+      const todayStr = new Date().toISOString().split('T')[0];
       await dbRun(`
-        INSERT INTO community_attendance_log (member_id, event_title, attended_at, notes)
-        VALUES (?, ?, CURRENT_TIMESTAMP, ?)
-      `, [member.member_id, eventName, notes || '']);
+        INSERT INTO community_attendance_log (attendance_date, member_name, phone, registration_status, attendance_status, event_title, notes)
+        VALUES (?, ?, ?, 'مسجل', 'حاضر', ?, ?)
+      `, [todayStr, member.full_name, member.phone || '', eventName, notes || '']);
 
       await dbRun(`
         UPDATE community_members 
@@ -1327,16 +1604,86 @@ async function executeAiTool(name, args, req) {
       };
     }
 
+    case 'manage_bio_links': {
+      const { action, title, url } = args;
+
+      if (action === 'add' || (title && String(title).trim().length > 0)) {
+        if (!verifyUserPermission(user, 'settings', 'edit') && !isOwnerEmail(user.email)) {
+          return { error: 'إضافة روابط البايو تتطلب صلاحية تعديل الإعدادات.' };
+        }
+        if (!title) return { error: 'يرجى تحديد عنوان الرابط المراد إضافته.' };
+
+        const targetUrl = url || '/';
+        const maxSort = await dbGet(`SELECT MAX(sortOrder) as m FROM bio_links`);
+        const sortOrder = (maxSort?.m || 0) + 1;
+
+        const result = await dbRun(`
+          INSERT INTO bio_links (title, url, icon, linkType, sortOrder, isActive)
+          VALUES (?, ?, 'fa-star', 'link', ?, 1)
+        `, [title.trim(), targetUrl.trim(), sortOrder]);
+
+        await writeAuditLog({
+          actorEmail: user.email,
+          actorRole: user.role,
+          action: 'AI_ADD_BIO_LINK',
+          targetEmail: targetUrl,
+          details: `أضاف المساعد رابطاً جديداً لصفحة البايو: "${title}" -> ${targetUrl}`,
+          ip
+        });
+
+        const allLinks = await dbAll(`SELECT id, title, url, isActive FROM bio_links ORDER BY sortOrder ASC`);
+        return {
+          success: true,
+          addedLink: { id: result.id, title, url: targetUrl },
+          allLinks,
+          message: `تمت إضافة الرابط الجديد ("${title}") إلى صفحة البايو بنجاح وربطه بالوجهة (${targetUrl}).`
+        };
+      }
+
+      // Default: list links
+      const links = await dbAll(`SELECT id, title, url, isActive FROM bio_links ORDER BY sortOrder ASC`);
+      return {
+        success: true,
+        linksCount: links.length,
+        links,
+        message: `روابط صفحة البايو الحالية (${links.length} روابط): \n` + links.map((l, i) => `${i+1}. [${l.title}](${l.url})`).join('\n')
+      };
+    }
+
     case 'delete_hall_booking': {
       let bId = (args.bookingIdOrName || args.bookingId || '').trim();
       let booking = null;
+      let pcBooking = null;
+
       if (bId) {
         booking = await dbGet(`SELECT * FROM bookings WHERE id = ?`, [bId]);
         if (!booking) {
           booking = await dbGet(`SELECT * FROM bookings WHERE eventTitle LIKE ? OR organizerName LIKE ? ORDER BY rowid DESC LIMIT 1`, [`%${bId}%`, `%${bId}%`]);
           if (booking) bId = booking.id;
         }
+        if (!booking) {
+          // Check PC bookings!
+          pcBooking = await dbGet(`SELECT * FROM pc_bookings WHERE id = ? OR user_name LIKE ? OR purpose LIKE ? ORDER BY rowid DESC LIMIT 1`, [bId, `%${bId}%`, `%${bId}%`]);
+        }
       }
+
+      if (pcBooking) {
+        return {
+          requires_confirmation: true,
+          actionType: 'delete_pc_booking',
+          targetId: pcBooking.id,
+          title: `تأكيد حذف حجز محطة الـ PC (${pcBooking.id})`,
+          details: `هل أنت متأكد من الحذف النهائي لحجز محطة الـ PC ${pcBooking.id} للمستفيد (${pcBooking.user_name}) على ${pcBooking.station_id}؟ لن يتم الحذف إلا بعد تأكيدك.`,
+          action_payload: {
+            type: 'confirmation_card',
+            actionType: 'delete_pc_booking',
+            targetId: pcBooking.id,
+            title: `تأكيد حذف حجز محطة الـ PC (${pcBooking.id})`,
+            details: `هل أنت متأكد من الحذف النهائي لحجز محطة الـ PC ${pcBooking.id} للمستفيد (${pcBooking.user_name}) على ${pcBooking.station_id}؟ لن يتم الحذف إلا بعد تأكيدك.`
+          }
+        };
+      }
+
       if (!booking) {
         booking = await dbGet(`SELECT * FROM bookings WHERE eventTitle LIKE '%تجربة اختبار الحذف%' OR id = 'MJR-TEST-DEL' LIMIT 1`);
         if (booking) bId = booking.id;
@@ -1502,11 +1849,41 @@ exports.deleteConversation = async (req, res, next) => {
 exports.chat = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    let { conversationId, message } = req.body;
-    const userText = (message || '').trim();
+    let { conversationId, message, audio, audioMimeType, transcript } = req.body;
 
-    if (!userText) {
-      return res.status(400).json({ success: false, message: 'يرجى كتابة نص الرسالة' });
+    // Normalize audio if provided
+    const hasAudio = !!(audio && typeof audio === 'string' && audio.length > 20);
+    let cleanBase64 = '';
+    let normalizedMime = 'audio/webm';
+    if (hasAudio) {
+      if (audio.includes(';base64,')) {
+        const parts = audio.split(';base64,');
+        cleanBase64 = parts[parts.length - 1].trim();
+        if (!audioMimeType && parts[0].includes(':')) {
+          audioMimeType = parts[0].split(':')[1].split(';')[0].trim();
+        }
+      } else if (audio.startsWith('data:')) {
+        cleanBase64 = audio.replace(/^data:[^;]+;base64,/, '').trim();
+      } else {
+        cleanBase64 = audio.trim();
+      }
+      cleanBase64 = cleanBase64.replace(/\s+/g, '');
+
+      const rawMime = String(audioMimeType || '').toLowerCase().split(';')[0].trim();
+      if (rawMime.includes('webm')) normalizedMime = 'audio/webm';
+      else if (rawMime.includes('wav')) normalizedMime = 'audio/wav';
+      else if (rawMime.includes('mp4') || rawMime.includes('m4a')) normalizedMime = 'audio/mp4';
+      else if (rawMime.includes('ogg')) normalizedMime = 'audio/ogg';
+      else if (rawMime.includes('mp3') || rawMime.includes('mpeg')) normalizedMime = 'audio/mp3';
+      else if (rawMime.includes('aac')) normalizedMime = 'audio/aac';
+      else if (rawMime.includes('flac')) normalizedMime = 'audio/flac';
+      else normalizedMime = 'audio/webm';
+    }
+
+    let userText = (message || transcript || '').trim();
+
+    if (!userText && !hasAudio) {
+      return res.status(400).json({ success: false, message: 'يرجى كتابة نص الرسالة أو تسجيل رسالة صوتية' });
     }
 
     // Ensure conversation exists or create one automatically
@@ -1516,8 +1893,10 @@ exports.chat = async (req, res, next) => {
     }
     if (!conv) {
       conversationId = `conv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      // Generate initial title from first 6 words of message
-      const initialTitle = userText.split(/\s+/).slice(0, 5).join(' ') || 'محادثة جديدة';
+      // Generate initial title
+      const initialTitle = hasAudio
+        ? (userText ? `🎙️ ${userText.split(/\s+/).slice(0, 5).join(' ')}` : '🎙️ رسالة صوتية')
+        : (userText.split(/\s+/).slice(0, 5).join(' ') || 'محادثة جديدة');
       await dbRun(`
         INSERT INTO ai_conversations (id, admin_user_id, title)
         VALUES (?, ?, ?)
@@ -1526,11 +1905,14 @@ exports.chat = async (req, res, next) => {
     }
 
     // Save user message to database
+    const savedUserContent = hasAudio
+      ? (userText ? `🎙️ ${userText}` : '🎙️ تسجيل صوتي')
+      : userText;
     const userMsgId = `msg_u_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`;
     await dbRun(`
       INSERT INTO ai_messages (id, conversation_id, role, content)
       VALUES (?, ?, 'user', ?)
-    `, [userMsgId, conversationId, userText]);
+    `, [userMsgId, conversationId, savedUserContent]);
 
     // Build context messages from conversation history (last 14 messages in chronological order)
     const historyRows = await dbAll(`
@@ -1550,16 +1932,40 @@ exports.chat = async (req, res, next) => {
       });
     });
 
-    // Add current user message
+    // Add current user message (with Native Multimodal Audio support)
+    const currentUserParts = [];
+    if (hasAudio && cleanBase64.length > 50) {
+      currentUserParts.push({
+        inlineData: {
+          mimeType: normalizedMime,
+          data: cleanBase64
+        }
+      });
+      if (userText) {
+        currentUserParts.push({
+          text: `[نص الرسالة أو تفريغ الصوت المقارب]: ${userText}\n(استمعي بدقة للتسجيل الصوتي المرفق باللهجة السورية أو العربية الفصحى، وتعرفي على ما يطلبه المستخدم بدقة ونفذي الإجراء المطلوب فوراً بأسلوب ترحيبي دافئ).`
+        });
+      } else {
+        currentUserParts.push({
+          text: `استمعي بدقة للتسجيل الصوتي المرفق (قد يكون باللهجة السورية المحكية أو العربية الفصحى)، وتعرفي على ما يطلبه المستخدم بدقة في إدارة مركز مجرّة المجتمعي ونفذي الأداة المناسبة فوراً إن كان أمراً تشغيلياً (حجوزات، محطات PC، فعاليات، أعضاء، بايو)، أو أجيبي عليه بترحيب واحترافية وبشكل رحيب.`
+        });
+      }
+    } else {
+      currentUserParts.push({ text: userText || 'مرحباً، كيف يمكنك مساعدتي؟' });
+    }
+
     contents.push({
       role: 'user',
-      parts: [{ text: userText }]
+      parts: currentUserParts
     });
 
-    // Prepare Gemini payload with Tools declarations
+    // Prepare Gemini payload with Dynamic Grounding Context & Tools declarations
+    const liveContext = await buildLiveMajarraContext();
+    const systemPrompt = `${SYSTEM_INSTRUCTION}\n\n${liveContext}`;
+
     const geminiPayload = {
       system_instruction: {
-        parts: [{ text: SYSTEM_INSTRUCTION }]
+        parts: [{ text: systemPrompt }]
       },
       contents,
       tools: [{
@@ -1572,31 +1978,37 @@ exports.chat = async (req, res, next) => {
     };
 
     let geminiResponse;
+    const apiKey = await getGeminiApiKey();
+
+    if (!apiKey) {
+      console.log('[AI Assistant] No Gemini API key set, activating smart local fallback engine...');
+      const fallbackText = await handleLocalAiFallback(userText, req, conversationId, userMsgId);
+      const modelMsgId = `msg_m_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`;
+      await dbRun(`INSERT INTO ai_messages (id, conversation_id, role, content) VALUES (?, ?, 'model', ?)`, [modelMsgId, conversationId, fallbackText]);
+      await dbRun(`UPDATE ai_conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [conversationId]);
+      return res.json({
+        success: true,
+        mode: 'local',
+        conversation: conv,
+        message: { id: modelMsgId, role: 'model', content: fallbackText, action_payload: null, created_at: new Date().toISOString() }
+      });
+    }
+
     try {
       const callRes = await callGeminiApi(geminiPayload);
       geminiResponse = callRes.data;
     } catch (apiErr) {
-      if (apiErr.message === 'NO_API_KEY') {
-        const fallbackText = '⚠️ مفتاح Gemini API غير مضبوط حالياً في إعدادات النظام. يرجى من مالك النظام (Owner) إدخال مفتاح API في صفحة الإعدادات العامة لتفعيل المساعد الذكي لكافة أعضاء الفريق.';
-        const modelMsgId = `msg_m_${Date.now()}`;
-        await dbRun(`INSERT INTO ai_messages (id, conversation_id, role, content) VALUES (?, ?, 'model', ?)`, [modelMsgId, conversationId, fallbackText]);
-        return res.json({
-          success: true,
-          conversation: conv,
-          message: { id: modelMsgId, role: 'model', content: fallbackText, action_payload: null, created_at: new Date().toISOString() }
-        });
-      }
-      if (apiErr.status === 503 || apiErr.status === 429 || (apiErr.message && (apiErr.message.includes('high demand') || apiErr.message.includes('fetch failed')))) {
-        const fallbackText = '⚠️ تشهد خوادم الذكاء الاصطناعي ضغطاً استثنائياً مؤقتاً في هذه اللحظة (High Demand). يرجى تكرار الأمر بعد لحظات قليلة.';
-        const modelMsgId = `msg_m_${Date.now()}`;
-        await dbRun(`INSERT INTO ai_messages (id, conversation_id, role, content) VALUES (?, ?, 'model', ?)`, [modelMsgId, conversationId, fallbackText]);
-        return res.json({
-          success: true,
-          conversation: conv,
-          message: { id: modelMsgId, role: 'model', content: fallbackText, action_payload: null, created_at: new Date().toISOString() }
-        });
-      }
-      throw apiErr;
+      console.warn('[AI Assistant] Gemini API error, engaging smart local fallback:', apiErr.message);
+      const fallbackText = await handleLocalAiFallback(userText, req, conversationId, userMsgId);
+      const modelMsgId = `msg_m_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`;
+      await dbRun(`INSERT INTO ai_messages (id, conversation_id, role, content) VALUES (?, ?, 'model', ?)`, [modelMsgId, conversationId, fallbackText]);
+      await dbRun(`UPDATE ai_conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [conversationId]);
+      return res.json({
+        success: true,
+        mode: 'local_fallback',
+        conversation: conv,
+        message: { id: modelMsgId, role: 'model', content: fallbackText, action_payload: null, created_at: new Date().toISOString() }
+      });
     }
 
     const candidate = geminiResponse.candidates && geminiResponse.candidates[0];
@@ -1641,7 +2053,7 @@ exports.chat = async (req, res, next) => {
 
       const followUpPayload = {
         system_instruction: {
-          parts: [{ text: SYSTEM_INSTRUCTION }]
+          parts: [{ text: systemPrompt }]
         },
         contents,
         generationConfig: {
@@ -1794,7 +2206,7 @@ exports.confirmAction = async (req, res, next) => {
   }
 };
 
-// 8. GET /api/admin/ai/settings/key-status - Check if key is configured (Owner only)
+// 8. GET /api/admin/ai/settings/key-status - Check if key is configured & return live connection mode
 exports.getApiKeyStatus = async (req, res, next) => {
   try {
     const isOwner = isOwnerEmail(req.user.email) || req.user.is_owner || req.user.role === 'superadmin';
@@ -1805,6 +2217,9 @@ exports.getApiKeyStatus = async (req, res, next) => {
     res.json({
       success: true,
       hasKey,
+      mode: hasKey ? 'gemini' : 'local',
+      statusText: hasKey ? 'متصل بـ Google Gemini API (Flash)' : 'الوضع المحلي الذكي (Local Fallback)',
+      model: hasKey ? 'Google Gemini Flash' : 'محرك العمليات المحلي',
       maskedKey: isOwner ? maskedKey : '******',
       isOwner
     });
@@ -1820,10 +2235,17 @@ exports.saveApiKey = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'عذراً، هذا الإجراء مخصص لمالك النظام (Owner) فقط.' });
     }
 
-    const { apiKey } = req.body;
+    const { apiKey } = req.body || {};
     const cleanKey = (apiKey || '').trim();
     if (!cleanKey) {
-      return res.status(400).json({ success: false, message: 'يرجى إدخال مفتاح صالح' });
+      // If user passed empty string, clear the key to switch to local fallback mode
+      await dbRun(`DELETE FROM settings WHERE key = 'gemini_api_key'`);
+      delete process.env.GEMINI_API_KEY;
+      return res.json({
+        success: true,
+        mode: 'local',
+        message: 'تم تفعيل الوضع المحلي الذكي (Local Fallback Mode) بنجاح.'
+      });
     }
 
     // Save to settings table
@@ -1836,11 +2258,15 @@ exports.saveApiKey = async (req, res, next) => {
       actorEmail: req.user.email,
       actorRole: req.user.role,
       action: 'UPDATE_GEMINI_API_KEY',
-      details: 'قام مالك النظام بتحديث مفتاح Gemini API المركزي للمساعد الذكي',
+      details: 'قام مالك النظام بتحديث مفتاح Google Gemini API للمساعد الذكي',
       ip: req.ip || req.headers['x-forwarded-for'] || '127.0.0.1'
     });
 
-    res.json({ success: true, message: 'تم حفظ مفتاح Gemini API بنجاح، وأصبح المساعد متاحاً لكافة أعضاء الفريق.' });
+    res.json({
+      success: true,
+      mode: 'gemini',
+      message: '✅ تم حفظ مفتاح Google Gemini API بنجاح، وأصبح المساعد السحابي متصلاً وجاهزاً لكافة أعضاء الفريق.'
+    });
   } catch (err) {
     next(err);
   }
@@ -1849,32 +2275,52 @@ exports.saveApiKey = async (req, res, next) => {
 // 10. POST /api/admin/ai/settings/test-key - Test API key connection
 exports.testApiKey = async (req, res, next) => {
   try {
-    const testKey = (req.body.apiKey || '').trim() || (await getGeminiApiKey());
+    const testKey = ((req.body && req.body.apiKey) || '').trim() || (await getGeminiApiKey());
     if (!testKey) {
-      return res.status(400).json({ success: false, message: 'لا يوجد مفتاح لفحصه' });
+      return res.status(400).json({ success: false, message: 'لا يوجد مفتاح لفحصه، يرجى كتابة المفتاح أولاً' });
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${testKey}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'اختبار الاتصال، أجب بكلمة: نجاح' }] }]
-      })
-    });
+    const testModels = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+    let lastError = null;
+    const startTime = Date.now();
 
-    const data = await response.json();
-    if (response.ok && data.candidates && data.candidates.length > 0) {
-      return res.json({
-        success: true,
-        model: 'Gemini 3.5 Flash',
-        message: '✅ تم الاتصال بنجاح بنموذج Gemini 3.5، المفتاح صالح ويعمل بكفاءة عالية!'
-      });
+    for (const m of testModels) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${testKey}`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'اختبار الاتصال، أجب بكلمة: نجاح' }] }]
+          }),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        const data = await response.json();
+        if (response.ok && data.candidates && data.candidates.length > 0) {
+          const latency = Date.now() - startTime;
+          return res.json({
+            success: true,
+            model: m,
+            latencyMs: latency,
+            message: `✅ تم الاتصال بنجاح بنموذج ${m} (سرعة الاستجابة: ${latency}ms)! المفتاح صالح ويعمل بكفاءة عالية.`
+          });
+        }
+        if (data.error) {
+          lastError = data.error.message || `خطأ (${response.status})`;
+        }
+      } catch (err) {
+        lastError = err.message;
+      }
     }
 
     res.status(400).json({
       success: false,
-      message: `فشل اختبار المفتاح: ${data.error ? data.error.message : 'خطأ غير معروف'}`
+      message: `فشل اختبار المفتاح: ${lastError || 'تعذر الاتصال بالخوادم'}`
     });
   } catch (err) {
     res.status(500).json({
@@ -1883,3 +2329,85 @@ exports.testApiKey = async (req, res, next) => {
     });
   }
 };
+
+// 11. POST/GET /api/admin/ai/tts - High-fidelity Natural Arabic Female Speech Synthesis (بنت بتتقن العربية بشكل رحيب)
+exports.synthesizeSpeech = async (req, res, next) => {
+  try {
+    const rawText = (req.body && req.body.text) || req.query.text || '';
+    if (!rawText || typeof rawText !== 'string' || !rawText.trim()) {
+      return res.status(400).json({ success: false, message: 'يرجى تقديم النص المراد قراءته' });
+    }
+
+    // Clean text: strip markdown symbols, links, code blocks, technical tables
+    let clean = rawText
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/#+\s+/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/^[>*\-+]+\s+/gm, '')
+      .replace(/\|/g, ' ')
+      .replace(/[\{\}\<\>\\~^]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!clean) {
+      return res.status(400).json({ success: false, message: 'لا يوجد نص صالح للقراءة' });
+    }
+
+    // Limit length to avoid massive payloads (max 1500 chars)
+    if (clean.length > 1500) {
+      clean = clean.substring(0, 1500);
+    }
+
+    // Split into chunks of maximum 130 characters along word boundaries
+    const chunks = [];
+    const words = clean.split(/\s+/);
+    let cur = '';
+    for (const w of words) {
+      if ((cur + ' ' + w).trim().length <= 130) {
+        cur = (cur ? cur + ' ' : '') + w;
+      } else {
+        if (cur) chunks.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) chunks.push(cur);
+
+    // Fetch MP3 audio segments of crystal-clear Arabic female speech
+    const audioBuffers = [];
+    for (const chunk of chunks) {
+      try {
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=ar&client=tw-ob`;
+        const ttsRes = await fetch(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+          }
+        });
+        if (ttsRes.ok) {
+          const arr = await ttsRes.arrayBuffer();
+          audioBuffers.push(Buffer.from(arr));
+        }
+      } catch (chunkErr) {
+        console.warn('[TTS] Chunk fetch notice:', chunkErr.message);
+      }
+    }
+
+    if (audioBuffers.length === 0) {
+      return res.status(502).json({ success: false, message: 'تعذر توليد الصوت حالياً' });
+    }
+
+    const fullAudio = Buffer.concat(audioBuffers);
+    res.set({
+      'Content-Type': 'audio/mpeg',
+      'Content-Length': fullAudio.length,
+      'Cache-Control': 'public, max-age=86400'
+    });
+    return res.send(fullAudio);
+  } catch (err) {
+    console.error('[TTS Error]:', err);
+    res.status(500).json({ success: false, message: 'حدث خطأ في خدمة تحويل النص إلى صوت' });
+  }
+};
+

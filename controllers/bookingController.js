@@ -10,6 +10,7 @@ const { dbAll, dbGet, dbRun, dbTransaction } = require('../config/database');
 const { sendNotificationEmail } = require('../services/emailService');
 const { writeAuditLog } = require('./authController');
 const { findBookingConflict } = require('../services/bookingConflictService');
+const { getNextBookingId } = require('../services/settingsService');
 
 // Helper to safely parse JSON equipment array
 function parseEquipment(eq) {
@@ -328,7 +329,7 @@ exports.createManualBooking = async (req, res, next) => {
   try {
     const b = req.body;
     const ip = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
-    const bookingId = b.id || ('MJR-' + Math.floor(1000 + Math.random() * 9000));
+    const bookingId = b.id || (await getNextBookingId());
     const targetStartDate = b.startDate || new Date().toISOString().split('T')[0];
     const targetStatus = b.status || 'accepted';
 
@@ -372,7 +373,7 @@ exports.createManualBooking = async (req, res, next) => {
         const params = [
           bookingId,
           b.organizerName || 'إدارة المركز',
-          b.whatsappNumber || '+90 538 506 29 89',
+          b.whatsappNumber || '+90 501 647 72 28',
           b.email || 'info@majarra.org',
           b.entityType || 'منظمة غير ربحية',
           b.executorName || 'إدارة المركز',
@@ -422,6 +423,21 @@ exports.createManualBooking = async (req, res, next) => {
       },
       ip
     });
+
+    // Auto-enrich community members and digital archives
+    try {
+      const { enrichOrRegisterMember } = require('./communityMembersController');
+      if (typeof enrichOrRegisterMember === 'function') {
+        enrichOrRegisterMember({
+          name: b.organizerName || b.executorName,
+          phone: b.whatsappNumber,
+          email: b.email,
+          membershipType: 'حاجز قاعة',
+          notes: `حجز إداري مباشر: ${b.eventTitle || b.hallName}`,
+          source: 'admin_manual_booking'
+        }).catch(() => {});
+      }
+    } catch (e) {}
 
     res.status(201).json({
       success: true,
@@ -1737,11 +1753,18 @@ exports.createManualEventRegistration = async (req, res, next) => {
     const checkinCode = 'ATT-' + newId;
     await dbRun(`UPDATE event_registrations SET checkin_code = ? WHERE id = ?`, [checkinCode, newId]);
 
-    // Auto-enrich community member data
+    // Auto-enrich community member and cascading archives
     try {
-      const { autoEnrichCommunityMembers } = require('./communityMembersController');
-      if (typeof autoEnrichCommunityMembers === 'function') {
-        autoEnrichCommunityMembers({ targetPhone: cleanPhone }).catch(() => {});
+      const { enrichOrRegisterMember } = require('./communityMembersController');
+      if (typeof enrichOrRegisterMember === 'function') {
+        enrichOrRegisterMember({
+          name: name.trim(),
+          phone: cleanPhone,
+          email: (email || '').trim(),
+          notes: (notes || '').trim() || `تسجيل يدوي: ${finalEventTitle}`,
+          membershipType: 'مستفيد فعاليات',
+          source: 'admin_manual_registration'
+        }, { incrementAttendance: isAttended }).catch(() => {});
       }
     } catch (e) {}
 

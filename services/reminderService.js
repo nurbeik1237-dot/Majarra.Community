@@ -7,6 +7,7 @@
 
 const { dbAll, dbRun } = require('../config/database');
 const { sendNotificationEmail } = require('./emailService');
+const { getAllSettings } = require('./settingsService');
 
 async function process24HourReminders() {
   try {
@@ -27,20 +28,26 @@ async function process24HourReminders() {
       return;
     }
 
+    const settings = await getAllSettings();
+    const siteName = (settings && settings.site_config && settings.site_config.siteName) || 'مركز مجرّّة المجتمعي';
+    const rawPhone = (settings && settings.contact_config && settings.contact_config.adminPhone) || '+90 501 647 72 28';
+    const cleanWa = rawPhone.replace(/[^\d]/g, '');
+    const waLink = `https://wa.me/${cleanWa}`;
+
     console.log(`[Reminder-Engine] ⏰ Found ${upcomingBookings.length} upcoming booking(s) for tomorrow (${targetDateStr}). Sending reminders...`);
 
     for (const b of upcomingBookings) {
       const emailContent = `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; direction: rtl; text-align: right; background: #0f172a; color: #f8fafc; padding: 30px; border-radius: 16px; max-width: 600px; margin: 0 auto; border: 1px solid rgba(255,255,255,0.1);">
           <div style="text-align: center; margin-bottom: 24px;">
-            <h1 style="color: #e8c677; margin: 0; font-size: 1.8rem;">مركز مجرّّة المجتمعي</h1>
+            <h1 style="color: #e8c677; margin: 0; font-size: 1.8rem;">${siteName}</h1>
             <p style="color: #94a3b8; font-size: 0.9rem; margin-top: 4px;">تذكير بموعد فعاليتكم غداً ⏰</p>
           </div>
 
           <p style="font-size: 1.1rem; line-weight: 700;">أهلاً وسهلاً بك <strong>${b.organizerName}</strong> (${b.executorName || 'مستفيد مجرة'})،</p>
           
           <p style="font-size: 1rem; color: #cbd5e1; line-height: 1.6;">
-            نود تذكيركم بموعد فعاليتكم القادمة غداً في مركز مجرّّة. يسعدنا استقبالكم ونتمنى لكم فعالية ملهمة وموفقة!
+            نود تذكيركم بموعد فعاليتكم القادمة غداً في ${siteName}. يسعدنا استقبالكم ونتمنى لكم فعالية ملهمة وموفقة!
           </p>
 
           <div style="background: rgba(255,255,255,0.05); border-right: 4px solid #22c55e; padding: 16px; border-radius: 12px; margin: 20px 0;">
@@ -52,11 +59,11 @@ async function process24HourReminders() {
           </div>
 
           <p style="font-size: 0.9rem; color: #94a3b8; line-height: 1.5;">
-            في حال وجود أي تعديلات طارئة أو استفسارات، يمكنك التواصل مباشرة مع إدارة المركز عبر الواتساب.
+            في حال وجود أي تعديلات طارئة أو استفسارات، يمكنك التواصل مباشرة مع إدارة المركز عبر الواتساب: <a href="${waLink}" style="color: #22c55e; font-weight: 700; text-decoration: underline;" target="_blank" dir="ltr">${rawPhone}</a>
           </p>
 
           <div style="text-align: center; margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px; font-size: 0.8rem; color: #64748b;">
-            مركز مجرّّة - مساحة مجتمعية تفاعلية للأفكار والإبداع
+            ${siteName} - مساحة مجتمعية تفاعلية للأفكار والإبداع
           </div>
         </div>
       `;

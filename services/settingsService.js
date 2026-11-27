@@ -1,0 +1,503 @@
+/* ==========================================================================
+   MAJARRA COMMUNITY CENTER - CENTRAL SETTINGS SERVICE (SINGLE SOURCE OF TRUTH)
+   - Enterprise Settings Store with full schema defaults
+   - Zero hardcoding: all consumers read from this unified store
+   - In-memory cache with atomic cache invalidation & version tracking
+   - Real-time Sync Engine: Event-driven notification on updates
+   - Atomic Sequential Booking ID Generator (zero collision)
+   - Full backward compatibility for legacy keys & bio_profile synchronization
+   ========================================================================== */
+
+const { EventEmitter } = require('events');
+const { dbGet, dbAll, dbRun, dbTransaction } = require('../config/database');
+
+const settingsEmitter = new EventEmitter();
+settingsEmitter.setMaxListeners(200);
+
+let cachedSettings = null;
+let settingsVersion = Date.now();
+
+// ── 1. SCHEMA DEFINITION WITH OFFICIAL PRODUCTION DEFAULTS ──
+const SETTINGS_DEFAULTS = {
+  // General Site Identity
+  site_config: {
+    siteName: 'مركز مجرّة المجتمعي',
+    siteSubtitle: 'Majarra Community Center',
+    tagline: 'بوابة حجز القاعات والفعاليات والمساحات الإبداعية',
+    logoUrl: 'assets/majarra_official_icon.png',
+    receiptLogoUrl: 'assets/majarra_receipt_logo.png',
+    addressText: 'غازي عنتاب - تركيا، غازي مختار باشا، مقابل محطة الترام، مبنى عثمانلي إش مركزي',
+    addressUrl: 'https://www.google.com/maps/place/Majarra+Community+-+%D9%85%D8%B1%D9%83%D8%B2+%D9%85%D8%AC%D8%B1%D9%91%D8%A9%E2%80%AD/@37.0678503,37.3742895,17z/data=!3m1!4b1!4m6!3m5!1s0x1531e142eed4ad23:0x15a7470cf46658c6!8m2!3d37.0678503!4d37.3742895!16s%2Fg%2F11nbvg75kp',
+    announcementBanner: 'أهلاً بكم في مركز مجرة المجتمعي — بوابة حجز القاعات والفعاليات الإبداعية',
+    announcementEnabled: true
+  },
+
+  // Contact & Social Channels
+  contact_config: {
+    adminPhone: '+90 501 647 72 28',
+    whatsappNumber: '+90 501 647 72 28',
+    adminEmail: 'majarracommunity@gmail.com',
+    instagramUrl: 'https://www.instagram.com/majarracommunity/',
+    facebookUrl: '',
+    telegramUrl: '',
+    customWhatsappMessage: 'مرحباً، أود التنسيق والاستفسار عن خدمات وحجوزات مركز مجرّة.'
+  },
+
+  // Operating Hours & Real-time Status
+  operating_hours: {
+    openTime: '11:00',
+    closeTime: '19:00',
+    workingDays: [0, 1, 2, 3, 4, 5, 6], // 0=Sunday, 1=Monday... 6=Saturday
+    workingHoursTextAr: 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً',
+    workingHoursTextTr: 'Her gün 11:00 - 19:00',
+    workingHoursTextEn: 'Daily 11:00 AM - 07:00 PM',
+    statusMode: 'auto' // 'auto' | 'open' | 'closed'
+  },
+
+  // Booking Policy & Calendar Rules
+  booking_policy: {
+    maxAdvanceBookingDays: 10, // 0 for unlimited advance booking
+    minNoticeHours: 24,
+    bookingIdPrefix: 'MJR',
+    termsAndConditions: '1. يرجى التزام المواعيد المحددة لبدء وانتهاء الحجز بدقة.\n2. الحفاظ على سلامة القاعة والتجهيزات الصوتية والضوئية.\n3. يرجى إبلاغ إدارة المركز بأي تعديل في مواعيد الحجز قبل 24 ساعة على الأقل.',
+    cancellationPolicy: 'يمكن إلغاء أو تعديل الحجز مجاناً قبل 24 ساعة من موعد الفعالية.'
+  },
+
+  // Finance, KDV & Receipt Tariff
+  finance_config: {
+    kdvRate: 20,
+    taxEnabled: true,
+    taxMode: 'exclusive', // 'exclusive' (+ KDV) or 'inclusive' (tax included in display)
+    currency: 'TL',
+    currencySymbol: '₺',
+    receiptFooterNote: 'شكراً لاختياركم مركز مجرّة المجتمعي. يتمنى لكم فريق العمل فعالية ناجحة وملهمة!',
+    receiptSignatoryTitle: 'توقيع وختم مركز مجرة',
+    receiptClientSignatoryTitle: 'توقيع المسؤول المفوض',
+    fallbackInstitutionBase: 2500,
+    fallbackInstitutionTax: 500,
+    fallbackInstitutionTotal: 3000
+  },
+
+  // Halls Configuration
+  halls_config: {
+    ofoq: {
+      name: 'قاعة أفــُـق',
+      cap: 25,
+      hourlyRate: 2500,
+      desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.',
+      image: 'assets/workshop.jpg',
+      status: 'active',
+      gear: ['بروجكتر وشاشة عرض', 'نظام صوتي متكامل', 'وايفاي عالي السرعة', 'طاولات وكراسي قابلة للتشكيل', 'تكييف وتدفئة مركزية']
+    },
+    diwan: {
+      name: 'قاعة ديـــوان',
+      cap: 30,
+      hourlyRate: 3000,
+      desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.',
+      image: 'assets/grand.jpg',
+      status: 'active',
+      gear: ['منصة إلقاء وميكروفونات لاسلكية', 'شاشة بروجكتر عملاقة', 'نظام صوتي احترافي', 'مقاعد مريحة للمحاضرات', 'وايفاي سريع']
+    },
+    sadeem: {
+      name: 'قاعة ســديم',
+      cap: 18,
+      hourlyRate: 2000,
+      desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.',
+      image: 'assets/meeting.jpg',
+      status: 'active',
+      gear: ['شاشة عرض تفاعلية', 'طاولة اجتماعات فاخرة', 'إضاءة واستوديو تصوير محتوى', 'عزل صوتي ممتاز', 'وايفاي سريع']
+    },
+    center: {
+      name: 'حجز المركز كلياً',
+      cap: 75,
+      hourlyRate: 6500,
+      desc: 'حجز شامل لكافة قاعات ومرافق مركز مجرّة للمؤتمرات والفعاليات الكبرى.',
+      image: 'assets/full_center.jpg',
+      status: 'active',
+      gear: ['كافة قاعات المركز', 'كافة التجهيزات الصوتية والضوئية', 'فريق دعم فني ولوجستي مخصص']
+    }
+  },
+
+  // Pricing Matrix (Default Structure)
+  pricing_matrix: {
+    sadeem: {
+      name: 'قاعة ســـديم (سعة 18 شخصاً)',
+      institution: { weekday: { single: 2000, double: 3500 }, weekend: { single: 2500, double: 4500 } },
+      volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+    },
+    ofoq: {
+      name: 'قاعة أفــُـق (سعة 25 شخصاً)',
+      institution: { weekday: { single: 2500, double: 4500 }, weekend: { single: 3000, double: 5500 } },
+      volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+    },
+    diwan: {
+      name: 'قاعة ديـــوان (سعة 30 شخصاً)',
+      institution: { weekday: { single: 3000, double: 5500 }, weekend: { single: 3500, double: 6500 } },
+      volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+    },
+    center: {
+      name: 'حجز المركز كلياً (سعة 75 شخصاً)',
+      institution: { weekday: { single: 6500, double: 12000 }, weekend: { single: 7500, double: 14000 } },
+      volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+    }
+  },
+
+  // PC Workstations Configuration
+  pc_workstations_config: {
+    stations: [
+      { id: 'PC-01', name: 'محطة العمل 01', isMaintenance: false },
+      { id: 'PC-02', name: 'محطة العمل 02', isMaintenance: false, maintenanceReason: '' },
+      { id: 'PC-03', name: 'محطة العمل 03', isMaintenance: false, maintenanceReason: '' }
+    ],
+    workingHours: { start: '11:00', end: '19:00' },
+    allowedDays: [0, 1, 2, 3, 4, 5, 6],
+    maxDurationHours: 3,
+    hourlyRate: 0,
+    termsNote: 'محطات العمل وأجهزة الكمبيوتر مخصصة لرواد المركز لأغراض الدراسة والبحث والعمل الإبداعي.'
+  },
+
+  // Packages Configuration
+  packages_config: {
+    kafo: {
+      title: 'باقة كَفـُو',
+      subtitle: 'المخصصة للأنشطة غير الربحية وتستهدف المساهمات الاجتماعية والشبابية.',
+      priceText: 'مجانية 100%'
+    },
+    namat: {
+      title: 'باقة نَمـَط',
+      subtitle: 'المخصصة للمؤسسات والشركات والفعاليات التجارية والتدريبية.',
+      priceText: 'حسب تسعيرة القاعة المعتمدة'
+    }
+  },
+
+  // External Push & Notifications
+  notifications_config: {
+    ntfyTopic: '',
+    telegramBotToken: '',
+    telegramChatId: '',
+    emailAlertsEnabled: true,
+    notificationEmail: 'majarracommunity@gmail.com'
+  },
+
+  // Forms Configuration
+  forms_config: {
+    shareIdea: {
+      active: true,
+      notificationEmail: 'majarracommunity@gmail.com',
+      title: 'شارك فكرتــك مع مركز مــجرة المجتمعي',
+      subtitle: 'هل لديك مهارة، أو فكرة لورشة، تدريب، محاضرة، نادي، جلسة حوارية، فعالية أو مبادرة يمكن أن تضيف قيمة لمجتمع مجرة؟'
+    }
+  },
+
+  // Recurring Bookings Coordination
+  recurring_coordination: {
+    title: 'للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:',
+    noticeText: 'إذا كانت فعاليتك تتضمن جلسات متعددة أو دورية (مثل برنامج تدريبي، نادي قراءة، أو ورشات عمل متتابعة)، يرجى التواصل المباشر مع فريق التنسيق لتأكيد المواعيد وساعات الحجز.',
+    customPhone: '',
+    customWhatsapp: '',
+    useDefaultPhone: true,
+    whatsappText: 'مرحباً، أود التنسيق لحجز جلسات متعددة أو دورية في مركز مجرة.'
+  },
+
+  // Custom Dynamic Booking Fields
+  booking_fields: []
+};
+
+// ── 2. DATABASE INITIALIZATION & SEQUENCES SETUP ──
+async function initSettingsStore() {
+  try {
+    // 1. Create settings table if not exists
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    `);
+
+    // 2. Create atomic booking sequences table (guarantees zero ID collision)
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS booking_sequences (
+        prefix TEXT NOT NULL,
+        year INTEGER NOT NULL,
+        last_seq INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (prefix, year)
+      )
+    `);
+
+    // 3. Ensure legacy keys exist and migrate if needed
+    for (const [key, defaultVal] of Object.entries(SETTINGS_DEFAULTS)) {
+      const existing = await dbGet(`SELECT value FROM settings WHERE key = ?`, [key]);
+      if (!existing) {
+        await dbRun(`INSERT INTO settings (key, value) VALUES (?, ?)`, [key, JSON.stringify(defaultVal)]);
+      }
+    }
+
+    // 4. Invalidate cache on startup
+    invalidateCache();
+  } catch (err) {
+    console.error('❌ Failed to initialize settings store:', err);
+  }
+}
+
+// ── 3. CACHE & IN-MEMORY STORE MANAGEMENT ──
+function invalidateCache() {
+  cachedSettings = null;
+  settingsVersion = Date.now();
+  settingsEmitter.emit('updated', { version: settingsVersion });
+}
+
+async function getAllSettings() {
+  if (cachedSettings) {
+    return cachedSettings;
+  }
+
+  try {
+    const rows = await dbAll(`SELECT key, value FROM settings`);
+    const map = {};
+
+    (rows || []).forEach(r => {
+      try {
+        map[r.key] = JSON.parse(r.value);
+      } catch (e) {
+        map[r.key] = r.value;
+      }
+    });
+
+    // Merge DB records over schema defaults deeply
+    const merged = {};
+    for (const key of Object.keys(SETTINGS_DEFAULTS)) {
+      const def = SETTINGS_DEFAULTS[key];
+      const val = map[key];
+
+      if (val === undefined || val === null) {
+        merged[key] = JSON.parse(JSON.stringify(def));
+      } else if (typeof def === 'object' && !Array.isArray(def) && typeof val === 'object' && !Array.isArray(val)) {
+        merged[key] = { ...def, ...val };
+      } else {
+        merged[key] = val;
+      }
+    }
+
+    // Include legacy & custom keys if present
+    for (const key of Object.keys(map)) {
+      if (!(key in merged)) {
+        merged[key] = map[key];
+      }
+    }
+
+    // Synthesize contact_config from legacy individual keys if needed
+    if (map.admin_phone && (!map.contact_config || !map.contact_config.adminPhone)) {
+      merged.contact_config.adminPhone = map.admin_phone;
+      merged.contact_config.whatsappNumber = map.admin_phone;
+    }
+    if (map.admin_email && (!map.contact_config || !map.contact_config.adminEmail)) {
+      merged.contact_config.adminEmail = map.admin_email;
+    }
+    if (map.admin_instagram && (!map.contact_config || !map.contact_config.instagramUrl)) {
+      merged.contact_config.instagramUrl = map.admin_instagram;
+    }
+
+    // Keep legacy aliases synced on root for backward compatibility
+    merged.adminPhone = merged.contact_config.adminPhone;
+    merged.adminEmail = merged.contact_config.adminEmail;
+    merged.adminInstagram = merged.contact_config.instagramUrl;
+    merged.adminFacebook = merged.contact_config.facebookUrl || '';
+
+    // Cache in memory
+    cachedSettings = merged;
+    return cachedSettings;
+  } catch (err) {
+    console.error('Error reading all settings from SQLite:', err);
+    return SETTINGS_DEFAULTS;
+  }
+}
+
+async function getSettingGroup(groupKey) {
+  const all = await getAllSettings();
+  return all[groupKey] || SETTINGS_DEFAULTS[groupKey] || null;
+}
+
+// ── 4. ATOMIC UPDATE WITH MULTI-CONSUMER PROPAGATION ──
+async function updateSettingGroup(groupKey, partialData) {
+  const current = await getSettingGroup(groupKey);
+  const updated = (typeof current === 'object' && !Array.isArray(current))
+    ? { ...current, ...partialData }
+    : partialData;
+
+  const jsonStr = JSON.stringify(updated);
+
+  await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [groupKey, jsonStr]);
+
+  // Synchronize legacy individual keys & bio_profile table if contact or site updated
+  if (groupKey === 'contact_config') {
+    if (updated.adminPhone) {
+      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_phone', ?)`, [updated.adminPhone]);
+      const cleanWa = updated.adminPhone.replace(/[^\d]/g, '');
+      try {
+        await dbRun(`UPDATE bio_profile SET whatsappUrl = ?`, [`https://wa.me/${cleanWa}`]);
+      } catch (e) {}
+    }
+    if (updated.adminEmail) {
+      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_email', ?)`, [updated.adminEmail]);
+      try {
+        await dbRun(`UPDATE bio_profile SET emailUrl = ?`, [`mailto:${updated.adminEmail}`]);
+      } catch (e) {}
+    }
+    if (updated.instagramUrl) {
+      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_instagram', ?)`, [updated.instagramUrl]);
+      try {
+        await dbRun(`UPDATE bio_profile SET instagramUrl = ?`, [updated.instagramUrl]);
+      } catch (e) {}
+    }
+    if (updated.facebookUrl !== undefined) {
+      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_facebook', ?)`, [updated.facebookUrl]);
+    }
+  }
+
+  if (groupKey === 'site_config') {
+    if (updated.siteName) {
+      try { await dbRun(`UPDATE bio_profile SET title = ?`, [updated.siteName]); } catch (e) {}
+    }
+    if (updated.siteSubtitle) {
+      try { await dbRun(`UPDATE bio_profile SET subtitle = ?`, [updated.siteSubtitle]); } catch (e) {}
+    }
+    if (updated.addressText) {
+      try { await dbRun(`UPDATE bio_profile SET locationDesc = ?`, [updated.addressText]); } catch (e) {}
+    }
+  }
+
+  if (groupKey === 'operating_hours' && updated.statusMode) {
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('center_status_mode', ?)`, [updated.statusMode]);
+  }
+
+  invalidateCache();
+  return updated;
+}
+
+// ── 5. PUBLIC CLIENT SANITIZED PAYLOAD ──
+async function getPublicSettingsPayload() {
+  const all = await getAllSettings();
+
+  // Strip sensitive pins & private keys
+  const safe = {
+    success: true,
+    version: settingsVersion,
+    site: all.site_config,
+    contact: all.contact_config,
+    operatingHours: all.operating_hours,
+    bookingPolicy: all.booking_policy,
+    finance: all.finance_config,
+    halls: all.halls_config,
+    pricingMatrix: all.pricing_matrix,
+    pcConfig: all.pc_workstations_config,
+    packages: all.packages_config,
+    forms: all.forms_config,
+    recurringCoordination: all.recurring_coordination,
+    bookingFields: all.booking_fields,
+    // Backward-compatible flat aliases:
+    siteName: all.site_config.siteName,
+    siteSubtitle: all.site_config.siteSubtitle,
+    tagline: all.site_config.tagline,
+    addressText: all.site_config.addressText,
+    addressUrl: all.site_config.addressUrl,
+    announcementBanner: all.site_config.announcementBanner,
+    announcementEnabled: all.site_config.announcementEnabled,
+    adminPhone: all.contact_config.adminPhone,
+    adminEmail: all.contact_config.adminEmail,
+    adminInstagram: all.contact_config.instagramUrl,
+    adminFacebook: all.contact_config.facebookUrl || '',
+    statusMode: all.operating_hours.statusMode,
+    workingHoursAr: all.operating_hours.workingHoursTextAr,
+    workingHoursTr: all.operating_hours.workingHoursTextTr,
+    workingHoursEn: all.operating_hours.workingHoursTextEn,
+    centerStatus: calculateCenterStatus(all.operating_hours),
+    financeConfig: all.finance_config,
+    pcWorkstations: all.pc_workstations_config
+  };
+
+  return safe;
+}
+
+// ── 6. ATOMIC SEQUENTIAL BOOKING ID GENERATOR (ZERO COLLISION) ──
+async function getNextBookingId(customPrefix) {
+  const currentYear = new Date().getFullYear();
+  const all = await getAllSettings();
+  const prefix = (customPrefix || (all.booking_policy && all.booking_policy.bookingIdPrefix) || 'MJR').trim().toUpperCase();
+
+  return await dbTransaction(async ({ dbGet: txGet, dbRun: txRun }) => {
+    // 1. Ensure sequence record exists for this prefix & year
+    await txRun(`
+      INSERT INTO booking_sequences (prefix, year, last_seq)
+      VALUES (?, ?, 0)
+      ON CONFLICT(prefix, year) DO NOTHING
+    `, [prefix, currentYear]);
+
+    // 2. Fetch last seq
+    const row = await txGet(`SELECT last_seq FROM booking_sequences WHERE prefix = ? AND year = ?`, [prefix, currentYear]);
+    let nextVal = (row ? row.last_seq : 0) + 1;
+
+    // 3. Guarantee uniqueness against any existing records in bookings table
+    let candidateId = `${prefix}-${currentYear}-${String(nextVal).padStart(4, '0')}`;
+    let exists = await txGet(`SELECT id FROM bookings WHERE id = ?`, [candidateId]);
+    while (exists) {
+      nextVal++;
+      candidateId = `${prefix}-${currentYear}-${String(nextVal).padStart(4, '0')}`;
+      exists = await txGet(`SELECT id FROM bookings WHERE id = ?`, [candidateId]);
+    }
+
+    // 4. Update sequence counter atomically
+    await txRun(`UPDATE booking_sequences SET last_seq = ? WHERE prefix = ? AND year = ?`, [nextVal, prefix, currentYear]);
+
+    return candidateId;
+  });
+}
+
+// ── 7. REAL-TIME CENTER OPEN STATUS CALCULATOR ──
+function calculateCenterStatus(operatingHours) {
+  const cfg = operatingHours || SETTINGS_DEFAULTS.operating_hours;
+  const mode = cfg.statusMode || 'auto';
+
+  if (mode === 'open') return { isOpen: true, mode: 'open' };
+  if (mode === 'closed') return { isOpen: false, mode: 'closed' };
+
+  // Istanbul Time (UTC+3)
+  const now = new Date();
+  const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+  const istDate = new Date(utc + (3600000 * 3));
+
+  const dayOfWeek = istDate.getDay(); // 0 = Sunday
+  const allowedDays = Array.isArray(cfg.workingDays) ? cfg.workingDays : [0, 1, 2, 3, 4, 5, 6];
+  if (!allowedDays.includes(dayOfWeek)) {
+    return { isOpen: false, mode: 'auto', reason: 'day_off' };
+  }
+
+  const [openH, openM] = (cfg.openTime || '11:00').split(':').map(Number);
+  const [closeH, closeM] = (cfg.closeTime || '19:00').split(':').map(Number);
+
+  const curMinutes = istDate.getHours() * 60 + istDate.getMinutes();
+  const openMinutes = openH * 60 + openM;
+  const closeMinutes = closeH * 60 + closeM;
+
+  const isOpen = (curMinutes >= openMinutes && curMinutes < closeMinutes);
+  return {
+    isOpen,
+    mode: 'auto',
+    currentTime: `${String(istDate.getHours()).padStart(2, '0')}:${String(istDate.getMinutes()).padStart(2, '0')}`,
+    openTime: cfg.openTime,
+    closeTime: cfg.closeTime
+  };
+}
+
+module.exports = {
+  SETTINGS_DEFAULTS,
+  initSettingsStore,
+  getAllSettings,
+  getSettingGroup,
+  updateSettingGroup,
+  getPublicSettingsPayload,
+  getNextBookingId,
+  calculateCenterStatus,
+  invalidateCache,
+  settingsEmitter,
+  getVersion: () => settingsVersion
+};

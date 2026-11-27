@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
   <title>لوحة الإدارة والتحكم — مركز مجرّة المجتمعي</title>
 
   <!-- Thmanyah Serif Display Font & Google Fonts -->
@@ -3045,14 +3049,14 @@
         <button type="button" class="sidebar-nav-item sub-tab-btn" id="subTabRequests" onclick="switchAdminSubTab('requests'); closeAdminSidebarOnMobile();">
           <i class="fa-solid fa-inbox"></i>
           <span class="sidebar-nav-text">الحجوزات الواردة</span>
-          <span class="sidebar-badge" id="pending-badge-count">0</span>
+          <span class="sidebar-badge" id="pending-badge-count"></span>
           <span class="sidebar-tooltip">الحجوزات الواردة</span>
         </button>
 
         <button type="button" class="sidebar-nav-item sub-tab-btn" id="subTabPc" onclick="switchAdminSubTab('pc'); closeAdminSidebarOnMobile();">
           <i class="fa-solid fa-desktop" style="color: #a367dc;"></i>
           <span class="sidebar-nav-text">محطات الـ PC الثلاث</span>
-          <span class="sidebar-badge" id="pc-sidebar-badge" style="display: none; background: rgba(163, 103, 220, 0.25); color: #c084fc; border: 1px solid rgba(163, 103, 220, 0.4);">0</span>
+          <span class="sidebar-badge" id="pc-sidebar-badge"></span>
           <span class="sidebar-tooltip">محطات الـ PC الثلاث</span>
         </button>
 
@@ -3644,14 +3648,47 @@
             <div class="ai-chat-input-container">
               <div class="ai-composer-wrapper">
                 <form id="aiChatForm" class="ai-composer-card" onsubmit="handleAiChatSubmit(event)">
-                  <textarea id="aiChatInput" class="ai-chat-textarea" rows="1" placeholder="اسأل مساعد مجرّة الذكي عن الحجوزات، المحطات، الأعضاء، أو التقارير..." oninput="autoResizeAiTextarea(this)" onkeydown="handleAiInputKeydown(event)"></textarea>
-                  <button type="submit" id="btnSendAiMessage" class="ai-send-btn" title="إرسال (Enter)">
-                    <i class="fa-solid fa-paper-plane"></i>
-                  </button>
+                  <!-- Normal Text View -->
+                  <div id="aiComposerNormal" class="ai-composer-normal-box">
+                    <textarea id="aiChatInput" class="ai-chat-textarea" rows="1" placeholder="اسأل مساعد مجرّة الذكي، أو تحدث بالمايكروفون (حجوزات، محطات، أعضاء)..." oninput="autoResizeAiTextarea(this)" onkeydown="handleAiInputKeydown(event)"></textarea>
+                  </div>
+
+                  <!-- Active Recording View (Appears during Voice Recording) -->
+                  <div id="aiComposerRecording" class="ai-composer-recording-box" style="display: none;">
+                    <div class="ai-rec-live-indicator">
+                      <span class="ai-rec-dot"></span>
+                      <div class="ai-rec-waves">
+                        <span class="ai-wave-bar"></span>
+                        <span class="ai-wave-bar"></span>
+                        <span class="ai-wave-bar"></span>
+                        <span class="ai-wave-bar"></span>
+                      </div>
+                    </div>
+                    <span id="aiRecTimer" class="ai-rec-timer">00:00</span>
+                    <span class="ai-rec-label">جارٍ الاستماع والتسجيل الصوتي...</span>
+                    <button type="button" id="btnCancelAiVoice" class="ai-rec-cancel-btn" onclick="cancelAiVoiceRecording()" title="إلغاء التسجيل">
+                      <i class="fa-solid fa-xmark"></i>
+                      <span>إلغاء</span>
+                    </button>
+                    <button type="button" id="btnSendAiVoice" class="ai-rec-confirm-btn" onclick="finishAndSendAiVoice()" title="إرسال الصوت للمساعد">
+                      <i class="fa-solid fa-check"></i>
+                      <span>إرسال</span>
+                    </button>
+                  </div>
+
+                  <!-- Action Buttons on the Left in RTL -->
+                  <div class="ai-composer-actions">
+                    <button type="button" id="btnAiMic" class="ai-mic-btn" onclick="toggleAiVoiceRecording()" title="تسجيل صوتي (تحدث مع المساعد)">
+                      <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <button type="submit" id="btnSendAiMessage" class="ai-send-btn" title="إرسال (Enter)">
+                      <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                  </div>
                 </form>
                 <div class="ai-input-footnote">
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
-                  <span>اضغط Enter للإرسال، و Shift + Enter لسطر جديد • مدعوم بنموذج Google Gemini للعمليات الذكية</span>
+                  <span>اضغط Enter للإرسال، أو تحدث بالمايكروفون • مدعوم بنموذج Google Gemini للعمليات الذكية متعددة الوسائط</span>
                 </div>
               </div>
             </div>
@@ -3943,6 +3980,11 @@
                 <i class="fa-solid fa-users" style="font-size: 0.85rem; color: #c084fc;"></i>
                 <span>سجل الأعضاء</span>
                 <span class="archive-tab-count" id="archive-stat-members-count">0</span>
+              </button>
+              <button type="button" id="arch-subtab-nonmembers" onclick="switchArchiveSubTab('nonmembers')" class="archive-nav-tab">
+                <i class="fa-solid fa-user-clock" style="font-size: 0.85rem; color: #f59e0b;"></i>
+                <span>سجل غير الأعضاء (المسجلين والزوار)</span>
+                <span class="archive-tab-count" id="archive-stat-nonmembers-count">0</span>
               </button>
             </div>
 
@@ -4236,6 +4278,55 @@
                 </thead>
                 <tbody id="archive-members-tbody">
                   <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section 6: Non-Members Registrants & Visitors Archive Table -->
+          <div id="archive-panel-nonmembers" style="display: none; padding: 16px 20px;">
+            
+            <!-- Modern Executive Header & Toolbar -->
+            <div class="nonmembers-hub-header">
+              <div class="nonmembers-hub-info">
+                <div class="nonmembers-title-badge">
+                  <i class="fa-solid fa-users-viewfinder"></i>
+                  <span>سجل الضيوف ورواد الأنشطة</span>
+                  <span class="nonmembers-stat-counter" id="nonmembers-count-badge">0 ضيف مسجل</span>
+                </div>
+                <p class="nonmembers-subtitle">
+                  سجل منظم لرواد المركز والمشاركين غير المسجلين كأعضاء رسميين، يتيح لك مراجعة تفاعلاتهم وترقيتهم لعضوية المجتمع مباشرة.
+                </p>
+              </div>
+
+              <div class="nonmembers-toolbar-actions">
+                <div class="nonmembers-filter-pills">
+                  <button type="button" class="nm-filter-btn active" data-filter="all" onclick="filterNonMembersByType('all')">الكل</button>
+                  <button type="button" class="nm-filter-btn" data-filter="hall" onclick="filterNonMembersByType('hall')">حجوزات القاعات</button>
+                  <button type="button" class="nm-filter-btn" data-filter="pc" onclick="filterNonMembersByType('pc')">محطات PC</button>
+                  <button type="button" class="nm-filter-btn" data-filter="event" onclick="filterNonMembersByType('event')">الفعاليات</button>
+                </div>
+
+                <div class="nonmembers-search-wrap search-box">
+                  <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                  <input type="text" id="archive-nonmembers-search" oninput="filterNonMembersArchiveLive(this.value)" placeholder="بحث بالاسم، الهاتف، أو النشاط..." autocomplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive" style="border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; overflow-x: auto; background: rgba(13, 19, 36, 0.6); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);">
+              <table class="data-table" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 0;">
+                <thead>
+                  <tr style="background: rgba(20, 30, 48, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                    <th style="padding: 12px 16px; text-align: right; min-width: 190px; font-size: 0.8rem; color: #94a3b8; font-weight: 700;">الضيف / المشارك</th>
+                    <th style="padding: 12px 14px; text-align: right; min-width: 160px; font-size: 0.8rem; color: #94a3b8; font-weight: 700;">بيانات الاتصال</th>
+                    <th style="padding: 12px 16px; text-align: right; min-width: 250px; font-size: 0.8rem; color: #94a3b8; font-weight: 700;">سجل المشاركات والأنشطة</th>
+                    <th style="padding: 12px 12px; text-align: center; width: 110px; white-space: nowrap; font-size: 0.8rem; color: #94a3b8; font-weight: 700;">آخر تفاعل</th>
+                    <th style="padding: 12px 14px; text-align: center; width: 140px; white-space: nowrap; font-size: 0.8rem; color: #94a3b8; font-weight: 700;">إجراء الترقية</th>
+                  </tr>
+                </thead>
+                <tbody id="nonMembersArchiveTableBody">
+                  <!-- Rendered dynamically -->
                 </tbody>
               </table>
             </div>
@@ -5295,90 +5386,260 @@
       <!-- 6. SETTINGS & RBAC VIEW (SLIDE-OUT DRAWER ON OPPOSITE LEFT SIDE) -->
       <div id="admin-settings-view" style="display: none;">
 
-        <!-- FULL-WIDTH TOP COMMAND BAR & ACTIVE HERO (0 SIDEBAR OVERHEAD - 100% SCREEN WIDTH) -->
-        <div class="settings-fullwidth-wrapper">
+        <!-- EXECUTIVE SETTINGS SUITE (FULL-WIDTH HORIZONTAL MASTER NAVIGATION) -->
+        <div class="settings-suite-wrapper">
 
-          <!-- 1. Full-Width Segmented Command Bar -->
-          <div class="settings-top-navbar-card">
-            <div class="settings-top-navbar-track" role="tablist">
-              
-              <!-- Tab 1: أسعار القاعات -->
-              <button type="button" class="settings-top-nav-btn active" id="tab-btn-pricing" onclick="switchSettingsMasterTab('pricing')">
-                <div class="top-nav-icon" style="color: #facc15; background: rgba(250, 204, 21, 0.14);">
-                  <i class="fa-solid fa-tags"></i>
-                </div>
-                <span class="top-nav-text">أسعار القاعات</span>
-              </button>
-
-              <!-- Tab: أسئلة وحقول نموذج الحجز -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-booking-fields" onclick="switchSettingsMasterTab('booking-fields')">
-                <div class="top-nav-icon" style="color: #a855f7; background: rgba(168, 85, 247, 0.14);">
-                  <i class="fa-solid fa-list-check"></i>
-                </div>
-                <span class="top-nav-text">أسئلة الحجز</span>
-              </button>
-
-              <!-- Tab: محطات الـ PC -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-pc-settings" onclick="switchSettingsMasterTab('pc-settings')">
-                <div class="top-nav-icon" style="color: #c084fc; background: rgba(163, 103, 220, 0.14);">
-                  <i class="fa-solid fa-desktop"></i>
-                </div>
-                <span class="top-nav-text">محطات الـ PC</span>
-              </button>
-
-              <!-- Tab 2: قنوات التواصل -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-contact" onclick="switchSettingsMasterTab('contact')">
-                <div class="top-nav-icon" style="color: #38bdf8; background: rgba(56, 189, 248, 0.14);">
-                  <i class="fa-solid fa-address-book"></i>
-                </div>
-                <span class="top-nav-text">قنوات التواصل</span>
-              </button>
-
-              <!-- Tab 3: الهوية والشعار -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-identity" onclick="switchSettingsMasterTab('identity')">
-                <div class="top-nav-icon" style="color: #34d399; background: rgba(52, 211, 153, 0.14);">
-                  <i class="fa-solid fa-palette"></i>
-                </div>
-                <span class="top-nav-text">الهوية والإيصال</span>
-              </button>
-
-              <!-- Tab 4: الشروط والسياسات -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-policies" onclick="switchSettingsMasterTab('policies')">
-                <div class="top-nav-icon" style="color: #c084fc; background: rgba(192, 132, 252, 0.14);">
-                  <i class="fa-solid fa-file-contract"></i>
-                </div>
-                <span class="top-nav-text">الشروط والسياسات</span>
-              </button>
-
-              <!-- Elegant Divider between Center & Security -->
-              <div class="settings-nav-track-sep"></div>
-
-              <!-- Tab 5: فريق العمل والصلاحيات -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-team" onclick="switchSettingsMasterTab('team')">
-                <div class="top-nav-icon" style="color: #f59e0b; background: rgba(245, 158, 11, 0.14);">
-                  <i class="fa-solid fa-users-gear"></i>
-                </div>
-                <span class="top-nav-text">فريق العمل</span>
-              </button>
-
-              <!-- Tab 6: النسخ الاحتياطي والأمان -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-security" onclick="switchSettingsMasterTab('security')">
-                <div class="top-nav-icon" style="color: #f43f5e; background: rgba(244, 63, 94, 0.14);">
-                  <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <span class="top-nav-text">النسخ والأمان</span>
-              </button>
-
-              <!-- Tab 7: سجل الحركات -->
-              <button type="button" class="settings-top-nav-btn" id="tab-btn-audit" style="display: none;" onclick="switchSettingsMasterTab('audit')">
-                <div class="top-nav-icon" style="color: #38bdf8; background: rgba(56, 189, 248, 0.14);">
-                  <i class="fa-solid fa-user-shield"></i>
-                </div>
-                <span class="top-nav-text">سجل الحركات</span>
-              </button>
-
+          <!-- 1. Executive Top Header Banner -->
+          <div class="settings-suite-header-card">
+            <div class="settings-suite-header-right">
+              <div class="settings-suite-brand-icon">
+                <i class="fa-solid fa-sliders"></i>
+              </div>
+              <div>
+                <h2 class="settings-suite-title">مركز الإعدادات والتحكم الشامل</h2>
+                <p class="settings-suite-subtitle">إدارة هوية المركز والموقع، قنوات التواصل والتذييل، الأسعار، الحجوزات، والنسخ الاحتياطي</p>
+              </div>
+            </div>
+            <div class="settings-suite-header-left">
+              <span class="settings-status-pill">
+                <span class="pulse-green-dot"></span> مزامنة النظام متصلة ولحظية
+              </span>
             </div>
           </div>
+
+          <!-- 2. Horizontal Segmented Navigation Track (9 Canonical Modules, No Truncation) -->
+          <nav class="settings-horizontal-navbar" role="tablist">
+            <!-- 1. هوية المركز -->
+            <button type="button" class="settings-nav-tab active" id="tab-btn-site" onclick="switchSettingsMasterTab('site')">
+              <i class="fa-solid fa-building-columns" style="color: #38bdf8;"></i>
+              <span>هوية المركز والموقع</span>
+            </button>
+
+            <!-- 2. قنوات التواصل والتذييل -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-contact" onclick="switchSettingsMasterTab('contact')">
+              <i class="fa-solid fa-address-book" style="color: #34d399;"></i>
+              <span>قنوات التواصل والتذييل</span>
+            </button>
+
+            <!-- 3. أسعار القاعات -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-pricing" onclick="switchSettingsMasterTab('pricing')">
+              <i class="fa-solid fa-tags" style="color: #facc15;"></i>
+              <span>أسعار القاعات والتجهيزات</span>
+            </button>
+
+            <!-- 4. محطات الـ PC -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-pc-settings" onclick="switchSettingsMasterTab('pc-settings')">
+              <i class="fa-solid fa-desktop" style="color: #c084fc;"></i>
+              <span>محطات العمل والـ PC</span>
+            </button>
+
+            <!-- 5. أسئلة الحجز -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-booking-fields" onclick="switchSettingsMasterTab('booking-fields')">
+              <i class="fa-solid fa-list-check" style="color: #60a5fa;"></i>
+              <span>أسئلة ونموذج الحجز</span>
+            </button>
+
+            <!-- 6. الشروط والسياسات -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-policies" onclick="switchSettingsMasterTab('policies')">
+              <i class="fa-solid fa-file-contract" style="color: #f472b6;"></i>
+              <span>الشروط وسندات A4</span>
+            </button>
+
+            <!-- 7. فريق العمل -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-team" onclick="switchSettingsMasterTab('team')">
+              <i class="fa-solid fa-users-gear" style="color: #fb923c;"></i>
+              <span>فريق العمل والمشرفين</span>
+            </button>
+
+            <!-- 8. النسخ الاحتياطي -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-backup" onclick="switchSettingsMasterTab('backup')">
+              <i class="fa-solid fa-file-zipper" style="color: #10b981;"></i>
+              <span>النسخ الاحتياطي للنظام</span>
+            </button>
+
+            <!-- 9. سجل العمليات -->
+            <button type="button" class="settings-nav-tab" id="tab-btn-audit" style="display: none;" onclick="switchSettingsMasterTab('audit')">
+              <i class="fa-solid fa-shield-halved" style="color: #94a3b8;"></i>
+              <span>سجل العمليات والأمان</span>
+            </button>
+          </nav>
+
+          <!-- 3. Full-Width Panels Canvas Container (Zero Squishing, 100% Breathable Width) -->
+          <div class="settings-suite-canvas">
+
+            <!-- SUBTAB 0: SITE BRANDING & IDENTITY (هوية ومعلومات المركز) -->
+            <div id="subtab-panel-site" class="subtab-content-panel active" style="display: block;">
+              <div class="settings-card-executive">
+                <div class="card-executive-header">
+                  <div class="card-header-icon-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+                    <i class="fa-solid fa-building-columns"></i>
+                  </div>
+                  <div>
+                    <h3 class="card-executive-title">هوية ومعلومات المركز والموقع الرسمية</h3>
+                    <p class="card-executive-desc">التحكم في اسم المركز، الشعار الرسمي، العنوان الفرعي، شريط الإعلانات الترويجي العلوي، وساعات العمل الرسمية.</p>
+                  </div>
+                </div>
+
+                <form id="settingsSiteForm" onsubmit="saveSiteSettings(event)">
+                  <div class="settings-grid-two-col">
+                    <div class="form-group-executive">
+                      <label for="cfg-site-name"><i class="fa-solid fa-building" style="color: #38bdf8; margin-left: 6px;"></i> اسم المركز الرسمي *</label>
+                      <input type="text" id="cfg-site-name" value="مركز مجرّة المجتمعي" required class="form-control-luxury">
+                      <span class="field-hint-text">الاسم الرسمي الذي يظهر في ترويسة الموقع، سندات الحجز، ورسائل الواتساب.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-site-tagline"><i class="fa-solid fa-heading" style="color: #c084fc; margin-left: 6px;"></i> العنوان الفرعي والتعريفي للمركز *</label>
+                      <input type="text" id="cfg-site-tagline" value="بوابة حجز القاعات والفعاليات والمساحات الإبداعية" required class="form-control-luxury">
+                      <span class="field-hint-text">يظهر تحت اسم المركز في الصفحة الرئيسية وصفحات الحجز.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-site-hours"><i class="fa-solid fa-clock" style="color: #facc15; margin-left: 6px;"></i> أوقات وساعات العمل الرسمية (النص المعروض) *</label>
+                      <input type="text" id="cfg-site-hours" value="يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً" required class="form-control-luxury">
+                      <span class="field-hint-text">تظهر للزوار في تذييل الموقع وساعات إتاحة الحجز اليومي.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-operating-status-mode"><i class="fa-solid fa-circle-dot" style="color: #34d399; margin-left: 6px;"></i> نمط حالة المركز المباشرة *</label>
+                      <select id="cfg-operating-status-mode" class="form-control-luxury">
+                        <option value="auto">تلقائي ذكي (مفتوح / مغلق حسب ساعات العمل اليومية)</option>
+                        <option value="open">مفتوح الآن يدوياً دائماً (Force Open)</option>
+                        <option value="closed">مغلق الآن يدوياً (عطلة أو مناسبة استثنائية)</option>
+                      </select>
+                      <span class="field-hint-text">يحدد شارة حالة المركز المباشرة للجمهور على كافة الصفحات.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-operating-open-time"><i class="fa-regular fa-clock" style="color: #38bdf8; margin-left: 6px;"></i> وقت فتح المركز اليومي *</label>
+                      <input type="time" id="cfg-operating-open-time" value="11:00" class="form-control-luxury" dir="ltr">
+                      <span class="field-hint-text">ساعة بدء العمل اليومي واستقبال الزوار والحجوزات.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-operating-close-time"><i class="fa-solid fa-moon" style="color: #c084fc; margin-left: 6px;"></i> وقت إغلاق المركز اليومي *</label>
+                      <input type="time" id="cfg-operating-close-time" value="19:00" class="form-control-luxury" dir="ltr">
+                      <span class="field-hint-text">ساعة انتهاء الدوام اليومي وأقصى موعد لنهاية الفعاليات.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-site-maps"><i class="fa-solid fa-location-dot" style="color: #f43f5e; margin-left: 6px;"></i> رابط المقر على خرائط Google *</label>
+                      <div class="input-with-action">
+                        <input type="text" id="cfg-site-maps" value="https://maps.google.com/?q=Gaziantep" required dir="ltr" class="form-control-luxury">
+                        <button type="button" class="input-action-btn" onclick="testMapsLink()" title="فحص الموقع على خرائط جوجل">
+                          <i class="fa-solid fa-map-location-dot"></i> فتح الخريطة
+                        </button>
+                      </div>
+                      <span class="field-hint-text">الرابط المباشر الذي يفتح عند نقر الزائر على زر الخريطة بأسفل الموقع.</span>
+                    </div>
+
+                    <div class="form-group-executive full-width" style="grid-column: 1 / -1;">
+                      <label for="cfg-site-banner"><i class="fa-solid fa-bullhorn" style="color: #fb923c; margin-left: 6px;"></i> نص شريط الإعلانات الترويجي العلوي (Announcement Banner) *</label>
+                      <input type="text" id="cfg-site-banner" value="أهلاً بكم في مركز مجرة المجتمعي — بوابة حجز القاعات والفعاليات الإبداعية" required class="form-control-luxury">
+                      <span class="field-hint-text">يظهر كشريط تنبيهي أنيق أعلى الموقع لإعلان الفعاليات أو العروض الخاصة.</span>
+                    </div>
+
+                    <!-- Logo Section -->
+                    <div class="form-group-executive full-width" style="grid-column: 1 / -1;">
+                      <label><i class="fa-solid fa-gem" style="color: #a855f7; margin-left: 6px;"></i> الشعار الرسمي لمركز مجرّة (Official Logo) *</label>
+                      <div style="display: flex; gap: 20px; align-items: center; background: rgba(8, 12, 22, 0.6); padding: 18px 22px; border-radius: 16px; border: 1px dashed rgba(255, 255, 255, 0.15); flex-wrap: wrap;">
+                        <div style="width: 72px; height: 72px; border-radius: 16px; background: rgba(255, 255, 255, 0.04); border: 2px solid #38bdf8; display: flex; align-items: center; justify-content: center; padding: 6px; box-shadow: 0 4px 16px rgba(56, 189, 248, 0.2);">
+                          <img id="cfg-logo-preview" src="assets/majarra_official_icon.png" alt="شعار مجرة" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                        </div>
+                        <div style="flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 10px;">
+                          <input type="text" id="cfg-logo-img-input" value="assets/majarra_official_icon.png" placeholder="مسار أو رابط الشعار..." dir="ltr" class="form-control-luxury" style="font-size: 0.88rem;">
+                          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <button type="button" class="input-action-btn" onclick="document.getElementById('file-input-logo').click()" style="padding: 8px 16px; font-size: 0.86rem;">
+                              <i class="fa-solid fa-cloud-arrow-up" style="color: #38bdf8; margin-left: 6px;"></i> اختيار صورة من جهازك
+                            </button>
+                            <input type="file" id="file-input-logo" accept="image/*" onchange="handleLogoFileUpload(event)" style="display: none;">
+                            <span id="file-name-logo" style="font-size: 0.82rem; color: #94a3b8;">يدعم صور PNG, SVG, JPG الشفافة</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card-executive-footer" style="margin-top: 24px;">
+                    <div class="save-status-info">
+                      <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
+                      <span>يتم حفظ وتطبيق التعديلات فوراً على الصفحة الرئيسية وكافة شاشات الحجز.</span>
+                    </div>
+                    <button type="submit" class="settings-btn-primary" style="padding: 12px 28px; font-weight: 800; font-size: 0.95rem;">
+                      <i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث هوية وإعلانات المركز
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- EXECUTIVE CARD: GOOGLE GEMINI AI ASSISTANT SETTINGS -->
+              <div class="settings-card-executive" style="margin-top: 28px; border: 1px solid rgba(168, 85, 247, 0.35); background: linear-gradient(135deg, rgba(20, 15, 38, 0.8) 0%, rgba(13, 20, 36, 0.9) 100%);">
+                <div class="card-executive-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 18px;">
+                  <div class="card-header-icon-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; box-shadow: 0 0 24px rgba(168, 85, 247, 0.35);">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  </div>
+                  <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                      <h3 class="card-executive-title" style="color: #f8fafc; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                        إعدادات المساعد الذكي والربط السحابي (Google Gemini API)
+                      </h3>
+                      <div id="gemini-connection-status-pill" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 30px; font-size: 0.84rem; font-weight: 800; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">
+                        <i class="fa-solid fa-circle-dot" style="font-size: 0.7rem;"></i>
+                        <span id="gemini-status-text">جاري فحص حالة الاتصال...</span>
+                      </div>
+                    </div>
+                    <p class="card-executive-desc" style="margin-top: 6px; color: #94a3b8; font-size: 0.88rem; line-height: 1.5;">
+                      الربط السحابي مع محرك <strong>Google Gemini Flash</strong> لتحليل استفسارات الزوار، الإجابة على حجوزات القاعات والـ PC، مع دعم <strong>الوضع المحلي الذكي (Local Offline Fallback)</strong> تلقائياً عند غياب المفتاح أو انقطاع الاتصال.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="card-executive-body" style="padding-top: 20px;">
+                  <div style="display: flex; flex-direction: column; gap: 16px;">
+                    <div class="form-group-executive full-width">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <label for="cfg-gemini-api-key" style="margin-bottom: 0; font-weight: 800; color: #e2e8f0;">
+                          <i class="fa-solid fa-key" style="color: #c084fc; margin-left: 6px;"></i> مفتاح Google Gemini API *
+                        </label>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="font-size: 0.82rem; color: #38bdf8; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                          <i class="fa-solid fa-arrow-up-right-from-square"></i> الحصول على مفتاح مجاني من Google AI Studio
+                        </a>
+                      </div>
+                      <div style="display: flex; gap: 10px; align-items: center;">
+                        <div style="position: relative; flex: 1;">
+                          <input type="password" id="cfg-gemini-api-key" placeholder="AIzaSy..." dir="ltr" class="form-control-luxury" style="padding-left: 45px; font-family: monospace; font-size: 0.95rem; letter-spacing: 0.5px;">
+                          <button type="button" onclick="toggleGeminiKeyVisibility()" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; padding: 4px;" title="إظهار / إخفاء المفتاح">
+                            <i id="toggle-gemini-key-icon" class="fa-solid fa-eye"></i>
+                          </button>
+                        </div>
+                        <button type="button" class="input-action-btn" onclick="testGeminiApiKeyFromUI()" style="padding: 12px 18px; font-weight: 700; white-space: nowrap; border-color: rgba(192, 132, 252, 0.4); color: #c084fc; background: rgba(192, 132, 252, 0.1);">
+                          <i class="fa-solid fa-bolt" style="margin-left: 6px;"></i> اختبار الاتصال
+                        </button>
+                      </div>
+                      <span class="field-hint-text" style="color: #94a3b8; margin-top: 6px; font-size: 0.82rem;">
+                        💡 يُحفظ المفتاح بشكل مشفر وآمن بقاعدة البيانات السحابية، ويمكن ضبطه أيضاً من المتغير <code>GEMINI_API_KEY</code> في ملف <code>.env</code>. عند مسح المفتاح والضغط على حفظ، يعود المساعد فوراً إلى الوضع المحلي التلقائي.
+                      </span>
+                    </div>
+
+                    <!-- Test Result Banner Area -->
+                    <div id="gemini-test-result-box" style="display: none; padding: 12px 18px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; align-items: center; gap: 10px;">
+                      <i id="gemini-test-result-icon" class="fa-solid fa-circle-check"></i>
+                      <span id="gemini-test-result-text"></span>
+                    </div>
+                  </div>
+
+                  <div class="card-executive-footer" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div style="font-size: 0.84rem; color: #94a3b8; display: flex; align-items: center; gap: 8px;">
+                      <i class="fa-solid fa-shield-halved" style="color: #38bdf8;"></i>
+                      <span>محمي بصلاحيات المالك الرئيسي (Owner Only). يتم تطبيق التحديث فورياً بدون حاجة لإعادة تشغيل السيرفر.</span>
+                    </div>
+                    <button type="button" class="settings-btn-primary" onclick="saveGeminiApiKeyFromUI()" style="padding: 12px 28px; font-weight: 800; font-size: 0.95rem; background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); box-shadow: 0 4px 18px rgba(168, 85, 247, 0.35);">
+                      <i class="fa-solid fa-floppy-disk" style="margin-left: 6px;"></i> حفظ وتحديث مفتاح الذكاء الاصطناعي
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
 
 
@@ -5527,7 +5788,7 @@
           <table style="display: none;"><tbody id="admin-users-tbody"></tbody></table>
 
           <!-- MODAL: SET / RESET USER PASSWORD -->
-          <div id="admin-set-password-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(12px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+          <div id="admin-set-password-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
             <div style="background: #121726; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 24px; width: 100%; max-width: 480px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); box-sizing: border-box;">
               
               <!-- Header -->
@@ -5585,7 +5846,7 @@
           </div>
 
           <!-- MODAL: REVEAL USER PASSWORD FOR OWNER -->
-          <div id="admin-reveal-password-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(12px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+          <div id="admin-reveal-password-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
             <div style="background: #121726; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 24px; width: 100%; max-width: 480px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); box-sizing: border-box;">
               
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
@@ -5727,7 +5988,7 @@
         </div>
 
         <!-- SUBTAB 1: HALLS & PRICING CONTROL -->
-        <div id="subtab-panel-halls" class="subtab-content-panel active" style="display: block;">
+        <div id="subtab-panel-halls" class="subtab-content-panel" style="display: none;">
           <!-- جدول أسعار القاعات المعتمد (تعديل مباشر من داخل الجدول) -->
           <div class="card" style="padding: 22px; margin-bottom: 24px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
             
@@ -6305,395 +6566,785 @@
         <!-- SUBTAB: PC WORKSTATIONS SETTINGS -->
         <div id="subtab-panel-pc-settings" class="subtab-content-panel" style="display: none;">
           <div class="settings-card">
-            <div class="settings-card-header" style="border-right: 4px solid #a367dc;">
-              <h2 class="settings-card-title"><i class="fa-solid fa-desktop" style="color: #c084fc;"></i> إعدادات محطات العمل والـ PC الاحترافية</h2>
-              <p class="settings-card-desc">ضبط أوقات العمل المتاحة للحجز، إتاحة التوزيع التلقائي للمحطات، وتحديث المواصفات الفنية الموحدة للأجهزة.</p>
+            <div class="settings-card-header" style="border-right: 4px solid #a367dc; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <h2 class="settings-card-title"><i class="fa-solid fa-desktop" style="color: #c084fc;"></i> إعدادات محطات العمل والـ PC الاحترافية</h2>
+                <p class="settings-card-desc">تحكم كامل بأوقات وأيام استقبال الحجوزات، أقصى مدة للجلسة، وضع الصيانة لكل جهاز، تخصيص أسئلة نموذج الحجز، والمواصفات الفنية الموحدة.</p>
+              </div>
+              <span class="badge-subtle-neutral" style="padding: 6px 14px; border-radius: 10px; font-weight: 700; color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.25);">
+                <i class="fa-solid fa-bolt"></i> ربط وتزامن فوري
+              </span>
             </div>
 
-            <form id="pcSettingsForm" onsubmit="savePcSettingsAdmin(event)" style="padding: 16px 0; display: flex; flex-direction: column; gap: 20px;">
-              <!-- Working Hours & Assignment -->
-              <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px;">
-                <h4 style="margin: 0 0 14px; color: #fff; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-                  <i class="fa-solid fa-business-time" style="color: #38bdf8;"></i> أوقات استقبال الحجوزات
+            <form id="pcSettingsForm" onsubmit="savePcSettingsAdmin(event)" style="padding: 16px 0; display: flex; flex-direction: column; gap: 24px;">
+
+              <!-- SECTION 1: WORKING SCHEDULE, MAX DURATION & ALLOWED DAYS -->
+              <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px;">
+                <h4 style="margin: 0 0 16px; color: #fff; font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 10px;">
+                  <i class="fa-solid fa-business-time" style="color: #38bdf8;"></i> أوقات وأيام استقبال الحجوزات
                 </h4>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 18px;">
                   <div>
-                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-bottom: 6px;">بداية وقت الحجز اليومي</label>
-                    <input type="time" id="pc-set-work-start" class="form-control" value="10:00" style="font-size: 16px;">
+                    <label style="display: block; font-size: 0.84rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-regular fa-clock" style="color: #38bdf8;"></i> بداية وقت الحجز اليومي *
+                    </label>
+                    <input type="time" id="pc-set-work-start" class="form-control" value="09:00" style="font-size: 16px; font-weight: 700;">
                   </div>
                   <div>
-                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-bottom: 6px;">نهاية وقت الحجز اليومي</label>
-                    <input type="time" id="pc-set-work-end" class="form-control" value="19:00" style="font-size: 16px;">
+                    <label style="display: block; font-size: 0.84rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-regular fa-clock" style="color: #38bdf8;"></i> نهاية وقت الحجز اليومي *
+                    </label>
+                    <input type="time" id="pc-set-work-end" class="form-control" value="20:00" style="font-size: 16px; font-weight: 700;">
+                  </div>
+                  <div>
+                    <label style="display: block; font-size: 0.84rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-hourglass-half" style="color: #facc15;"></i> الحد الأقصى لساعات الجلسة *
+                    </label>
+                    <select id="pc-set-max-duration" class="form-control" style="font-size: 15px; font-weight: 700;">
+                      <option value="1">ساعة واحدة (1h)</option>
+                      <option value="2">ساعتان (2h)</option>
+                      <option value="3" selected>3 ساعات (مستحسن 3h)</option>
+                      <option value="4">4 ساعات (4h)</option>
+                      <option value="5">5 ساعات (5h)</option>
+                      <option value="6">6 ساعات (6h)</option>
+                      <option value="8">8 ساعات (دوام كامل)</option>
+                      <option value="11">طوال أوقات العمل (11h)</option>
+                    </select>
                   </div>
                 </div>
 
-                <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06);">
+                <!-- Allowed Days Selection -->
+                <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.06);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                    <label style="font-size: 0.86rem; color: #cbd5e1; font-weight: 700; margin: 0;">
+                      <i class="fa-regular fa-calendar-check" style="color: #34d399;"></i> أيام استقبال حجوزات الـ PC المتاحة للمستفيدين:
+                    </label>
+                    <div style="display: flex; gap: 8px;">
+                      <button type="button" class="btn btn-sm" onclick="setPcAllowedDaysShortcut('weekdays')" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #94a3b8; font-size: 0.78rem; border-radius: 8px; padding: 4px 10px;">
+                        أيام العمل (إثنين - جمعة)
+                      </button>
+                      <button type="button" class="btn btn-sm" onclick="setPcAllowedDaysShortcut('all')" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #94a3b8; font-size: 0.78rem; border-radius: 8px; padding: 4px 10px;">
+                        كامل الأسبوع
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; flex-wrap: wrap; gap: 12px;" id="pc-allowed-days-container">
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="0" style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>الأحد</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="1" checked style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>الإثنين</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="2" checked style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>الثلاثاء</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="3" checked style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>الأربعاء</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="4" checked style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>الخميس</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="5" checked style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>الجمعة</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; color: #e2e8f0; font-size: 0.88rem; font-weight: 600;">
+                      <input type="checkbox" name="pc-allowed-day" value="6" style="accent-color: #a367dc; width: 17px; height: 17px;">
+                      <span>السبت</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06);">
                   <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #cbd5e1; font-size: 0.88rem; font-weight: 600;">
                     <input type="checkbox" id="pc-set-auto-assign" checked style="accent-color: #a367dc; width: 18px; height: 18px;">
                     <span>السماح بخيار "اختيار تلقائي لأول محطة متاحة" في واجهة الحجز</span>
                   </label>
-                  <p style="margin: 4px 28px 0 0; color: #64748b; font-size: 0.78rem;">يقوم النظام بتوزيع الحجوزات على PC-01 أو PC-02 أو PC-03 بذكاء لمنع التضارب.</p>
+                  <p style="margin: 4px 28px 0 0; color: #64748b; font-size: 0.78rem;">يقوم النظام بتوزيع الحجوزات على PC-01 أو PC-02 أو PC-03 بذكاء لمنع التضارب وضمان تكافؤ الاستخدام.</p>
                 </div>
               </div>
 
-              <!-- Shared Hardware Specifications -->
-              <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px;">
-                <h4 style="margin: 0 0 14px; color: #fff; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-                  <i class="fa-solid fa-microchip" style="color: #a367dc;"></i> المواصفات الفنية الموحدة للأجهزة الثلاثة
+              <!-- SECTION 2: STATIONS STATUS & INSTANT MAINTENANCE TOGGLES -->
+              <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px;">
+                <h4 style="margin: 0 0 16px; color: #fff; font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 10px;">
+                  <i class="fa-solid fa-wrench" style="color: #f59e0b;"></i> إدارة المحطات ووضع الصيانة الفورية (Live Maintenance)
+                </h4>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;" id="pc-stations-admin-cards">
+                  <!-- Station 1 -->
+                  <div class="pc-admin-station-card" id="pc-card-pc-01" style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(163, 103, 220, 0.15); color: #c084fc; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                          <i class="fa-solid fa-desktop"></i>
+                        </div>
+                        <div>
+                          <div style="font-weight: 800; color: #f1f5f9; font-size: 0.95rem;">PC-01</div>
+                          <div style="font-size: 0.78rem; color: #94a3b8;">محطة العمل 01</div>
+                        </div>
+                      </div>
+                      <span id="pc-01-badge" class="badge-subtle-success" style="padding: 4px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700;">
+                        <i class="fa-solid fa-check-circle"></i> متاح للعمل
+                      </span>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px;">
+                      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #cbd5e1; font-size: 0.82rem; font-weight: 600;">
+                        <input type="checkbox" id="pc-01-maint-toggle" onchange="togglePcMaintInForm('PC-01', this.checked)" style="accent-color: #ef4444; width: 16px; height: 16px;">
+                        <span>تفعيل وضع الصيانة ⚠️</span>
+                      </label>
+                      <input type="text" id="pc-01-maint-reason" placeholder="سبب الصيانة (اختياري)..." class="form-control" style="font-size: 0.8rem; padding: 6px 10px; max-width: 160px; display: none;">
+                    </div>
+                  </div>
+
+                  <!-- Station 2 -->
+                  <div class="pc-admin-station-card" id="pc-card-pc-02" style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(163, 103, 220, 0.15); color: #c084fc; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                          <i class="fa-solid fa-desktop"></i>
+                        </div>
+                        <div>
+                          <div style="font-weight: 800; color: #f1f5f9; font-size: 0.95rem;">PC-02</div>
+                          <div style="font-size: 0.78rem; color: #94a3b8;">محطة العمل 02</div>
+                        </div>
+                      </div>
+                      <span id="pc-02-badge" class="badge-subtle-success" style="padding: 4px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700;">
+                        <i class="fa-solid fa-check-circle"></i> متاح للعمل
+                      </span>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px;">
+                      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #cbd5e1; font-size: 0.82rem; font-weight: 600;">
+                        <input type="checkbox" id="pc-02-maint-toggle" onchange="togglePcMaintInForm('PC-02', this.checked)" style="accent-color: #ef4444; width: 16px; height: 16px;">
+                        <span>تفعيل وضع الصيانة ⚠️</span>
+                      </label>
+                      <input type="text" id="pc-02-maint-reason" placeholder="سبب الصيانة (اختياري)..." class="form-control" style="font-size: 0.8rem; padding: 6px 10px; max-width: 160px; display: none;">
+                    </div>
+                  </div>
+
+                  <!-- Station 3 -->
+                  <div class="pc-admin-station-card" id="pc-card-pc-03" style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(163, 103, 220, 0.15); color: #c084fc; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                          <i class="fa-solid fa-desktop"></i>
+                        </div>
+                        <div>
+                          <div style="font-weight: 800; color: #f1f5f9; font-size: 0.95rem;">PC-03</div>
+                          <div style="font-size: 0.78rem; color: #94a3b8;">محطة العمل 03</div>
+                        </div>
+                      </div>
+                      <span id="pc-03-badge" class="badge-subtle-danger" style="padding: 4px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> قيد الصيانة
+                      </span>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px;">
+                      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #cbd5e1; font-size: 0.82rem; font-weight: 600;">
+                        <input type="checkbox" id="pc-03-maint-toggle" checked onchange="togglePcMaintInForm('PC-03', this.checked)" style="accent-color: #ef4444; width: 16px; height: 16px;">
+                        <span>تفعيل وضع الصيانة ⚠️</span>
+                      </label>
+                      <input type="text" id="pc-03-maint-reason" value="تحديث البرامج" placeholder="سبب الصيانة..." class="form-control" style="font-size: 0.8rem; padding: 6px 10px; max-width: 160px;">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 3: PC BOOKING CUSTOM QUESTIONS & FIELDS MANAGER -->
+              <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                  <div>
+                    <h4 style="margin: 0 0 4px; color: #fff; font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 10px;">
+                      <i class="fa-solid fa-list-check" style="color: #a855f7;"></i> أسئلة وحقول نموذج حجز الـ PC (Custom Questions)
+                    </h4>
+                    <p style="margin: 0; color: #94a3b8; font-size: 0.82rem;">يمكنك إضافة أسئلة موجهة لرواد محطات العمل (مثل: البرامج المطلوبة، التخصص، أو هل يحتاج وسائط تخزين خاصة).</p>
+                  </div>
+                  <button type="button" class="btn btn-sm" onclick="showAddPcQuestionDrawer()" style="background: linear-gradient(135deg, #74214d, #a367dc); border: none; color: #fff; font-weight: 700; padding: 8px 16px; border-radius: 10px;">
+                    <i class="fa-solid fa-plus"></i> إضافة سؤال جديد
+                  </button>
+                </div>
+
+                <!-- Inline Add PC Question Drawer -->
+                <div id="pc-add-question-drawer" style="display: none; background: rgba(163, 103, 220, 0.08); border: 1px dashed rgba(163, 103, 220, 0.35); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                  <h5 style="margin: 0 0 12px; color: #c084fc; font-size: 0.9rem; font-weight: 800;">
+                    <i class="fa-solid fa-circle-question"></i> إنشاء سؤال مخصص جديد لحجز المحطة
+                  </h5>
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <div>
+                      <label style="display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px;">نص السؤال *</label>
+                      <input type="text" id="new-pc-q-label" class="form-control" placeholder="مثال: ما هي البرامج التي ستحتاجها؟" style="font-size: 0.88rem;">
+                    </div>
+                    <div>
+                      <label style="display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px;">نوع الحقل *</label>
+                      <select id="new-pc-q-type" class="form-control" onchange="togglePcQuestionOptionsField(this.value)" style="font-size: 0.88rem;">
+                        <option value="text">حقل نصي قصير (Text Input)</option>
+                        <option value="textarea">حقل نصي مفصل (Textarea)</option>
+                        <option value="select">قائمة خيارات متعددة (Dropdown)</option>
+                      </select>
+                    </div>
+                    <div id="new-pc-q-options-wrap" style="display: none;">
+                      <label style="display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px;">الخيارات (افصل بينها بفاصلة ,)</label>
+                      <input type="text" id="new-pc-q-options" class="form-control" placeholder="تصميم، مونتاج، برمجة، أخرى" style="font-size: 0.88rem;">
+                    </div>
+                    <div style="display: flex; align-items: flex-end; padding-bottom: 4px;">
+                      <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: #cbd5e1; font-size: 0.86rem; font-weight: 600;">
+                        <input type="checkbox" id="new-pc-q-required" style="accent-color: #a367dc; width: 17px; height: 17px;">
+                        <span>إجابة السؤال إلزامية</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-sm" onclick="hideAddPcQuestionDrawer()" style="background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 6px 14px;">إلغاء</button>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="confirmAddPcQuestion()" style="background: linear-gradient(135deg, #74214d, #a367dc); border: none; font-weight: 700; border-radius: 8px; padding: 6px 18px;">إضافة السؤال</button>
+                  </div>
+                </div>
+
+                <!-- Questions List Container -->
+                <div id="pc-custom-questions-list" style="display: flex; flex-direction: column; gap: 8px;">
+                  <!-- Rendered dynamically by renderPcQuestionsAdmin() -->
+                </div>
+              </div>
+
+              <!-- SECTION 4: UNIFIED HARDWARE SPECIFICATIONS -->
+              <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px;">
+                <h4 style="margin: 0 0 16px; color: #fff; font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 10px;">
+                  <i class="fa-solid fa-microchip" style="color: #a367dc;"></i> المواصفات الفنية الموحدة للأجهزة (تظهر للمستفيدين)
                 </h4>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
                   <div>
-                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-bottom: 6px;">المعالج (Processor / CPU)</label>
-                    <input type="text" id="pc-set-cpu" class="form-control" value="Intel Core i7 14th Gen" style="font-size: 16px;">
+                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-microchip" style="color: #38bdf8;"></i> المعالج (Processor / CPU)
+                    </label>
+                    <input type="text" id="pc-set-cpu" class="form-control" value="Intel Core i7 14th Gen" style="font-size: 15px; font-weight: 600;">
                   </div>
                   <div>
-                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-bottom: 6px;">كرت الشاشة (Graphics / GPU)</label>
-                    <input type="text" id="pc-set-gpu" class="form-control" value="NVIDIA GeForce RTX 4070 12GB" style="font-size: 16px;">
+                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-gamepad" style="color: #34d399;"></i> كرت الشاشة (Graphics / GPU)
+                    </label>
+                    <input type="text" id="pc-set-gpu" class="form-control" value="NVIDIA GeForce RTX 4070 12GB" style="font-size: 15px; font-weight: 600;">
                   </div>
                   <div>
-                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-bottom: 6px;">الذاكرة العشوائية (RAM)</label>
-                    <input type="text" id="pc-set-ram" class="form-control" value="32GB DDR5 5600MHz" style="font-size: 16px;">
+                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-memory" style="color: #facc15;"></i> الذاكرة العشوائية (RAM)
+                    </label>
+                    <input type="text" id="pc-set-ram" class="form-control" value="32GB DDR5 5600MHz High-Speed" style="font-size: 15px; font-weight: 600;">
                   </div>
                   <div>
-                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-bottom: 6px;">الشاشة ومعدل التحديث (Display)</label>
-                    <input type="text" id="pc-set-display" class="form-control" value='27" IPS QHD (2560x1440) 165Hz 1ms' style="font-size: 16px;">
+                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-tv" style="color: #c084fc;"></i> الشاشة ومعدل التحديث (Display)
+                    </label>
+                    <input type="text" id="pc-set-display" class="form-control" value='27" IPS QHD (2560x1440) 165Hz 1ms' style="font-size: 15px; font-weight: 600;">
+                  </div>
+                  <div>
+                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-hard-drive" style="color: #fb7185;"></i> سعة التخزين (Storage)
+                    </label>
+                    <input type="text" id="pc-set-storage" class="form-control" value="1TB NVMe M.2 SSD فائقة السرعة" style="font-size: 15px; font-weight: 600;">
+                  </div>
+                  <div>
+                    <label style="display: block; font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
+                      <i class="fa-solid fa-wifi" style="color: #38bdf8;"></i> الاتصال والإنترنت (Network)
+                    </label>
+                    <input type="text" id="pc-set-network" class="form-control" value="خط ألياف ضوئية فائق السرعة مخصص للأعمال" style="font-size: 15px; font-weight: 600;">
                   </div>
                 </div>
               </div>
 
-              <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #74214d, #a367dc); border: none; font-weight: 800; padding: 10px 24px;">
-                  <i class="fa-solid fa-check"></i> حفظ إعدادات محطات الـ PC
+              <!-- ACTION BAR -->
+              <div style="display: flex; justify-content: flex-end; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
+                <button type="submit" class="settings-btn-primary" style="background: linear-gradient(135deg, #74214d, #a367dc); border: none; font-weight: 800; padding: 12px 32px; font-size: 0.95rem; border-radius: 12px; box-shadow: 0 4px 18px rgba(163, 103, 220, 0.35);">
+                  <i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث كافة إعدادات محطات الـ PC فورياً
                 </button>
               </div>
+
             </form>
           </div>
         </div>
 
-        <!-- SUBTAB: DYNAMIC FORMS & EVENT SURVEYS -->
-        <div id="subtab-panel-forms" class="subtab-content-panel" style="display: none;">
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h2 class="settings-card-title"><i class="fa-solid fa-list-check"></i> إدارة الاستمارات والفعاليات العامة (Dynamic Forms Manager)</h2>
-              <p class="settings-card-desc">يمكنك التحكم بحالة الاستمارات العامة، تفعيل/تعطيل استقبال الطلبات، والبريد المعتمد لاستلام التنبيهات.</p>
-            </div>
-
-            <form id="settingsFormsForm" onsubmit="saveFormsSettings(event)" style="padding: 10px 0;">
-              <!-- Form 1: Share Your Idea -->
-              <div class="settings-section-divider"><i class="fa-solid fa-lightbulb"></i> 1. استمارة "شارك فكرتــك مع مركز مجرة" (/e/share-your-idea)</div>
-              <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                <div class="form-group">
-                  <label for="cfg-form-idea-active">حالة الاستمارة *</label>
-                  <select id="cfg-form-idea-active" class="form-control">
-                    <option value="true">مفعلة وتستقبل الاقتراحات والطلبات ✅</option>
-                    <option value="false">معطلة مؤقتاً ⚠️</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="cfg-form-idea-email">البريد الإلكتروني لتلقي التنبيهات والطلبات *</label>
-                  <input type="email" id="cfg-form-idea-email" value="majarracommunity@gmail.com" required dir="ltr" class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-form-idea-title">عنوان الاستمارة المعلن *</label>
-                  <input type="text" id="cfg-form-idea-title" value="شارك فكرتــك مع مركز مــجرة المجتمعي" required class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-form-idea-subtitle">الرسالة والمقدمة التعريفية للاستمارة *</label>
-                  <input type="text" id="cfg-form-idea-subtitle" value="هل لديك مهارة، أو فكرة لورشة، تدريب، محاضرة، نادي، جلسة حوارية، فعالية أو مبادرة يمكن أن تضيف قيمة لمجتمع مجرة؟" required class="form-control">
-                </div>
-              </div>
-
-              <!-- Form 2: Workshop Lead Generation -->
-              <div class="settings-section-divider"><i class="fa-solid fa-chalkboard-user"></i> 2. استمارة "ورشة العمل والتدريب" (/e/workshop-lead-generation)</div>
-              <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                <div class="form-group">
-                  <label for="cfg-form-workshop-active">حالة التسجيل بالورشة *</label>
-                  <select id="cfg-form-workshop-active" class="form-control">
-                    <option value="true">التسجيل مفتوح ✅</option>
-                    <option value="false">التسجيل مغلق (مكتمل العدد) ⚠️</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="cfg-form-workshop-seats">الحد الأقصى للمقاعد المتاحة *</label>
-                  <input type="number" id="cfg-form-workshop-seats" value="30" min="1" required class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-form-workshop-title">عنوان الفعالية / الورشة *</label>
-                  <input type="text" id="cfg-form-workshop-title" value="ورشة العمل والتدريب التفاعلي" required class="form-control">
-                </div>
-              </div>
-
-              <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="submit" class="settings-btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث إعدادات الاستمارات</button>
-                <a href="/e/share-your-idea" target="_blank" class="settings-btn-outline"><i class="fa-solid fa-up-right-from-square"></i> معاينة استمارة شارك فكرتك</a>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- SUBTAB 3: SITE BRANDING & IDENTITY -->
-        <div id="subtab-panel-site" class="subtab-content-panel" style="display: none;">
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h2 class="settings-card-title"><i class="fa-solid fa-globe"></i> هوية الموقع وشريط الإعلانات الرسمي</h2>
-              <p class="settings-card-desc">يمكنك التعديل على اسم المركز، الشعار الرسمي، شريط التنبيهات العلوي، وأوقات العمل الرسمية للمركز.</p>
-            </div>
-
-            <form id="settingsSiteForm" onsubmit="saveSiteSettings(event)" style="padding: 10px 0;">
-              <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                <div class="form-group">
-                  <label for="cfg-site-name">اسم المركز الرسمي *</label>
-                  <input type="text" id="cfg-site-name" value="مركز مجرّة المجتمعي" required class="form-control">
-                </div>
-                <div class="form-group">
-                  <label for="cfg-site-tagline">العنوان الفرعي للموقع *</label>
-                  <input type="text" id="cfg-site-tagline" value="بوابة حجز القاعات والفعاليات والمساحات الإبداعية" required class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-site-banner">نص شريط الإعلانات الترويجي (يظهر أعلى الموقع) *</label>
-                  <input type="text" id="cfg-site-banner" value="أهلاً بكم في مركز مجرة المجتمعي — بوابة حجز القاعات والفعاليات الإبداعية" required class="form-control">
-                </div>
-                <div class="form-group">
-                  <label for="cfg-site-hours">أوقات العمل الرسمية للمركز *</label>
-                  <input type="text" id="cfg-site-hours" value="يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً" required class="form-control">
-                </div>
-                <div class="form-group">
-                  <label for="cfg-site-maps">رابط موقع المركز على خرائط جوجل *</label>
-                  <input type="text" id="cfg-site-maps" value="https://www.google.com/maps/place/Majarra+Community+-+%D9%85%D8%B1%D9%83%D8%B2+%D9%85%D8%AC%D8%B1%D9%91%D8%A9%E2%80%AD/@37.0678503,37.3742895,17z/data=!3m1!4b1!4m6!3m5!1s0x1531e142eed4ad23:0x15a7470cf46658c6!8m2!3d37.0678503!4d37.3742895!16s%2Fg%2F11nbvg75kp" required dir="ltr" class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label><i class="fa-solid fa-image"></i> صورة شعار المركز الرسمي (Logo Icon) *</label>
-                  <div class="custom-arabic-file-uploader" style="display: flex; gap: 14px; align-items: center; background: rgba(9, 13, 24, 0.75); padding: 14px 18px; border-radius: 14px; border: 1px dashed rgba(232, 198, 119, 0.35);">
-                    <img id="cfg-logo-preview" src="assets/majarra_official_icon.png" style="width: 60px; height: 60px; object-fit: contain; background: rgba(255,255,255,0.04); padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);">
-                    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
-                      <input type="text" id="cfg-logo-img-input" value="assets/majarra_official_icon.png" placeholder="رابط الشعار أو ارفع صورة..." onchange="updateLogoPreview()" dir="ltr" class="form-control" style="font-size: 0.85rem;">
-                      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                        <button type="button" class="settings-btn-outline" onclick="document.getElementById('file-input-logo').click()" style="font-size: 0.8rem; padding: 6px 12px;">
-                          <i class="fa-solid fa-cloud-arrow-up"></i> اختيار وتصفح صورة من الجهاز
-                        </button>
-                        <input type="file" id="file-input-logo" accept="image/*" onchange="handleLogoFileUpload(event); updateFileNameDisplay('file-input-logo', 'file-name-logo')" style="display: none;">
-                        <span id="file-name-logo" style="font-size: 0.78rem; color: #94a3b8;">لم يتم اختيار صورة جديدة</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Official Receipt & Voucher Logo (A4) -->
-                <div class="form-group full-width" style="grid-column: 1 / -1; margin-top: 10px;">
-                  <label><i class="fa-solid fa-file-invoice"></i> شعار سندات وإيصالات الحجز A4 المعتمد (Voucher & Receipt Logo) *</label>
-                  <p style="font-size: 0.8rem; color: #94a3b8; margin: 0 0 10px 0;">هذا الشعار يظهر في أعلى سندات وإيصالات الحجز الرسمية للعملاء والإدارة عند الطباعة وتصدير ملفات PDF.</p>
-                  <div class="custom-arabic-file-uploader" style="display: flex; gap: 14px; align-items: center; background: rgba(9, 13, 24, 0.75); padding: 14px 18px; border-radius: 14px; border: 1px dashed rgba(56, 189, 248, 0.35);">
-                    <img id="cfg-receipt-logo-preview" src="assets/majarra_receipt_logo.png" style="width: 140px; height: 55px; object-fit: contain; background: rgba(255,255,255,0.04); padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);">
-                    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
-                      <input type="text" id="cfg-receipt-logo-img-input" value="assets/majarra_receipt_logo.png" placeholder="رابط صورة شعار الإيصال أو ارفع صورة..." onchange="updateReceiptLogoPreview()" dir="ltr" class="form-control" style="font-size: 0.85rem;">
-                      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                        <button type="button" class="settings-btn-outline" onclick="document.getElementById('file-input-receipt-logo').click()" style="font-size: 0.8rem; padding: 6px 12px;">
-                          <i class="fa-solid fa-cloud-arrow-up"></i> اختيار وتصفح صورة من الجهاز
-                        </button>
-                        <input type="file" id="file-input-receipt-logo" accept="image/*" onchange="handleReceiptLogoFileUpload(event); updateFileNameDisplay('file-input-receipt-logo', 'file-name-receipt-logo')" style="display: none;">
-                        <span id="file-name-receipt-logo" style="font-size: 0.78rem; color: #94a3b8;">شعار الإيصالات الحالي معتمد</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);">
-                <button type="submit" class="settings-btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث هوية وإعلانات الموقع</button>
-              </div>
-            </form>
-          </div>
-        </div>
 
         <!-- SUBTAB 4: CONTACT & SOCIAL MEDIA -->
         <div id="subtab-panel-contact" class="subtab-content-panel" style="display: none;">
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h2 class="settings-card-title"><i class="fa-solid fa-address-book"></i> إدارة قنوات التواصل والشبكات الاجتماعية</h2>
-              <p class="settings-card-desc">تغيير رقم الواتساب الرسمي، البريد الإلكتروني الخاص بالإشعارات، وروابط التواصل الاجتماعي التي تظهر في جميع الإيصالات والموقع.</p>
+          <form id="settingsContactForm" onsubmit="saveContactSettings(event)">
+            <div class="settings-grid-two-col">
+
+              <!-- CARD 1: DIRECT OFFICIAL CONTACT CHANNELS -->
+              <div class="settings-card-executive">
+                <div class="card-executive-header">
+                  <div class="card-header-icon-badge" style="background: rgba(34, 197, 94, 0.15); color: #4ade80;">
+                    <i class="fa-solid fa-phone-volume"></i>
+                  </div>
+                  <div>
+                    <h3 class="card-executive-title">قنوات الاتصال المباشرة</h3>
+                    <p class="card-executive-desc">أرقام التواصل والبريد المعتمد التي تظهر للعملاء في كافة النماذج وسندات الحجز</p>
+                  </div>
+                </div>
+
+                <div class="card-executive-body">
+                  <!-- WhatsApp Input with direct test action -->
+                  <div class="form-group-executive">
+                    <label for="cfg-admin-phone">
+                      <i class="fa-brands fa-whatsapp" style="color: #22c55e;"></i> رقم الواتساب الرسمي المعتمد *
+                    </label>
+                    <div class="input-with-action">
+                      <input type="text" id="cfg-admin-phone" value="+90 501 647 72 28" required dir="ltr" class="form-control-luxury" oninput="updateLiveFooterPreview()">
+                      <button type="button" class="input-action-btn" onclick="testWhatsAppLink()" title="تجربة فتح محادثة الواتساب">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> تجربة
+                      </button>
+                    </div>
+                    <span class="field-hint">المفتاح الدولي مدمج تلقائياً (+90)، يستخدم لإرسال رسائل التأكيد والواتساب المباشر</span>
+                  </div>
+
+                  <!-- Email Input with direct mailto test -->
+                  <div class="form-group-executive">
+                    <label for="cfg-admin-email">
+                      <i class="fa-solid fa-envelope" style="color: #38bdf8;"></i> البريد الإلكتروني الرسمي للمركز *
+                    </label>
+                    <div class="input-with-action">
+                      <input type="email" id="cfg-admin-email" value="majarracommunity@gmail.com" required dir="ltr" class="form-control-luxury" oninput="updateLiveFooterPreview()">
+                      <button type="button" class="input-action-btn" onclick="testEmailLink()" title="إرسال بريد اختباري">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> تجربة
+                      </button>
+                    </div>
+                    <span class="field-hint">يتلقى إشعارات الحجوزات الجديدة واستفسارات النماذج وسندات الدفع</span>
+                  </div>
+
+                  <!-- Location Maps Link -->
+                  <div class="form-group-executive">
+                    <label for="cfg-site-maps">
+                      <i class="fa-solid fa-map-location-dot" style="color: #f59e0b;"></i> رابط موقع المركز (Google Maps)
+                    </label>
+                    <div class="input-with-action">
+                      <input type="url" id="cfg-site-maps" value="https://maps.google.com/?q=Gaziantep" dir="ltr" class="form-control-luxury" oninput="updateLiveFooterPreview()">
+                      <button type="button" class="input-action-btn" onclick="testMapsLink()" title="عرض الموقع على الخريطة">
+                        <i class="fa-solid fa-map-pin"></i> فتح الخريطة
+                      </button>
+                    </div>
+                    <span class="field-hint">رابط الخريطة المعتمد لأيقونة الموقع في تذييل الموقع وسند الحجز</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CARD 2: SOCIAL MEDIA PLATFORMS -->
+              <div class="settings-card-executive">
+                <div class="card-executive-header">
+                  <div class="card-header-icon-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">
+                    <i class="fa-solid fa-share-nodes"></i>
+                  </div>
+                  <div>
+                    <h3 class="card-executive-title">المنصات والشبكات الاجتماعية</h3>
+                    <p class="card-executive-desc">حسابات التواصل الرسمية لمجتمع مجرّة على المنصات الرقمية</p>
+                  </div>
+                </div>
+
+                <div class="card-executive-body">
+                  <!-- Instagram Input -->
+                  <div class="form-group-executive">
+                    <label for="cfg-admin-insta">
+                      <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> حساب إنستغرام الرسمي (@majarracommunity) *
+                    </label>
+                    <div class="input-with-action">
+                      <input type="url" id="cfg-admin-insta" value="https://www.instagram.com/majarracommunity/" required dir="ltr" class="form-control-luxury" oninput="updateLiveFooterPreview()">
+                      <button type="button" class="input-action-btn" onclick="window.open(document.getElementById('cfg-admin-insta').value, '_blank')" title="زيارة الحساب">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> زيارة
+                      </button>
+                    </div>
+                    <span class="field-hint">رابط الصفحة الرئيسية أو البروفايل لمجتمع مجرّة</span>
+                  </div>
+
+                  <!-- Facebook Input -->
+                  <div class="form-group-executive">
+                    <label for="cfg-admin-fb">
+                      <i class="fa-brands fa-facebook" style="color: #1877f2;"></i> صفحة فيسبوك الرسمية
+                    </label>
+                    <div class="input-with-action">
+                      <input type="text" id="cfg-admin-fb" value="" placeholder="https://www.facebook.com/majarracommunity" dir="ltr" class="form-control-luxury" oninput="updateLiveFooterPreview()">
+                      <button type="button" class="input-action-btn" onclick="testFbLink()" title="زيارة الصفحة">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> زيارة
+                      </button>
+                    </div>
+                    <span class="field-hint">اختياري - يظهر كقناة تواصل داعمة في المركز</span>
+                  </div>
+
+                  <!-- Telegram Channel Input -->
+                  <div class="form-group-executive">
+                    <label for="cfg-admin-telegram">
+                      <i class="fa-brands fa-telegram" style="color: #229ed9;"></i> قناة التلغرام الرسمية (Majarra Telegram)
+                    </label>
+                    <div class="input-with-action">
+                      <input type="text" id="cfg-admin-telegram" value="https://t.me/majarracommunity" dir="ltr" class="form-control-luxury">
+                      <button type="button" class="input-action-btn" onclick="testTelegramLink()" title="فتح القناة">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> فتح
+                      </button>
+                    </div>
+                    <span class="field-hint">اختياري - لنشر الفعاليات والتنبيهات المباشرة للمستفيدين</span>
+                  </div>
+                </div>
+              </div>
+
             </div>
 
-            <form id="settingsContactForm" onsubmit="saveContactSettings(event)" style="padding: 10px 0;">
-              <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                <div class="form-group">
-                  <label for="cfg-admin-phone"><i class="fa-brands fa-whatsapp"></i> رقم الواتساب المعتمد *</label>
-                  <input type="text" id="cfg-admin-phone" value="+90 538 506 29 89" required dir="ltr" class="form-control">
+            <!-- CARD 3: LIVE FOOTER PREVIEW (SOLVES THE VOID COMPLETELY & PROVIDES INSTANT FEEDBACK) -->
+            <div class="settings-card-executive" style="margin-top: 20px;">
+              <div class="card-executive-header">
+                <div class="card-header-icon-badge" style="background: rgba(234, 179, 8, 0.15); color: #facc15;">
+                  <i class="fa-solid fa-desktop"></i>
                 </div>
-                <div class="form-group">
-                  <label for="cfg-admin-email"><i class="fa-solid fa-envelope"></i> البريد الإلكتروني المعتمد *</label>
-                  <input type="email" id="cfg-admin-email" value="majarracommunity@gmail.com" required dir="ltr" class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-admin-insta"><i class="fa-brands fa-instagram"></i> رابط صفحة الإنستغرام الرسمية *</label>
-                  <input type="text" id="cfg-admin-insta" value="https://www.instagram.com/majarracommunity/" required dir="ltr" class="form-control">
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-admin-fb"><i class="fa-brands fa-facebook"></i> رابط صفحة الفيسبوك</label>
-                  <input type="text" id="cfg-admin-fb" value="" placeholder="https://www.facebook.com/..." dir="ltr" class="form-control">
+                <div style="flex: 1;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <h3 class="card-executive-title">المعاينة الحية لتذييل الموقع الرسمي (Live Footer Preview)</h3>
+                    <span class="badge-live-sync"><span class="live-dot"></span> معاينة تفاعلية حية</span>
+                  </div>
+                  <p class="card-executive-desc">محاكاة فورية لما يظهر للزوار في أسفل الموقع الرئيسي وصفحات حجز القاعات ومحطات الـ PC، متوافقة 100% مع الهوية الأحادية النظيفة (Monochrome Luxury)</p>
                 </div>
               </div>
 
-              <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);">
-                <button type="submit" class="settings-btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث معلومات التواصل</button>
+              <div class="live-footer-preview-box">
+                <div class="footer-preview-container">
+                  <div class="footer-preview-brand">
+                    <img src="assets/majarra_official_icon.png" alt="Majarra Logo" class="preview-logo" onerror="this.src='favicon-64.png'">
+                    <div>
+                      <span class="preview-title">مركز مجرّة المجتمعي</span>
+                      <span class="preview-tagline">فضاء الإبداع والعمل التشاركي</span>
+                    </div>
+                  </div>
+                  
+                  <div class="footer-preview-action-icons">
+                    <!-- 4 Monochrome Luxury Icons -->
+                    <a href="#" id="preview-btn-wa" class="preview-mono-btn" target="_blank" title="WhatsApp">
+                      <i class="fa-brands fa-whatsapp"></i>
+                    </a>
+                    <a href="#" id="preview-btn-email" class="preview-mono-btn" target="_blank" title="Email">
+                      <i class="fa-solid fa-envelope"></i>
+                    </a>
+                    <a href="#" id="preview-btn-insta" class="preview-mono-btn" target="_blank" title="Instagram">
+                      <i class="fa-brands fa-instagram"></i>
+                    </a>
+                    <a href="#" id="preview-btn-maps" class="preview-mono-btn" target="_blank" title="Location">
+                      <i class="fa-solid fa-location-dot"></i>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="footer-preview-meta-row">
+                  <span id="preview-phone-text" dir="ltr" style="display: inline-flex; align-items: center; gap: 6px;"><i class="fa-brands fa-whatsapp" style="color: #22c55e;"></i> +90 501 647 72 28</span>
+                  <span class="meta-sep">•</span>
+                  <span id="preview-email-text"><i class="fa-solid fa-envelope" style="color: #38bdf8;"></i> majarracommunity@gmail.com</span>
+                  <span class="meta-sep">•</span>
+                  <span id="preview-hours-text"><i class="fa-regular fa-clock" style="color: #facc15;"></i> السبت — الخميس (9:00 ص - 10:00 م)</span>
+                </div>
               </div>
-            </form>
-          </div>
+
+              <!-- Action Save Bar -->
+              <div class="card-executive-footer">
+                <div class="save-status-info">
+                  <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
+                  <span>أي تغيير تحفظه هنا ينعكس فورياً في كافة صفحات الموقع وسندات الحجز.</span>
+                </div>
+                <button type="submit" class="settings-btn-primary" style="padding: 10px 24px; font-weight: 800; font-size: 0.92rem;">
+                  <i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث معلومات التواصل
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
 
         <!-- SUBTAB 5: POLICIES & RECEIPTS -->
         <div id="subtab-panel-policies" class="subtab-content-panel" style="display: none;">
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h2 class="settings-card-title"><i class="fa-solid fa-file-lines"></i> الشروط وسياسة الإلغاء وسندات الحجز A4</h2>
-              <p class="settings-card-desc">يمكنك التعديل على شروط الحجز، سياسة الإلغاء، والنص الذي يطبع في أسفل سند وإيصال الحجز المعتمد للعميل.</p>
+          <div class="settings-card-executive">
+            <div class="card-executive-header">
+              <div class="card-header-icon-badge" style="background: rgba(192, 132, 252, 0.15); color: #c084fc;">
+                <i class="fa-solid fa-file-contract"></i>
+              </div>
+              <div>
+                <h3 class="card-executive-title">الشروط وسياسة الإلغاء وسندات الحجز الرسمية</h3>
+                <p class="card-executive-desc">التعديل على شروط الحجز العامة، سياسة الإلغاء، والنص التوثيقي المعتمد أسفل سندات الحجز الرسمية (A4 Receipt).</p>
+              </div>
             </div>
 
-            <form id="settingsPoliciesForm" onsubmit="savePoliciesSettings(event)" style="padding: 10px 0;">
-              <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-policy-terms">شروط وأحكام الحجز العامة (تظهر قبل إرسال الطلب) *</label>
-                  <textarea id="cfg-policy-terms" rows="4" style="line-height: 1.6;" required class="form-control">1. يرجى التزام المواعيد المحددة لبدء وانتهاء الحجز.
+            <form id="settingsPoliciesForm" onsubmit="savePoliciesSettings(event)">
+              <!-- Section 1: Scheduling Rules & Sequential IDs -->
+              <div style="background: rgba(8, 12, 22, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 18px; margin-bottom: 20px;">
+                <div style="font-weight: 800; font-size: 0.94rem; color: #38bdf8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-calendar-check"></i>
+                  <span>ضوابط مهل الحجز وبادئة الأرقام التسلسلية الرسمية</span>
+                </div>
+                <div class="settings-grid-two-col">
+                  <div class="form-group-executive">
+                    <label for="cfg-policy-max-advance-days">
+                      <i class="fa-solid fa-calendar-day" style="color: #38bdf8;"></i> أقصى مهلة للحجز المسبق (بالأيام) *
+                    </label>
+                    <input type="number" id="cfg-policy-max-advance-days" min="0" max="365" value="10" required class="form-control-luxury">
+                    <span class="field-hint">الحد الأقصى لعدد الأيام المسموح بحجزها مقدماً (القيمة 0 تعني حجز مفتوح في أي موعد مستقبلي دون سقف).</span>
+                  </div>
+
+                  <div class="form-group-executive">
+                    <label for="cfg-policy-min-notice-hours">
+                      <i class="fa-solid fa-hourglass-half" style="color: #facc15;"></i> الحد الأدنى للإشعار المسبق (بالساعات) *
+                    </label>
+                    <input type="number" id="cfg-policy-min-notice-hours" min="0" max="72" value="24" required class="form-control-luxury">
+                    <span class="field-hint">الحد الأدنى لمهلة الطلب قبل موعد الفعالية (الافتراضي 24 ساعة).</span>
+                  </div>
+
+                  <div class="form-group-executive full-width" style="grid-column: 1 / -1;">
+                    <label for="cfg-policy-booking-prefix">
+                      <i class="fa-solid fa-hashtag" style="color: #c084fc;"></i> بادئة الأرقام التسلسلية للحجوزات (Booking ID Prefix) *
+                    </label>
+                    <input type="text" id="cfg-policy-booking-prefix" value="MJR" maxlength="8" required class="form-control-luxury" style="text-transform: uppercase; font-family: monospace; font-size: 1rem; letter-spacing: 2px;">
+                    <span class="field-hint">تنتج أرقام حجوزات متسلسلة غير قابلة للتكرار بتنسيق: MJR-2026-0001 ومطابقة لسندات القبض.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section 2: General Terms & Cancellation -->
+              <div class="settings-grid-two-col">
+                <div class="form-group-executive">
+                  <label for="cfg-policy-terms">
+                    <i class="fa-solid fa-scale-balanced" style="color: #c084fc;"></i> شروط وأحكام الحجز العامة (تظهر قبل إرسال الطلب) *
+                  </label>
+                  <textarea id="cfg-policy-terms" rows="4" style="line-height: 1.6; height: auto;" required class="form-control-luxury">1. يرجى التزام المواعيد المحددة لبدء وانتهاء الحجز.
 2. الحفاظ على سلامة القاعة والتجهيزات الصوتية والضوئية.
 3. يرجى إبلاغ إدارة المركز بأي تغيير في مواعيد الحجز قبل 24 ساعة على الأقل.</textarea>
+                  <span class="field-hint">البنود النظامية التي يوافق عليها العميل قبل إتمام الحجز</span>
                 </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-policy-cancel">سياسة الإلغاء والتعديل *</label>
-                  <textarea id="cfg-policy-cancel" rows="2" required class="form-control">يمكن إلغاء أو تعديل الحجز مجاناً قبل 24 ساعة من موعد الفعالية.</textarea>
-                </div>
-                <div class="form-group full-width" style="grid-column: 1 / -1;">
-                  <label for="cfg-policy-footer">النص المطبوع في ترويسة أسفل إيصال الحجز (A4 Receipt Footer) *</label>
-                  <input type="text" id="cfg-policy-footer" value="شكراً لاختياركم مركز مجرّة المجتمعي. يتمنى لكم فريق العمل فعالية ناجحة وملهمة!" required class="form-control">
-                </div>
-              </div>
 
-              <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);">
-                <button type="submit" class="settings-btn-primary"><i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث الشروط والسياسات</button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- SUBTAB 6: PERSONAL PASSWORD SECURITY -->
-        <div id="subtab-panel-security" class="subtab-content-panel" style="display: none;">
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h2 class="settings-card-title"><i class="fa-solid fa-key"></i> تغيير كلمة المرور الخاصة بحسابك الشخصي</h2>
-              <p class="settings-card-desc">تم إلغاء كافة كلمات المرور العامة الموحدة؛ لكل مستخدم بريد إلكتروني وكلمة مرور مستقلة خاصة به.</p>
-            </div>
-
-            <form id="changeOwnPasswordForm" onsubmit="handleChangeOwnPassword(event)" style="padding: 10px 0;">
-              <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                <div class="form-group">
-                  <label for="own-current-password">كلمة المرور الحالية *</label>
-                  <input type="password" id="own-current-password" placeholder="أدخل كلمة المرور الحالية" required class="form-control">
-                </div>
-                <div class="form-group">
-                  <label for="own-new-password">كلمة المرور الجديدة (6 أحرف على الأقل) *</label>
-                  <input type="password" id="own-new-password" placeholder="أدخل كلمة المرور الجديدة" minlength="6" required class="form-control">
-                </div>
-                <div class="form-group">
-                  <label for="own-confirm-password">تأكيد كلمة المرور الجديدة *</label>
-                  <input type="password" id="own-confirm-password" placeholder="أعد إدخال كلمة المرور الجديدة" minlength="6" required class="form-control">
+                <div class="form-group-executive">
+                  <label for="cfg-policy-cancel">
+                    <i class="fa-solid fa-clock-rotate-left" style="color: #facc15;"></i> سياسة الإلغاء والتعديل الرسمية *
+                  </label>
+                  <textarea id="cfg-policy-cancel" rows="4" style="line-height: 1.6; height: auto;" required class="form-control-luxury">يمكن إلغاء أو تعديل الحجز مجاناً قبل 24 ساعة من موعد الفعالية.</textarea>
+                  <span class="field-hint">توضح المهل الزمنية وضوابط استرداد الرسوم أو نقل الموعد</span>
                 </div>
               </div>
 
-              <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="submit" class="settings-btn-primary"><i class="fa-solid fa-shield-halved"></i> تحديث كلمة المرور الخاصة بي</button>
-                <button type="button" class="settings-btn-outline" onclick="switchSettingsSubTab('users')"><i class="fa-solid fa-users"></i> إدارة حسابات المستخدمين</button>
-              </div>
-            </form>
-          </div>
+              <!-- Section 3: Finance, KDV & Voucher Signatures -->
+              <div style="margin-top: 20px; background: rgba(8, 12, 22, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 18px; margin-bottom: 20px;">
+                <div style="font-weight: 800; font-size: 0.94rem; color: #10b981; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-file-invoice-dollar"></i>
+                  <span>المالية وضريبة القيمة المضافة KDV وسندات القبض المعتمدة</span>
+                </div>
+                <div class="settings-grid-two-col">
+                  <div class="form-group-executive">
+                    <label for="cfg-finance-tax-enabled">
+                      <i class="fa-solid fa-toggle-on" style="color: #10b981;"></i> احتساب ضريبة القيمة المضافة KDV في السندات *
+                    </label>
+                    <select id="cfg-finance-tax-enabled" class="form-control-luxury">
+                      <option value="true">مفعلة (إظهار سطر الضريبة في السند والجدول المالي)</option>
+                      <option value="false">معطلة (السعر الصافي فقط بدون بند الضريبة)</option>
+                    </select>
+                    <span class="field-hint">التحكم في ظهور حقل الضريبة في سند الحجز A4 الرسمي.</span>
+                  </div>
 
-          <!-- GEMINI AI EXECUTIVE ASSISTANT SETTINGS CARD (OWNER ONLY) -->
-          <div class="settings-card" id="gemini-api-key-settings-card" style="margin-top: 24px; border: 1px solid rgba(163, 103, 220, 0.35); background: linear-gradient(135deg, rgba(16, 28, 48, 0.6), rgba(116, 33, 77, 0.15));">
-            <div class="settings-card-header">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                <h2 class="settings-card-title" style="color: #c084fc; display: flex; align-items: center; gap: 10px;">
-                  <i class="fa-solid fa-wand-magic-sparkles"></i> إعدادات مساعد مجرّة الذكي (Gemini API Engine)
-                </h2>
-                <span id="gemini-api-status-badge" class="badge-subtle-neutral" style="padding: 4px 12px; border-radius: 8px; font-weight: 700;">
-                  <i class="fa-solid fa-circle-notch fa-spin"></i> جاري فحص الحالة...
-                </span>
-              </div>
-              <p class="settings-card-desc">إدارة وتحديث مفتاح Google Gemini API لتشغيل محرك الذكاء الاصطناعي لمساعد مجرّة لكافة أعضاء الفريق. (خاص بالمالك الرئيسي فقط).</p>
-            </div>
+                  <div class="form-group-executive">
+                    <label for="cfg-finance-kdv-rate">
+                      <i class="fa-solid fa-percent" style="color: #38bdf8;"></i> نسبة ضريبة القيمة المضافة KDV (%) *
+                    </label>
+                    <input type="number" id="cfg-finance-kdv-rate" min="0" max="100" step="0.5" value="20" required class="form-control-luxury">
+                    <span class="field-hint">النسبة المعتمدة في تركيا (الافتراضي 20%).</span>
+                  </div>
 
-            <div style="padding: 10px 0;">
-              <div class="form-group" style="margin-bottom: 16px;">
-                <label for="setting-gemini-api-key" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; color: #f1f5f9;">
-                  <span>مفتاح Gemini API Key</span>
-                  <span id="gemini-key-masked-display" style="font-family: monospace; font-size: 0.8rem; color: #94a3b8;"></span>
+                  <div class="form-group-executive">
+                    <label for="cfg-finance-tax-mode">
+                      <i class="fa-solid fa-calculator" style="color: #c084fc;"></i> طريقة تطبيق الضريبة *
+                    </label>
+                    <select id="cfg-finance-tax-mode" class="form-control-luxury">
+                      <option value="exclusive">ضريبة مضافة إضافية (+ KDV فوق السعر الأساسي)</option>
+                      <option value="inclusive">شاملة للضريبة (الضريبة متضمنة ضمن إجمالي السعر)</option>
+                    </select>
+                    <span class="field-hint">طريقة تفقيط واحتساب الضريبة في السند الرسمي.</span>
+                  </div>
+
+                  <div class="form-group-executive">
+                    <label for="cfg-finance-currency">
+                      <i class="fa-solid fa-coins" style="color: #facc15;"></i> عملة التعامل الرسمية *
+                    </label>
+                    <input type="text" id="cfg-finance-currency" value="TL" required class="form-control-luxury">
+                    <span class="field-hint">رمز العملة المعتمد في السندات والحسابات (مثل TL أو ₺).</span>
+                  </div>
+
+                  <div class="form-group-executive">
+                    <label for="cfg-finance-signatory-title">
+                      <i class="fa-solid fa-stamp" style="color: #fb923c;"></i> مسمى توقيع المركز في السند الرسمي *
+                    </label>
+                    <input type="text" id="cfg-finance-signatory-title" value="توقيع وختم مركز مجرة" required class="form-control-luxury">
+                    <span class="field-hint">يظهر فوق خانة الختم والتوقيع الرسمي لجهة الإدارة بالأسفل.</span>
+                  </div>
+
+                  <div class="form-group-executive">
+                    <label for="cfg-finance-client-signatory-title">
+                      <i class="fa-solid fa-signature" style="color: #60a5fa;"></i> مسمى توقيع المستأجر / الجهة المفوضة *
+                    </label>
+                    <input type="text" id="cfg-finance-client-signatory-title" value="توقيع المسؤول المفوض" required class="form-control-luxury">
+                    <span class="field-hint">يظهر فوق خانة توقيع واستلام العميل أو ممثل المنظمة.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- A4 Receipt Footer Simulation Card -->
+              <div style="margin-top: 20px; background: rgba(8, 12, 22, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 18px;">
+                <label for="cfg-policy-footer" style="display: flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 700; color: #cbd5e1; margin-bottom: 8px;">
+                  <i class="fa-solid fa-receipt" style="color: #38bdf8;"></i> النص المطبوع في أسفل سند الحجز المعتمد للعميل (A4 Receipt Footer) *
                 </label>
-                <div style="position: relative; display: flex; align-items: center;">
-                  <input type="password" id="setting-gemini-api-key" class="form-control" placeholder="AIzaSy..." style="width: 100%; padding-left: 45px; font-family: monospace; font-size: 0.9rem;" autocomplete="off">
-                  <button type="button" id="btnToggleGeminiKeyVisibility" onclick="toggleGeminiKeyVisibility()" style="position: absolute; left: 10px; background: none; border: none; color: #94a3b8; cursor: pointer; padding: 6px; font-size: 1rem;" title="إظهار / إخفاء المفتاح">
-                    <i class="fa-solid fa-eye" id="iconGeminiEye"></i>
-                  </button>
+                <input type="text" id="cfg-policy-footer" value="شكراً لاختياركم مركز مجرّة المجتمعي. يتمنى لكم فريق العمل فعالية ناجحة وملهمة!" required class="form-control-luxury" oninput="if(document.getElementById('receipt-footer-live-text')) document.getElementById('receipt-footer-live-text').textContent = this.value">
+                <span class="field-hint">يظهر هذا النص الترحيبي والتأكيدي رسمياً في تذييل ملف الـ PDF وسند الطباعة</span>
+
+                <!-- Simulated Receipt Strip -->
+                <div style="margin-top: 14px; padding: 12px 16px; background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 10px; text-align: center;">
+                  <span style="font-size: 0.72rem; color: #64748b; display: block; margin-bottom: 4px;">— معاينة مباشرة لتذييل سند الحجز A4 —</span>
+                  <span id="receipt-footer-live-text" style="font-size: 0.84rem; color: #e2e8f0; font-weight: 600;">شكراً لاختياركم مركز مجرّة المجتمعي. يتمنى لكم فريق العمل فعالية ناجحة وملهمة!</span>
                 </div>
-                <small style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 6px;">
-                  يتم حفظ المفتاح بصورة مشفرة في قاعدة بيانات النظام واستخدامه لتنفيذ كافة عمليات مساعد مجرّة الذكي.
-                </small>
               </div>
 
-              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
-                <button type="button" class="settings-btn-primary" id="btnSaveGeminiKey" onclick="saveGeminiApiKey()" style="background: linear-gradient(135deg, #74214D, #a367dc); border: none;">
-                  <i class="fa-solid fa-floppy-disk"></i> حفظ المفتاح
-                </button>
-                <button type="button" class="settings-btn-outline" id="btnTestGeminiKey" onclick="testGeminiApiKey()">
-                  <i class="fa-solid fa-bolt"></i> اختبار الاتصال الآن
+              <div class="card-executive-footer">
+                <div class="save-status-info">
+                  <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
+                  <span>تحديث فوري ينعكس على نماذج الحجز وسندات الـ PDF المطابقة.</span>
+                </div>
+                <button type="submit" class="settings-btn-primary" style="padding: 10px 24px; font-weight: 800; font-size: 0.92rem;">
+                  <i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث الشروط والسياسات والضريبة
                 </button>
               </div>
-            </div>
+            </form>
           </div>
         </div>
 
-        <!-- SUBTAB 7: SITE BACKUP & ZIP MANAGEMENT -->
-        <div id="subtab-panel-backup" class="subtab-content-panel" style="display: none;">
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                <h2 class="settings-card-title"><i class="fa-solid fa-box"></i> حزمة النسخة الاحتياطية الشاملة للموقع (ZIP)</h2>
-                <span class="badge-subtle-neutral">
-                  <i class="fa-solid fa-rotate fa-spin" style="--fa-animation-duration: 8s;"></i> التحديث التلقائي مفعّل (كل 10 دقائق)
-                </span>
+        <!-- SUBTAB 6: DYNAMIC FORMS & PUBLIC EVENT REGISTRATION -->
+        <div id="subtab-panel-forms" class="subtab-content-panel" style="display: none; margin-top: 24px;">
+          <div class="settings-card-executive">
+            <div class="card-executive-header">
+              <div class="card-header-icon-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">
+                <i class="fa-solid fa-list-check"></i>
               </div>
-              <p class="settings-card-desc">تتضمّن النسخة كامل كود الموقع، الصفحات، التصاميم، وقاعدة البيانات المباشرة. يتم إعادة حزمها وتحديثها تلقائياً بالخلفية كل 10 دقائق وبشكل فورى عند الطلب.</p>
+              <div>
+                <h3 class="card-executive-title">إدارة الاستمارات والفعاليات العامة (Dynamic Forms Manager)</h3>
+                <p class="card-executive-desc">التحكم بحالة الاستمارات العامة، تفعيل/تعطيل استقبال الطلبات، والبريد المعتمد لاستلام التنبيهات.</p>
+              </div>
             </div>
 
-            <div style="background: rgba(11, 18, 32, 0.75); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);">
-              <div>
-                <div style="font-weight: 700; color: #f8fafc; font-size: 1rem; margin-bottom: 6px;">
-                  <i class="fa-solid fa-file-zipper" style="color: #94a3b8; margin-left: 8px;"></i>
-                  <span id="backup-filename-display">majarra-site-latest.zip</span>
+            <form id="settingsFormsForm" onsubmit="saveFormsSettings(event)">
+              <!-- Form 1: Share Your Idea -->
+              <div style="background: rgba(8, 12, 22, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 18px; margin-bottom: 18px;">
+                <div style="font-weight: 800; font-size: 0.94rem; color: #facc15; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-lightbulb"></i> 1. استمارة "شارك فكرتــك مع مركز مجرة" (/e/share-your-idea)
                 </div>
-                <div style="font-size: 0.82rem; color: #94a3b8; display: flex; gap: 16px; flex-wrap: wrap;">
-                  <span><i class="fa-solid fa-hard-drive"></i> الحجم: <strong id="backup-size-display" style="color: #f1f5f9;">-- MB</strong></span>
-                  <span><i class="fa-solid fa-clock"></i> آخر تحديث: <strong id="backup-date-display" style="color: #f1f5f9;">--</strong></span>
+                <div class="settings-grid-two-col">
+                  <div class="form-group-executive">
+                    <label for="cfg-form-idea-active">حالة الاستمارة *</label>
+                    <select id="cfg-form-idea-active" class="form-control-luxury">
+                      <option value="true">مفعلة وتستقبل الاقتراحات والطلبات ✅</option>
+                      <option value="false">معطلة مؤقتاً ⚠️</option>
+                    </select>
+                  </div>
+                  <div class="form-group-executive">
+                    <label for="cfg-form-idea-email">البريد الإلكتروني لتلقي التنبيهات والطلبات *</label>
+                    <input type="email" id="cfg-form-idea-email" value="majarracommunity@gmail.com" required dir="ltr" class="form-control-luxury">
+                  </div>
+                  <div class="form-group-executive" style="grid-column: 1 / -1;">
+                    <label for="cfg-form-idea-title">عنوان الاستمارة المعلن *</label>
+                    <input type="text" id="cfg-form-idea-title" value="شارك فكرتــك مع مركز مــجرة المجتمعي" required class="form-control-luxury">
+                  </div>
+                  <div class="form-group-executive" style="grid-column: 1 / -1;">
+                    <label for="cfg-form-idea-subtitle">الرسالة والمقدمة التعريفية للاستمارة *</label>
+                    <input type="text" id="cfg-form-idea-subtitle" value="هل لديك مهارة، أو فكرة لورشة، تدريب، محاضرة، نادي، جلسة حوارية، فعالية أو مبادرة يمكن أن تضيف قيمة لمجتمع مجرة؟" required class="form-control-luxury">
+                  </div>
                 </div>
               </div>
-              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="button" class="settings-btn-primary" onclick="repackageSiteZip()">
+
+              <!-- Form 2: Workshop Lead Generation -->
+              <div style="background: rgba(8, 12, 22, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 18px; margin-bottom: 18px;">
+                <div style="font-weight: 800; font-size: 0.94rem; color: #38bdf8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-chalkboard-user"></i> 2. استمارة "ورشة العمل والتدريب" (/e/workshop-lead-generation)
+                </div>
+                <div class="settings-grid-two-col">
+                  <div class="form-group-executive">
+                    <label for="cfg-form-workshop-active">حالة التسجيل بالورشة *</label>
+                    <select id="cfg-form-workshop-active" class="form-control-luxury">
+                      <option value="true">التسجيل مفتوح ✅</option>
+                      <option value="false">التسجيل مغلق (مكتمل العدد) ⚠️</option>
+                    </select>
+                  </div>
+                  <div class="form-group-executive">
+                    <label for="cfg-form-workshop-seats">الحد الأقصى للمقاعد المتاحة *</label>
+                    <input type="number" id="cfg-form-workshop-seats" value="30" min="1" required class="form-control-luxury">
+                  </div>
+                  <div class="form-group-executive" style="grid-column: 1 / -1;">
+                    <label for="cfg-form-workshop-title">عنوان الفعالية / الورشة *</label>
+                    <input type="text" id="cfg-form-workshop-title" value="ورشة العمل والتدريب التفاعلي" required class="form-control-luxury">
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-executive-footer">
+                <a href="/e/share-your-idea" target="_blank" class="input-action-btn">
+                  <i class="fa-solid fa-up-right-from-square"></i> معاينة استمارة شارك فكرتك
+                </a>
+                <button type="submit" class="settings-btn-primary" style="padding: 10px 24px; font-weight: 800; font-size: 0.92rem;">
+                  <i class="fa-solid fa-floppy-disk"></i> حفظ وتحديث إعدادات الاستمارات
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- SUBTAB 8: SYSTEM BACKUP & DATA PROTECTION (النسخ الاحتياطي للنظام) -->
+        <div id="subtab-panel-backup" class="subtab-content-panel" style="display: none;">
+          <div class="settings-card-executive">
+            <div class="card-executive-header">
+              <div class="card-header-icon-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
+                <i class="fa-solid fa-file-zipper"></i>
+              </div>
+              <div>
+                <h3 class="card-executive-title">النسخ الاحتياطي الشامل وحفظ بيانات الموقع (System Backup)</h3>
+                <p class="card-executive-desc">تتضمن الحزمة قاعدة بيانات SQLite المباشرة، جميع المرفقات، الحسابات، وإعدادات النظام لحمايتها من أي فقدان.</p>
+              </div>
+            </div>
+
+            <!-- Backup Status Box -->
+            <div style="background: rgba(8, 12, 22, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 24px; margin-bottom: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px;">
+              <div>
+                <div style="font-weight: 800; color: #ffffff; font-size: 1.15rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">
+                  <i class="fa-solid fa-file-shield" style="color: #10b981; font-size: 1.3rem;"></i>
+                  <span id="backup-filename-display" dir="ltr">majarra-site-latest.zip</span>
+                </div>
+                <div style="font-size: 0.88rem; color: #94a3b8; display: flex; gap: 20px; flex-wrap: wrap;">
+                  <span><i class="fa-solid fa-hard-drive" style="color: #38bdf8;"></i> حجم الحزمة: <strong id="backup-size-display" style="color: #facc15;">-- MB</strong></span>
+                  <span><i class="fa-solid fa-clock-rotate-left" style="color: #c084fc;"></i> آخر تحديث للنسخة: <strong id="backup-date-display" style="color: #ffffff;">--</strong></span>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <button type="button" class="input-action-btn" onclick="repackageSiteZip()" style="padding: 10px 20px; font-weight: 700; background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); color: #34d399;">
                   <i class="fa-solid fa-arrows-rotate"></i> تحديث وإعادة حزم النسخة
                 </button>
-                <button type="button" class="settings-btn-outline" onclick="downloadSiteBackupZip()">
+                <button type="button" class="settings-btn-primary" onclick="downloadSiteBackupZip()" style="padding: 10px 22px; font-weight: 800; background: linear-gradient(135deg, #6366f1, #4f46e5);">
                   <i class="fa-solid fa-download"></i> تحميل ملف ZIP الآن
                 </button>
-                <button type="button" class="settings-btn-outline" style="border-color: rgba(244, 63, 94, 0.4); color: #fb7185;" onclick="restoreSiteBackup()">
-                  <i class="fa-solid fa-clock-rotate-left"></i> استعادة النسخة الاحتياطية
+                <button type="button" class="input-action-btn" onclick="restoreSiteBackup()" style="padding: 10px 20px; font-weight: 700; background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.3); color: #fb7185;">
+                  <i class="fa-solid fa-rotate-left"></i> استعادة نسخة سابقة
                 </button>
               </div>
             </div>
 
-            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 14px; font-size: 0.82rem; color: #cbd5e1; display: flex; align-items: flex-start; gap: 10px;">
-              <i class="fa-solid fa-circle-info" style="font-size: 1.1rem; margin-top: 2px; color: #94a3b8;"></i>
-              <div>
-                <strong>تنويه أمان وتكامل:</strong>
-                يتم تحديث هذا الملف وحزمه تلقائياً كلما تم تعديل بيانات أو استمارات أو إعدادات في الموقع. يمكنك أيضاً النقر فوق زر <strong>تحديث وإعادة حزم النسخة</strong> لتوليد أحدث نسخة فورية ومباشرة في أي وقت.
+            <!-- Helpful Info Alert -->
+            <div style="background: rgba(16, 185, 129, 0.06); border: 1px dashed rgba(16, 185, 129, 0.3); border-radius: 14px; padding: 18px 20px; display: flex; align-items: flex-start; gap: 14px;">
+              <i class="fa-solid fa-circle-check" style="color: #10b981; font-size: 1.3rem; margin-top: 3px;"></i>
+              <div style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.7;">
+                <strong style="color: #34d399;">تلقائية وأمان دائم:</strong>
+                يقوم خادم مجرة بحفظ نسخة احتياطية دورية كل 24 ساعة في مسار التخزين الدائم <code style="background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 6px; color: #facc15;" dir="ltr">/var/data/backups/</code>. كما يمكنك في أي وقت النقر فوق <strong>تحميل ملف ZIP الآن</strong> للاحتفاظ بنسخة على جهازك الشخصي.
               </div>
             </div>
           </div>
         </div>
-        </div> <!-- close .settings-fullwidth-wrapper -->
+
+          </div> <!-- close .settings-suite-canvas -->
+        </div> <!-- close .settings-suite-wrapper -->
 
       </div>
 
@@ -6704,7 +7355,7 @@
   <!-- COMPLETE ADMIN MODAL DIALOGS -->
   <!-- 0. MAJARRA BRANDED CONFIRMATION DIALOG -->
   <div id="majarra-confirm-modal" class="modal-backdrop" style="display: none; z-index: 1000000 !important;">
-    <div class="modal-box" style="max-width: 440px; width: 92%; padding: 28px 24px; text-align: center; border-radius: 20px; background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.95)); border: 1px solid rgba(232, 198, 119, 0.28); box-shadow: 0 25px 60px rgba(0,0,0,0.6), 0 0 30px rgba(244, 63, 94, 0.15);">
+    <div class="modal-box" style="max-width: 440px; width: 92%; padding: 28px 24px; text-align: center; border-radius: 20px; background: #131624 !important; border: 1px solid rgba(163, 103, 220, 0.45) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;">
       <div id="majarra-confirm-icon-wrap" style="width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; background: rgba(244, 63, 94, 0.12); border: 2px solid rgba(244, 63, 94, 0.3); color: #fb7185; font-size: 1.6rem; box-shadow: 0 0 20px rgba(244, 63, 94, 0.25);">
         <i id="majarra-confirm-icon" class="fa-solid fa-trash-can"></i>
       </div>
@@ -6725,9 +7376,32 @@
     </div>
   </div>
 
+  <!-- 0.0 MAJARRA BRANDED PROMPT DIALOG -->
+  <div id="majarra-prompt-modal" class="modal-backdrop" style="display: none; z-index: 1000001 !important;">
+    <div class="modal-box" style="max-width: 460px; width: 92%; padding: 28px 24px; text-align: right; border-radius: 20px; background: #131624 !important; border: 1px solid rgba(163, 103, 220, 0.45) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(163, 103, 220, 0.15); border: 1.5px solid rgba(163, 103, 220, 0.4); color: #c084fc; font-size: 1.3rem;">
+          <i id="majarra-prompt-icon" class="fa-solid fa-pen-to-square"></i>
+        </div>
+        <div>
+          <h3 id="majarra-prompt-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff;">إدخال قيمة</h3>
+          <p id="majarra-prompt-subtitle" style="margin: 4px 0 0; font-size: 0.85rem; color: #94a3b8;">يرجى كتابة القيمة المطلوبة للمتابعة</p>
+        </div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label id="majarra-prompt-label" style="display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 8px; font-weight: 600;"></label>
+        <input type="text" id="majarra-prompt-input" style="width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(11, 20, 36, 0.8); border: 1px solid rgba(163, 103, 220, 0.3); color: #ffffff; font-size: 0.95rem; outline: none; transition: border-color 0.2s;" />
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" id="majarra-prompt-cancel-btn" style="padding: 10px 20px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1; font-weight: 700; font-size: 0.9rem; cursor: pointer;">إلغاء</button>
+        <button type="button" id="majarra-prompt-ok-btn" style="padding: 10px 24px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-mauve), #7e22ce); border: 1px solid rgba(163, 103, 220, 0.4); color: #ffffff; font-weight: 800; font-size: 0.9rem; cursor: pointer; box-shadow: 0 4px 16px rgba(163, 103, 220, 0.35);">حفظ وتأكيد</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 0.1 SPECIALIZED BOOKING CONFLICT WARNING DIALOG -->
   <div id="booking-conflict-modal" class="modal-backdrop" style="display: none; z-index: 100003;">
-    <div class="modal-box" style="max-width: 520px; width: 94%; max-height: 90vh; overflow-y: auto; padding: 26px 22px; border-radius: 20px; background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.96)); border: 1.5px solid rgba(239, 68, 68, 0.45); box-shadow: 0 25px 60px rgba(0,0,0,0.7), 0 0 35px rgba(239, 68, 68, 0.22); text-align: right;">
+    <div class="modal-box" style="max-width: 520px; width: 94%; max-height: 90vh; overflow-y: auto; padding: 26px 22px; border-radius: 20px; background: #131624 !important; border: 1.5px solid rgba(163, 103, 220, 0.45) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important; text-align: right;">
       
       <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px; border-bottom: 1px solid rgba(239, 68, 68, 0.2); padding-bottom: 14px;">
         <div style="width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(239, 68, 68, 0.15); border: 1.5px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 1.5rem; box-shadow: 0 0 15px rgba(239, 68, 68, 0.25);">
@@ -7287,7 +7961,7 @@
         <div class="clean-voucher-footer">
           <div class="clean-footer-text" style="width: 100%;">
             <p><i class="fa-solid fa-location-dot"></i> يرجى الحضور قبل الموعد بـ 15 دقيقة للتجهيز وإتمام الترتيبات.</p>
-            <p><i class="fa-brands fa-whatsapp"></i> الواتساب المعتمد: <strong id="ticket-phone-display" dir="ltr">+90 538 506 29 89</strong> | البريد: <strong id="ticket-email-display" dir="ltr">majarracommunity@gmail.com</strong></p>
+            <p><i class="fa-brands fa-whatsapp"></i> الواتساب المعتمد: <strong id="ticket-phone-display" dir="ltr">+90 501 647 72 28</strong> | البريد: <strong id="ticket-email-display" dir="ltr">majarracommunity@gmail.com</strong></p>
           </div>
         </div>
       </div>
@@ -7383,7 +8057,7 @@
   </div>
 
   <!-- COMPACT MODAL: ADD / EDIT BIO WEEKLY EVENT -->
-  <div id="bio-event-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: rgba(5, 8, 18, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioEventModal()">
+  <div id="bio-event-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioEventModal()">
     <div class="modal-box" style="max-width: 500px; width: 94%; margin: auto; background: linear-gradient(145deg, #0f172a, #151f35); border: 1.5px solid rgba(232, 198, 119, 0.4); border-radius: 20px; padding: 22px 24px; box-shadow: 0 25px 70px rgba(0,0,0,0.85); position: relative;">
       
       <!-- Top Header -->
@@ -7549,7 +8223,7 @@
   </div>
 
   <!-- COMPACT MODAL: ADD / EDIT BIO LINK -->
-  <div id="bio-link-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: rgba(5, 8, 18, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioLinkModal()">
+  <div id="bio-link-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioLinkModal()">
     <div class="modal-box" style="max-width: 500px; width: 94%; margin: auto; background: linear-gradient(145deg, #0f172a, #151f35); border: 1.5px solid rgba(56, 189, 248, 0.4); border-radius: 20px; padding: 22px 24px; box-shadow: 0 25px 70px rgba(0,0,0,0.85); position: relative;">
       
       <!-- Top Header -->
@@ -7691,7 +8365,7 @@
   </div>
 
   <!-- FULL PAGE VIEW: ADD / EDIT DYNAMIC EVENT & FORM BUILDER -->
-  <div id="modal-dynamic-event-form" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 999999; background: rgba(11, 15, 25, 0.98); backdrop-filter: blur(28px); overflow-y: auto; padding: 40px 20px;">
+  <div id="modal-dynamic-event-form" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow-y: auto; padding: 40px 20px;">
     <div style="max-width: 1000px; margin: 20px auto; background: rgba(15, 23, 42, 0.96); border: 1px solid var(--brand-purple); border-radius: 24px; padding: 36px; box-shadow: 0 25px 80px rgba(0,0,0,0.85); position: relative;">
       
       <!-- Top Header Bar -->
@@ -8354,8 +9028,8 @@
   </div>
 
   <!-- Direct Reception PC Booking Modal -->
-  <div id="directPcBookingModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 100005 !important; align-items: center; justify-content: center; padding: 16px;">
-    <div style="background: #121726; border: 1px solid rgba(163, 103, 220, 0.4); border-radius: 20px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-shadow: 0 25px 60px rgba(0,0,0,0.7); position: relative;">
+  <div id="directPcBookingModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 100005 !important; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #131624 !important; border: 1px solid rgba(163, 103, 220, 0.45) !important; border-radius: 20px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important; position: relative;">
       <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, rgba(116, 33, 77, 0.3), rgba(163, 103, 220, 0.15));">
         <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px;">
           <i class="fa-solid fa-plus-circle" style="color: #c084fc;"></i>
@@ -8432,8 +9106,8 @@
   </div>
 
   <!-- Unified PC Action & WhatsApp Modal (Accept / Reject Workflow) -->
-  <div id="pcActionModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(5, 10, 20, 0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 100010 !important; align-items: center; justify-content: center; padding: 16px; direction: rtl;">
-    <div style="background: linear-gradient(145deg, #0b1329, #0f172a); border: 1px solid rgba(163, 103, 220, 0.35); border-radius: 24px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-shadow: 0 25px 65px rgba(0,0,0,0.85), 0 0 35px rgba(163, 103, 220, 0.2); position: relative;">
+  <div id="pcActionModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 100010 !important; align-items: center; justify-content: center; padding: 16px; direction: rtl;">
+    <div style="background: #131624 !important; border: 1px solid rgba(163, 103, 220, 0.45) !important; border-radius: 24px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important; position: relative;">
       
       <!-- VIEW 1: CONFIRMATION PHASE -->
       <div id="pc-action-confirm-view">
@@ -8563,8 +9237,8 @@
   </div>
 
   <!-- PC Workstations Status & Maintenance Modal (Modal/Popover) -->
-  <div id="pcMaintenanceModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 100005 !important; align-items: center; justify-content: center; padding: 16px;">
-    <div style="background: #121726; border: 1px solid rgba(163, 103, 220, 0.4); border-radius: 20px; width: 100%; max-width: 580px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); overflow-y: auto; max-height: 92vh;">
+  <div id="pcMaintenanceModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 100005 !important; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #131624 !important; border: 1px solid rgba(163, 103, 220, 0.45) !important; border-radius: 20px; width: 100%; max-width: 580px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important; overflow-y: auto; max-height: 92vh;">
       <div style="padding: 18px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, rgba(116, 33, 77, 0.3), rgba(163, 103, 220, 0.15)); position: sticky; top: 0; z-index: 1;">
         <div>
           <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px;">
@@ -8588,8 +9262,8 @@
   </div>
 
   <!-- PC Booking Details Modal -->
-  <div id="pcBookingDetailsModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 100005 !important; align-items: center; justify-content: center; padding: 16px;">
-    <div style="background: #121726; border: 1px solid rgba(163, 103, 220, 0.4); border-radius: 20px; width: 100%; max-width: 520px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); overflow-y: auto; max-height: 92vh;">
+  <div id="pcBookingDetailsModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 100005 !important; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #131624 !important; border: 1px solid rgba(163, 103, 220, 0.45) !important; border-radius: 20px; width: 100%; max-width: 520px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important; overflow-y: auto; max-height: 92vh;">
       <div style="padding: 18px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, rgba(116, 33, 77, 0.3), rgba(163, 103, 220, 0.15));">
         <div style="display: flex; align-items: center; gap: 10px;">
           <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(163, 103, 220, 0.15); border: 1px solid rgba(163, 103, 220, 0.3); display: flex; align-items: center; justify-content: center;">
@@ -9517,6 +10191,7 @@
     }
 
     // Consolidated Master Settings Switcher (Horizontal Segmented Tab Bar)
+    // Consolidated Master Settings Switcher (Horizontal Executive Segmented Tab Bar)
     function switchSettingsMasterTab(targetKey) {
       const isOwner = !window._simulatingUser && ((typeof isSystemCreatorLoggedIn === 'function' && isSystemCreatorLoggedIn()) ||
         String(window.currentLoggedAdminUser?.email || localStorage.getItem('admin_username') || localStorage.getItem('adminEmail') || '').toLowerCase().trim() === OWNER_MASTER_EMAIL);
@@ -9540,65 +10215,59 @@
 
       // Key normalization map
       const keyMap = {
+        site: 'site',
+        identity: 'site',
+        branding: 'site',
+        general: 'site',
+        info: 'site',
+        contact: 'contact',
+        social: 'contact',
+        channels: 'contact',
+        footer: 'contact',
         pricing: 'pricing',
         halls: 'pricing',
         packages: 'pricing',
         rates: 'pricing',
+        'pc-settings': 'pc-settings',
+        pc: 'pc-settings',
+        workstations: 'pc-settings',
         'booking-fields': 'booking-fields',
         booking_fields: 'booking-fields',
         fields: 'booking-fields',
         questions: 'booking-fields',
-        'pc-settings': 'pc-settings',
-        pc: 'pc-settings',
-        workstations: 'pc-settings',
-        contact: 'contact',
-        social: 'contact',
-        identity: 'identity',
-        site: 'identity',
-        logo: 'identity',
-        receipt: 'identity',
         policies: 'policies',
         terms: 'policies',
         forms: 'policies',
+        receipt: 'policies',
         team: 'team',
         users: 'team',
-        security: 'security',
-        backup: 'security',
+        staff: 'team',
+        backup: 'backup',
+        security: 'backup',
+        zip: 'backup',
         audit: 'audit',
-        settings: 'contact',
-        general: 'contact'
+        logs: 'audit'
       };
 
       const hasFullAdminPower = isOwner || role === 'superadmin' || role === 'admin';
 
       let resolved = keyMap[targetKey];
       if (!resolved) {
-        resolved = canAccessSettings ? 'contact' : (canAccessTeam ? 'team' : (canAccessHalls ? 'pricing' : 'contact'));
+        resolved = canAccessSettings ? 'site' : (canAccessTeam ? 'team' : (canAccessHalls ? 'pricing' : 'site'));
       }
 
       // Check whether target section is allowed
       if (resolved === 'pricing' && !canAccessHalls) {
-        if (!canAccessSettings && !canAccessTeam) {
-          if (typeof autoRouteToAllowedTab === 'function') autoRouteToAllowedTab();
-          return;
-        }
-        resolved = canAccessSettings ? 'contact' : 'team';
+        resolved = canAccessSettings ? 'site' : 'team';
+      } else if (resolved === 'team' && !canAccessTeam) {
+        resolved = canAccessSettings ? 'site' : (canAccessHalls ? 'pricing' : 'site');
       } else if (resolved !== 'pricing' && resolved !== 'team' && !canAccessSettings) {
-        if (!canAccessHalls && !canAccessTeam) {
-          if (typeof autoRouteToAllowedTab === 'function') autoRouteToAllowedTab();
-          return;
-        }
-        resolved = canAccessTeam ? 'team' : 'pricing';
-      }
-
-      if (resolved === 'team' && !canAccessTeam) {
-        if (typeof Toast !== 'undefined') Toast.show('error', 'عذراً، قسم إدارة فريق العمل محجوب عن حسابك.');
-        resolved = canAccessSettings ? 'contact' : (canAccessHalls ? 'pricing' : 'contact');
+        resolved = canAccessHalls ? 'pricing' : 'team';
       }
 
       if (resolved === 'audit' && !isOwner) {
         if (typeof Toast !== 'undefined') Toast.show('error', 'عذراً، هذا القسم مخصص للإدارة العامة فقط.');
-        resolved = canAccessHalls ? 'pricing' : (canAccessSettings ? 'contact' : (canAccessTeam ? 'team' : 'pricing'));
+        resolved = canAccessSettings ? 'site' : (canAccessHalls ? 'pricing' : 'team');
       }
 
       // Hide all top-level admin views
@@ -9655,18 +10324,16 @@
 
       // Hide all sub-panels
       const allPanels = [
-        'subtab-panel-users',
-        'subtab-panel-audit',
-        'subtab-panel-halls',
-        'subtab-panel-booking-fields',
-        'subtab-panel-pc-settings',
-        'subtab-panel-packages',
         'subtab-panel-site',
         'subtab-panel-contact',
+        'subtab-panel-halls',
+        'subtab-panel-pc-settings',
+        'subtab-panel-booking-fields',
         'subtab-panel-policies',
         'subtab-panel-forms',
-        'subtab-panel-security',
-        'subtab-panel-backup'
+        'subtab-panel-users',
+        'subtab-panel-backup',
+        'subtab-panel-audit'
       ];
       allPanels.forEach(id => {
         const p = document.getElementById(id);
@@ -9677,123 +10344,157 @@
       });
 
       // Update active state on horizontal segmented tab pills
-      const pillKeys = ['pricing', 'booking-fields', 'pc-settings', 'contact', 'identity', 'policies', 'team', 'security', 'audit'];
-      pillKeys.forEach(k => {
+      const tabKeys = ['site', 'contact', 'pricing', 'pc-settings', 'booking-fields', 'policies', 'team', 'backup', 'audit'];
+      tabKeys.forEach(k => {
         const btn = document.getElementById(`tab-btn-${k}`);
         if (btn) btn.classList.toggle('active', k === resolved);
       });
 
       // Show/hide all tab buttons strictly depending on permissions
-      const showPill = (id, visible) => {
+      const showTabPill = (id, visible) => {
         const el = document.getElementById(id);
-        if (el) el.style.display = visible ? 'flex' : 'none';
+        if (el) el.style.display = visible ? 'inline-flex' : 'none';
       };
-      showPill('tab-btn-pricing', canAccessHalls);
-      showPill('tab-btn-booking-fields', canAccessSettings);
-      showPill('tab-btn-pc-settings', canAccessSettings);
-      showPill('tab-btn-contact', canAccessSettings);
-      showPill('tab-btn-identity', canAccessSettings);
-      showPill('tab-btn-policies', canAccessSettings);
-      showPill('tab-btn-security', canAccessSettings);
-      showPill('tab-btn-team', canAccessTeam);
-      showPill('tab-btn-audit', isOwner);
+      showTabPill('tab-btn-site', canAccessSettings);
+      showTabPill('tab-btn-contact', canAccessSettings);
+      showTabPill('tab-btn-pricing', canAccessHalls);
+      showTabPill('tab-btn-pc-settings', canAccessSettings);
+      showTabPill('tab-btn-booking-fields', canAccessSettings);
+      showTabPill('tab-btn-policies', canAccessSettings);
+      showTabPill('tab-btn-team', canAccessTeam);
+      showTabPill('tab-btn-backup', canAccessSettings);
+      showTabPill('tab-btn-audit', isOwner);
 
-      // Show relevant panels based on resolved master section
-      const descEl = document.getElementById('settings-active-section-desc');
-      const titleEl = document.getElementById('settings-active-section-title');
-      const breadcrumbEl = document.getElementById('settings-breadcrumb-active');
-      const breadcrumbParentEl = document.getElementById('settings-breadcrumb-parent');
-      const iconEl = document.getElementById('settings-active-icon');
-
-      if (breadcrumbParentEl) {
-        breadcrumbParentEl.textContent = (!canAccessSettings && canAccessHalls) ? 'القاعات والتجهيزات' : 'الإعدادات العامة';
-      }
-
-      const settingsMobileMap = {
-        pricing: { icon: 'fa-solid fa-tags', text: 'أسعار القاعات' },
-        'booking-fields': { icon: 'fa-solid fa-list-check', text: 'أسئلة الحجز' },
-        contact: { icon: 'fa-solid fa-address-book', text: 'قنوات التواصل' },
-        identity: { icon: 'fa-solid fa-palette', text: 'الهوية والشعار' },
-        policies: { icon: 'fa-solid fa-file-contract', text: 'الشروط والسياسات' },
-        team: { icon: 'fa-solid fa-users-gear', text: 'فريق العمل' },
-        security: { icon: 'fa-solid fa-shield-halved', text: 'النسخ والأمان' },
-        audit: { icon: 'fa-solid fa-user-shield', text: 'سجل التدقيق' }
-      };
-      if (settingsMobileMap[resolved] && typeof updateMobileSectionBadge === 'function') {
-        updateMobileSectionBadge(settingsMobileMap[resolved].icon, settingsMobileMap[resolved].text);
-      }
-
-      if (resolved === 'pricing') {
+      // Execute specific panel actions
+      if (resolved === 'site') {
+        showPanel('subtab-panel-site');
+        if (typeof applySiteSettingsToUI === 'function') applySiteSettingsToUI();
+        if (typeof fetchGeminiApiKeyStatus === 'function') fetchGeminiApiKeyStatus();
+      } else if (resolved === 'contact') {
+        showPanel('subtab-panel-contact');
+        if (typeof applySiteSettingsToUI === 'function') applySiteSettingsToUI();
+        if (typeof updateLiveFooterPreview === 'function') updateLiveFooterPreview();
+      } else if (resolved === 'pricing') {
         showPanel('subtab-panel-halls');
-        if (titleEl) titleEl.textContent = 'أسعار القاعات والتجهيزات';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'أسعار القاعات والتجهيزات';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-tags" style="color: #facc15;"></i>';
-        if (descEl) descEl.textContent = 'التحكم المباشر بأسعار الساعات للقاعات، التجهيزات، والسعات الاستيعابية المعتمدة';
         if (typeof loadTablePricesIntoUI === 'function') loadTablePricesIntoUI();
       } else if (resolved === 'booking-fields') {
         showPanel('subtab-panel-booking-fields');
-        if (titleEl) titleEl.textContent = 'إدارة وتخصيص أسئلة نموذج الحجز';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'أسئلة نموذج الحجز';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-list-check" style="color: #c084fc;"></i>';
-        if (descEl) descEl.textContent = 'تخصيص أسئلة الحجز، الفصل بين أسئلة المؤسسات والفرق التطوعية، وإضافة أو تعديل أو تعطيل أي خانة';
         if (typeof syncBookingFieldsFromServer === 'function') syncBookingFieldsFromServer();
         else if (typeof renderBookingFieldsAdminUI === 'function') renderBookingFieldsAdminUI();
         if (typeof loadRecurringCoordinationAdmin === 'function') loadRecurringCoordinationAdmin();
       } else if (resolved === 'pc-settings') {
         showPanel('subtab-panel-pc-settings');
-        if (titleEl) titleEl.textContent = 'إعدادات محطات العمل والـ PC الاحترافية';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'محطات الـ PC';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-desktop" style="color: #c084fc;"></i>';
-        if (descEl) descEl.textContent = 'أوقات العمل المتاحة للحجز، إتاحة التوزيع التلقائي للمحطات، وتحديث المواصفات الفنية الموحدة للأجهزة';
         if (typeof loadPcSettingsAdmin === 'function') loadPcSettingsAdmin();
-      } else if (resolved === 'contact') {
-        showPanel('subtab-panel-contact');
-        if (titleEl) titleEl.textContent = 'قنوات التواصل والشبكات الاجتماعية';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'قنوات التواصل والشبكات';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-address-book" style="color: #38bdf8;"></i>';
-        if (descEl) descEl.textContent = 'إدارة قنوات التواصل الرسمية: رقم الواتساب، البريد الإلكتروني، وروابط الشبكات الاجتماعية وتزامنها فورياً';
-        if (typeof applySiteSettingsToUI === 'function') applySiteSettingsToUI();
-      } else if (resolved === 'identity') {
-        showPanel('subtab-panel-site');
-        if (titleEl) titleEl.textContent = 'الهوية والشعارات وسندات القبض';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'الهوية والشعارات والإيصال';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-palette" style="color: #34d399;"></i>';
-        if (descEl) descEl.textContent = 'تخصيص هوية وشعار المركز في الموقع، وشعار سندات وإيصالات الحجز A4 الرسمية';
-        if (typeof applySiteSettingsToUI === 'function') applySiteSettingsToUI();
       } else if (resolved === 'policies') {
         showPanel('subtab-panel-policies');
         showPanel('subtab-panel-forms');
-        if (titleEl) titleEl.textContent = 'الشروط والسياسات والاستمارات';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'السياسات والاستمارات';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-file-contract" style="color: #c084fc;"></i>';
-        if (descEl) descEl.textContent = 'شروط الحجز وسياسة الإلغاء، تذييل سندات الحجز الرسمية واستمارات الفعاليات العامة';
         if (typeof applySiteSettingsToUI === 'function') applySiteSettingsToUI();
       } else if (resolved === 'team') {
         showPanel('subtab-panel-users');
-        if (titleEl) titleEl.textContent = 'فريق العمل ومصفوفة الصلاحيات (RBAC)';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'فريق العمل والصلاحيات';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-users-gear" style="color: #f59e0b;"></i>';
-        if (descEl) descEl.textContent = 'إدارة حسابات فريق العمل، مصفوفة الصلاحيات (RBAC)، وتعيين الأدوار وكلمات المرور';
         if (typeof loadAdminUsersList === 'function') loadAdminUsersList();
-      } else if (resolved === 'security') {
-        showPanel('subtab-panel-security');
+      } else if (resolved === 'backup') {
         showPanel('subtab-panel-backup');
-        if (titleEl) titleEl.textContent = 'النسخ الاحتياطي والأمان وحماية الحساب';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'النسخ الاحتياطي والأمان';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-shield-halved" style="color: #f43f5e;"></i>';
-        if (descEl) descEl.textContent = 'تحديث كلمة المرور الشخصية، وإدارة وتحميل حزمة النسخ الاحتياطي الشاملة للموقع (ZIP)';
         if (typeof loadBackupManager === 'function') loadBackupManager();
       } else if (resolved === 'audit') {
         showPanel('subtab-panel-audit');
-        if (titleEl) titleEl.textContent = 'سجل الحركات الأمني الشامل';
-        if (breadcrumbEl) breadcrumbEl.textContent = 'سجل الحركات الأمني';
-        if (iconEl) iconEl.innerHTML = '<i class="fa-solid fa-user-shield" style="color: #38bdf8;"></i>';
-        if (descEl) descEl.textContent = 'سجل رقابي مشفر لكافة العمليات الحساسة في النظام';
         if (typeof loadSystemAuditLogs === 'function') loadSystemAuditLogs();
       }
     }
 
     window.toggleSettingsLayoutMode = function() {};
+
+    // ══════════════════════════════════════════════════════════════════════
+    // EXECUTIVE SETTINGS: LIVE FOOTER PREVIEW & DIRECT CHANNEL ACTIONS
+    // ══════════════════════════════════════════════════════════════════════
+    window.updateLiveFooterPreview = function() {
+      const phoneInput = document.getElementById('cfg-admin-phone');
+      const emailInput = document.getElementById('cfg-admin-email');
+      const instaInput = document.getElementById('cfg-admin-insta');
+      const mapsInput = document.getElementById('cfg-site-maps');
+
+      const phoneVal = phoneInput ? phoneInput.value.trim() : '+90 501 647 72 28';
+      const emailVal = emailInput ? emailInput.value.trim() : 'majarracommunity@gmail.com';
+      const instaVal = instaInput ? instaInput.value.trim() : 'https://www.instagram.com/majarracommunity/';
+      const mapsVal = mapsInput ? mapsInput.value.trim() : 'https://maps.google.com/?q=Gaziantep';
+
+      const cleanDigits = phoneVal.replace(/[^0-9]/g, '');
+
+      const btnWa = document.getElementById('preview-btn-wa');
+      if (btnWa) {
+        btnWa.href = cleanDigits ? `https://wa.me/${cleanDigits}` : '#';
+        btnWa.title = `واتساب مباشر (${phoneVal})`;
+      }
+
+      const btnEmail = document.getElementById('preview-btn-email');
+      if (btnEmail) {
+        btnEmail.href = emailVal ? `mailto:${emailVal}` : '#';
+        btnEmail.title = `البريد الإلكتروني (${emailVal})`;
+      }
+
+      const btnInsta = document.getElementById('preview-btn-insta');
+      if (btnInsta) {
+        btnInsta.href = instaVal || '#';
+        btnInsta.title = `حساب الإنستغرام (${instaVal})`;
+      }
+
+      const btnMaps = document.getElementById('preview-btn-maps');
+      if (btnMaps) {
+        btnMaps.href = mapsVal || '#';
+        btnMaps.title = `الموقع الجغرافي على الخريطة`;
+      }
+
+      const phoneText = document.getElementById('preview-phone-text');
+      if (phoneText) phoneText.innerHTML = `<i class="fa-brands fa-whatsapp" style="color: #22c55e;"></i> ${phoneVal}`;
+
+      const emailText = document.getElementById('preview-email-text');
+      if (emailText) emailText.innerHTML = `<i class="fa-solid fa-envelope" style="color: #38bdf8;"></i> ${emailVal}`;
+    };
+
+    window.testWhatsAppLink = function() {
+      const phone = document.getElementById('cfg-admin-phone')?.value || '';
+      const cleanDigits = phone.replace(/[^0-9]/g, '');
+      if (cleanDigits) {
+        window.open(`https://wa.me/${cleanDigits}?text=${encodeURIComponent('مرحباً مركز مجرّة المجتمعي!')}`, '_blank');
+      } else {
+        if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى إدخال رقم هاتف صحيح أولاً');
+      }
+    };
+
+    window.testEmailLink = function() {
+      const email = document.getElementById('cfg-admin-email')?.value || '';
+      if (email) {
+        window.location.href = `mailto:${email}?subject=${encodeURIComponent('استفسار من مركز مجرّة')}`;
+      } else {
+        if (typeof Toast !== 'undefined') Toast.show('error', 'يرجى إدخال بريد إلكتروني صحيح');
+      }
+    };
+
+    window.testMapsLink = function() {
+      const maps = document.getElementById('cfg-site-maps')?.value || '';
+      if (maps) {
+        window.open(maps, '_blank');
+      } else {
+        window.open('https://maps.google.com/?q=Gaziantep', '_blank');
+      }
+    };
+
+    window.testFbLink = function() {
+      const fb = document.getElementById('cfg-admin-fb')?.value || '';
+      if (fb) {
+        window.open(fb, '_blank');
+      } else {
+        if (typeof Toast !== 'undefined') Toast.show('info', 'لم يتم تعيين رابط لصفحة الفيسبوك بعد');
+      }
+    };
+
+    window.testTelegramLink = function() {
+      const tg = document.getElementById('cfg-admin-telegram')?.value || '';
+      if (tg) {
+        window.open(tg, '_blank');
+      } else {
+        if (typeof Toast !== 'undefined') Toast.show('info', 'لم يتم تعيين رابط لقناة التلغرام بعد');
+      }
+    };
 
     // Export routing compatibility
     window.switchSettingsMasterTab = switchSettingsMasterTab;
@@ -9810,10 +10511,13 @@
       const search = (document.getElementById('team-search-input')?.value || '').trim().toLowerCase();
       const roleFilter = document.getElementById('team-role-filter')?.value || 'all';
 
+      const currentEmail = String(currentLoggedAdminUser?.email || localStorage.getItem('admin_username') || '').toLowerCase().trim();
+      const viewerIsOwner = !window._simulatingUser && ((typeof isSystemCreatorLoggedIn === 'function' && isSystemCreatorLoggedIn()) || currentEmail === OWNER_MASTER_EMAIL);
+
       const filtered = window._cachedAdminUsers.filter(u => {
         const email = String(u.email || '').toLowerCase().trim();
         const uIsOwner = Boolean(u.is_owner) || email === OWNER_MASTER_EMAIL;
-        if (uIsOwner) return false; // Strictly hidden ghost account
+        if (uIsOwner && !viewerIsOwner) return false; // Strictly hidden from other team members
 
         const name = String(u.name || '').toLowerCase();
         const userRole = (u.role || '').toLowerCase();
@@ -10112,10 +10816,10 @@
       const viewerIsOwner = !window._simulatingUser && ((typeof isSystemCreatorLoggedIn === 'function' && isSystemCreatorLoggedIn()) || currentEmail === OWNER_MASTER_EMAIL);
       const canEditTeam = viewerIsOwner || canUserEditModule('team');
 
-      // Strict ghost/stealth isolation: owner account is 100% hidden from the team cards grid everywhere
+      // Ghost/stealth isolation: owner account is only visible to the owner himself
       const safeList = (usersList || []).filter(u => {
         const uIsOwner = Boolean(u.is_owner) || String(u.email || '').toLowerCase().trim() === OWNER_MASTER_EMAIL;
-        if (uIsOwner) return false;
+        if (uIsOwner && !viewerIsOwner) return false;
         return true;
       });
 
@@ -10179,7 +10883,7 @@
         let roleTitle = 'مشاهد';
         let roleClass = 'none';
         if (uIsOwner) {
-          roleTitle = 'مدير عام (المنشئ)';
+          roleTitle = '👑 المالك والمؤسس (خاص بك)';
           roleClass = 'full';
         } else if (u.role === 'superadmin' && !isCustomPerms) {
           roleTitle = 'مدير عام';
@@ -10196,8 +10900,8 @@
         let statusHtml = '';
         if (uIsOwner) {
           statusHtml = `
-            <span style="height: 28px; padding: 0 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.28); display: inline-flex; align-items: center; gap: 5px;" title="حساب المنشئ نشط دائماً">
-              <i class="fa-solid fa-circle-check"></i> نشط
+            <span style="height: 28px; padding: 0 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.28); display: inline-flex; align-items: center; gap: 5px;" title="حساب المالك نشط وسري دائماً">
+              <i class="fa-solid fa-crown" style="color: #facc15;"></i> محمي وسيادي
             </span>
           `;
         } else if (!canEditTeam) {
@@ -10224,8 +10928,8 @@
         let summaryPillHtml = '';
         if (uIsOwner) {
           summaryPillHtml = `
-            <span class="perm-summary-pill" style="color: #4ade80; border-color: rgba(34, 197, 94, 0.25);">
-              <i class="fa-solid fa-sliders" style="font-size: 0.7rem;"></i> 11 تحكم كامل
+            <span class="perm-summary-pill" style="color: #facc15; border-color: rgba(250, 204, 21, 0.35); background: rgba(250, 204, 21, 0.08);">
+              <i class="fa-solid fa-crown" style="font-size: 0.7rem; color: #facc15;"></i> تحكم مطلق • حساب سيادي
             </span>
           `;
         } else {
@@ -10802,7 +11506,14 @@
     }
 
     async function handleEditUserNameByAdmin(userId, currentName) {
-      const newName = prompt('أدخل الاسم الجديد للمستخدم:', currentName || '');
+      const newName = await showMajarraPrompt({
+        title: 'تعديل اسم المستخدم',
+        subtitle: 'تحديث الاسم الشخصي للمستخدم في لوحة التحكم',
+        label: 'الاسم الجديد للمستخدم:',
+        defaultValue: currentName || '',
+        placeholder: 'الاسم الكامل',
+        icon: 'fa-user-pen'
+      });
       if (!newName || !newName.trim()) return;
       const token = getCurrentAdminToken();
       try {
@@ -10822,6 +11533,77 @@
       } catch (err) {}
     }
 
+    // Unified Majarra Branded Prompt Modal Dialog
+    window.showMajarraPrompt = function({
+      title = 'تعديل البيانات',
+      subtitle = 'يرجى كتابة القيمة المطلوبة للمتابعة',
+      label = 'القيمة الجديدة:',
+      defaultValue = '',
+      placeholder = '',
+      icon = 'fa-pen-to-square'
+    } = {}) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('majarra-prompt-modal');
+        if (!modal) return resolve(null);
+
+        const titleEl = document.getElementById('majarra-prompt-title');
+        const subtitleEl = document.getElementById('majarra-prompt-subtitle');
+        const labelEl = document.getElementById('majarra-prompt-label');
+        const inputEl = document.getElementById('majarra-prompt-input');
+        const iconEl = document.getElementById('majarra-prompt-icon');
+        const okBtn = document.getElementById('majarra-prompt-ok-btn');
+        const cancelBtn = document.getElementById('majarra-prompt-cancel-btn');
+
+        if (titleEl) titleEl.innerText = title;
+        if (subtitleEl) subtitleEl.innerText = subtitle;
+        if (labelEl) labelEl.innerText = label;
+        if (inputEl) {
+          inputEl.value = defaultValue || '';
+          inputEl.placeholder = placeholder || '';
+        }
+        if (iconEl) iconEl.className = `fa-solid ${icon}`;
+
+        const cleanup = (val) => {
+          modal.style.display = 'none';
+          if (okBtn) okBtn.onclick = null;
+          if (cancelBtn) cancelBtn.onclick = null;
+          if (inputEl) inputEl.onkeydown = null;
+          modal.onclick = null;
+          resolve(val);
+        };
+
+        if (okBtn) okBtn.onclick = () => cleanup(inputEl ? inputEl.value : '');
+        if (cancelBtn) cancelBtn.onclick = () => cleanup(null);
+        if (inputEl) {
+          inputEl.onkeydown = (e) => {
+            if (e.key === 'Enter') cleanup(inputEl.value);
+            if (e.key === 'Escape') cleanup(null);
+          };
+        }
+        modal.onclick = (e) => {
+          if (e.target === modal) cleanup(null);
+        };
+
+        modal.style.display = 'flex';
+        setTimeout(() => { if (inputEl) { inputEl.focus(); inputEl.select(); } }, 50);
+      });
+    };
+    window.majarraPrompt = window.showMajarraPrompt;
+
+    // Safety override: never allow native alert / confirm / prompt
+    window.alert = function(msg) {
+      if (typeof Toast !== 'undefined') Toast.show('info', String(msg));
+      else console.info('[Majarra Alert Intercepted]:', msg);
+    };
+    window.confirm = function(msg) {
+      console.warn('[Majarra Native Confirm Intercepted]:', msg);
+      return false;
+    };
+    window.prompt = function(msg, def) {
+      console.warn('[Majarra Native Prompt Intercepted]:', msg);
+      return null;
+    };
+
     // Unified Majarra Branded Confirmation Modal Dialog
     window.showMajarraConfirm = function({
       title = 'تأكيد الإجراء',
@@ -10833,7 +11615,7 @@
     } = {}) {
       return new Promise((resolve) => {
         const modal = document.getElementById('majarra-confirm-modal');
-        if (!modal) return resolve(window.confirm(message));
+        if (!modal) return resolve(false);
 
         const titleEl = document.getElementById('majarra-confirm-title');
         const msgEl = document.getElementById('majarra-confirm-message');
@@ -11379,7 +12161,6 @@
             rowEl.style.pointerEvents = 'auto';
           }
           if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر حذف السجل');
-          else alert(data.message || 'تعذر حذف السجل');
         }
       } catch (err) {
         if (rowEl) {
@@ -11470,7 +12251,6 @@
       const payload = getAuditLogsExportPayload();
       if (!payload) {
         if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات أمنية متاحة للتصدير حالياً');
-        else alert('لا توجد سجلات أمنية متاحة للتصدير حالياً');
         return;
       }
       await MajarraExportEngine.exportExcel({
@@ -11483,7 +12263,6 @@
       const payload = getAuditLogsExportPayload();
       if (!payload) {
         if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات أمنية متاحة للتصدير حالياً');
-        else alert('لا توجد سجلات أمنية متاحة للتصدير حالياً');
         return;
       }
       await MajarraExportEngine.exportPDF({
@@ -11496,7 +12275,6 @@
       const payload = getAuditLogsExportPayload();
       if (!payload) {
         if (typeof Toast !== 'undefined') Toast.show('info', 'لا توجد سجلات أمنية متاحة للتصدير حالياً');
-        else alert('لا توجد سجلات أمنية متاحة للتصدير حالياً');
         return;
       }
       MajarraExportEngine.exportCSV({
@@ -11881,6 +12659,54 @@
     }
     window.toggleDynQuestionOptions = toggleDynQuestionOptions;
   </script>
+
+  <!-- GUEST ACTIVITIES TIMELINE MODAL (نافذة سجل مشاركات الضيف الفخمة) -->
+  <div id="modal-guest-activities" class="modal-backdrop" style="display: none; z-index: 100005;">
+    <div class="modal-box" style="max-width: 620px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; border-radius: 20px; background: #0f172a; border: 1.5px solid rgba(168, 85, 247, 0.4); box-shadow: 0 25px 70px rgba(0,0,0,0.85); overflow: hidden;">
+      
+      <!-- Modal Header -->
+      <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: space-between; background: rgba(20, 30, 48, 0.5);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div id="ga-modal-avatar" style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(99, 102, 241, 0.2)); border: 1px solid rgba(168, 85, 247, 0.35); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 800; color: #ffffff;">
+            م
+          </div>
+          <div>
+            <h3 id="ga-modal-name" style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+              اسم الضيف
+            </h3>
+            <div id="ga-modal-contact" style="font-size: 0.78rem; color: #94a3b8; margin-top: 3px; display: flex; align-items: center; gap: 10px;">
+              <span>05XXXXXXXX</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="closeGuestActivitiesModal()" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.2)'; this.style.color='#f87171';" onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='#cbd5e1';">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Timeline of Activities) -->
+      <div id="ga-modal-body" style="padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px;">
+        <!-- Dynamically injected timeline items -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="padding: 16px 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 23, 42, 0.95); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div id="ga-modal-count" style="font-size: 0.8rem; color: #94a3b8; font-weight: 600;">
+          إجمالي المشاركات: 1
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" onclick="closeGuestActivitiesModal()" style="height: 36px; padding: 0 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+            إغلاق
+          </button>
+          <button type="button" id="ga-modal-promote-btn" style="height: 36px; padding: 0 18px; border-radius: 8px; background: linear-gradient(135deg, #a855f7, #6366f1); border: 1px solid #c084fc; color: #ffffff; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.35);">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>ترقية لعضو مجتمع معتمد ✨</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
 
   <!-- =========================================================================
        ZEN BROWSER FLOATING OMNIBAR (Cmd+L / Cmd+K)

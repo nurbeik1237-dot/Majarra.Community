@@ -14,6 +14,14 @@ const { sendNotificationEmail } = require('../services/emailService');
 const { sendInstantPushAlerts } = require('../services/telegramService');
 const { fetchBookingsFromDrive, appendBookingToDrive } = require('../services/googleSheetsService');
 const { findBookingConflict } = require('../services/bookingConflictService');
+const {
+  getPublicSettingsPayload,
+  getNextBookingId,
+  calculateCenterStatus,
+  settingsEmitter,
+  getVersion,
+  getAllSettings
+} = require('../services/settingsService');
 
 // GET /api/public/all-bookings-sync - Public Calendar Sync (Accepted slots only, no PII/notes/attachments)
 exports.getAllBookingsSync = async (req, res, next) => {
@@ -92,41 +100,44 @@ exports.getPublicHalls = async (req, res, next) => {
 // GET /api/public/settings - Get public site settings & hall configs for client sync
 exports.getPublicSettings = async (req, res, next) => {
   try {
-    const rows = await dbAll(`SELECT key, value FROM settings WHERE key NOT IN ('staff_pin', 'master_pin', 'admin_username')`);
-    const map = {};
-    (rows || []).forEach(r => {
-      try {
-        map[r.key] = JSON.parse(r.value);
-      } catch (e) {
-        map[r.key] = r.value;
-      }
-    });
-
-    res.json({
-      success: true,
-      halls: map.halls_config || {},
-      pricingMatrix: map.pricing_matrix || null,
-      bookingFields: map.booking_fields || null,
-      recurringCoordination: map.recurring_coordination || {
-        title: 'للتنسيق المباشر للجلسات المتعددة مع إدارة ومشرفي المركز:',
-        noticeText: 'إذا كانت فعاليتك تتضمن جلسات متعددة أو دورية (مثل برنامج تدريبي، نادي قراءة، أو ورشات عمل متتابعة)، يرجى التواصل المباشر مع فريق التنسيق لتأكيد المواعيد وساعات الحجز.',
-        customPhone: '',
-        customWhatsapp: '',
-        useDefaultPhone: false,
-        whatsappText: 'مرحباً، أود التنسيق لحجز جلسات متعددة/دورية في مركز مجرة.'
-      },
-      packages: map.packages_config || {},
-      site: map.site_config || {},
-      policies: map.policies_config || {},
-      forms: map.forms_config || {},
-      adminPhone: map.admin_phone || '+90 538 506 29 89',
-      adminEmail: map.admin_email || 'majarracommunity@gmail.com',
-      adminInstagram: map.admin_instagram || 'https://www.instagram.com/majarracommunity/',
-      adminFacebook: map.admin_facebook || ''
-    });
+    const payload = await getPublicSettingsPayload();
+    res.json(payload);
   } catch (err) {
     next(err);
   }
+};
+
+// GET /api/public/settings-stream - Server-Sent Events (SSE) for instant real-time sync across all site pages
+exports.streamSettingsSSE = (req, res) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+  res.write(`data: ${JSON.stringify({ type: 'connected', version: getVersion() })}\n\n`);
+
+  const onUpdate = (data) => {
+    try {
+      res.write(`data: ${JSON.stringify({ type: 'settings_updated', version: data.version })}\n\n`);
+    } catch (e) {}
+  };
+
+  settingsEmitter.on('updated', onUpdate);
+
+  // Send keepalive comment every 25s
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': keepalive\n\n');
+    } catch (e) {
+      clearInterval(heartbeat);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    settingsEmitter.removeListener('updated', onUpdate);
+  });
 };
 
 // GET or POST /api/public/check-availability - Live capacity & time slot collision check
@@ -265,7 +276,7 @@ exports.submitBooking = async (req, res, next) => {
           throw conflictErr;
         }
 
-        bookingId = 'MJR-' + Math.floor(1000 + Math.random() * 9000);
+        bookingId = await getNextBookingId();
         const isPaid = b.isPaidEvent === 'نعم' || b.isPaidEvent === true;
         feeText = b.feeAmount || (isPaid ? 'تحدد لاحقاً بالليرة التركية (TL)' : '0 TL (نشاط مجاني)');
 
@@ -402,6 +413,23 @@ exports.submitBooking = async (req, res, next) => {
     // 4. Sync Record to Google Drive / Google Sheets
     appendBookingToDrive(createdBooking).catch(err => console.warn('[Google Drive Sync Warning]:', err.message));
 
+    // 5. Universal Auto-Enrichment across Community Members and Digital Archives
+    try {
+      const { enrichOrRegisterMember } = require('./communityMembersController');
+      if (typeof enrichOrRegisterMember === 'function') {
+        enrichOrRegisterMember({
+          name: b.organizerName || b.executorName,
+          phone: b.whatsappNumber,
+          email: b.email,
+          membershipType: 'حاجز قاعة',
+          notes: `حجز قاعة: ${b.eventTitle || b.hallName}`,
+          source: 'hall_booking'
+        }).catch(e => console.warn('Enrich on submitBooking error:', e.message));
+      }
+    } catch (e) {
+      console.warn('Auto-enrich on submitBooking warning:', e);
+    }
+
     res.status(201).json({
       success: true,
       message: 'تم إرسال طلب الحجز بنجاح، وسيقوم فريق الإدارة بمراجعته والتواصل معكم.',
@@ -467,23 +495,18 @@ exports.getPublicBioData = async (req, res, next) => {
     }
 
     // Synchronize contact channels dynamically from master settings
-    const phoneRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_phone'`);
-    const emailRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_email'`);
-    const instaRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_instagram'`);
-    const adminPhone = phoneRow ? phoneRow.value : '+90 538 506 29 89';
-    const adminEmail = emailRow ? emailRow.value : 'majarracommunity@gmail.com';
-    const adminInsta = instaRow ? instaRow.value : 'https://www.instagram.com/majarracommunity/';
+    const allSettings = await getAllSettings();
+    const adminPhone = allSettings.contact_config.adminPhone || '+90 501 647 72 28';
+    const adminEmail = allSettings.contact_config.adminEmail || 'majarracommunity@gmail.com';
+    const adminInsta = allSettings.contact_config.instagramUrl || 'https://www.instagram.com/majarracommunity/';
     const cleanDigits = adminPhone.replace(/[^0-9]/g, '');
 
-    if (!profile.whatsappUrl || profile.whatsappUrl.includes('5062989') || profile.whatsappUrl.includes('wa.me')) {
-      profile.whatsappUrl = `https://wa.me/${cleanDigits}`;
-    }
-    if (!profile.emailUrl || profile.emailUrl.includes('nur.beik1237') || profile.emailUrl.startsWith('mailto:')) {
-      profile.emailUrl = `mailto:${adminEmail}`;
-    }
-    if (!profile.instagramUrl || profile.instagramUrl.includes('majarracommunity')) {
-      profile.instagramUrl = adminInsta;
-    }
+    profile.whatsappUrl = `https://wa.me/${cleanDigits}`;
+    profile.emailUrl = `mailto:${adminEmail}`;
+    profile.instagramUrl = adminInsta;
+    if (allSettings.site_config.siteName) profile.title = allSettings.site_config.siteName;
+    if (allSettings.site_config.siteSubtitle) profile.subtitle = allSettings.site_config.siteSubtitle;
+    if (allSettings.site_config.addressText) profile.locationDesc = allSettings.site_config.addressText;
 
     const rawLinks = await dbAll(`SELECT * FROM bio_links WHERE isActive = 1 ORDER BY is_pinned DESC, sortOrder ASC, id ASC`);
     const rawEvents = await dbAll(`SELECT * FROM bio_events WHERE isActive = 1 ORDER BY sortOrder ASC, id ASC`);
@@ -497,19 +520,10 @@ exports.getPublicBioData = async (req, res, next) => {
       return !isNaN(d.getTime()) && d.getTime() <= now;
     };
 
-    // Calculate real-time center open status (Istanbul UTC+3: 11:00 AM - 07:00 PM) with support for Admin Override ('auto' | 'open' | 'closed')
-    const statusModeRow = await dbGet(`SELECT value FROM settings WHERE key = 'center_status_mode'`);
-    const statusMode = (statusModeRow && statusModeRow.value) ? String(statusModeRow.value).trim() : 'auto';
-
-    const nowUTC = new Date();
-    const istanbulHours = (nowUTC.getUTCHours() + 3) % 24;
-    const istanbulMinutes = nowUTC.getUTCMinutes();
-    const totalMinutes = istanbulHours * 60 + istanbulMinutes;
-    const isAutoOpen = (totalMinutes >= 660 && totalMinutes < 1140); // 11:00 (660) to 19:00 (1140)
-
-    let isOpenNow = isAutoOpen;
-    if (statusMode === 'open') isOpenNow = true;
-    else if (statusMode === 'closed') isOpenNow = false;
+    // Calculate real-time center open status dynamically from operating_hours settings
+    const statusResult = calculateCenterStatus(allSettings.operating_hours);
+    const isOpenNow = statusResult.isOpen;
+    const statusMode = statusResult.mode;
 
     profile.isOpenNow = isOpenNow;
     profile.statusMode = statusMode;
@@ -519,9 +533,9 @@ exports.getPublicBioData = async (req, res, next) => {
       ar: isOpenNow ? 'مفتوح الآن' : 'مغلق حالياً',
       tr: isOpenNow ? 'Şu An Açık' : 'Şu An Kapalı',
       en: isOpenNow ? 'Open Now' : 'Currently Closed',
-      workingHoursAr: 'يومياً من 11:00 ص إلى 07:00 م',
-      workingHoursTr: 'Her gün 11:00 - 19:00',
-      workingHoursEn: 'Daily 11:00 AM - 07:00 PM'
+      workingHoursAr: allSettings.operating_hours.workingHoursTextAr || 'يومياً من 11:00 ص إلى 07:00 م',
+      workingHoursTr: allSettings.operating_hours.workingHoursTextTr || 'Her gün 11:00 - 19:00',
+      workingHoursEn: allSettings.operating_hours.workingHoursTextEn || 'Daily 11:00 AM - 07:00 PM'
     };
 
     // Filter events: automatically remove any event whose registration deadline has passed
@@ -648,13 +662,15 @@ exports.renderVoucherHTML = async (req, res, next) => {
       console.warn('Receipt logo load fallback:', e);
     }
 
+    const allSettings = await getAllSettings();
     if (res.render) {
       return res.render('templates/booking-voucher', { 
         booking: row,
         hasSignature,
         forceType,
         logoBase64,
-        fromParam
+        fromParam,
+        settings: allSettings
       });
     }
     res.send(`<h1>إيصال حجز ${row.id}</h1><p>المنظم: ${row.organizerName}</p>`);
@@ -1192,9 +1208,10 @@ exports.submitUserFormResponse = async (req, res, next) => {
 
     // Auto-record in community members if identity info present in answers
     try {
-      const { addPersonToCommunityMembers } = require('./communityMembersController');
-      if (typeof addPersonToCommunityMembers === 'function' && answers && typeof answers === 'object') {
-        let fName = '', fPhone = '', fEmail = '';
+      const { enrichOrRegisterMember, extractDetailsFromAnswers } = require('./communityMembersController');
+      if (typeof enrichOrRegisterMember === 'function' && answers && typeof answers === 'object') {
+        const details = typeof extractDetailsFromAnswers === 'function' ? extractDetailsFromAnswers(answers) : {};
+        let fName = details.nameAr || '', fPhone = details.phone || '', fEmail = details.email || '', fNameTr = details.nameTr || '';
         for (const [k, v] of Object.entries(answers)) {
           const val = Array.isArray(v) ? v.join(', ') : String(v || '').trim();
           if (!val) continue;
@@ -1204,12 +1221,14 @@ exports.submitUserFormResponse = async (req, res, next) => {
           if (!fEmail && (k.includes('بريد') || kl.includes('email') || kl.includes('mail'))) fEmail = val;
         }
         if (fName || fPhone || fEmail) {
-          await addPersonToCommunityMembers({
+          await enrichOrRegisterMember({
             name: fName || 'مستجيب استمارة',
+            nameTr: fNameTr,
             phone: fPhone,
             email: fEmail,
-            membershipType: 'مستفيد فعاليات',
-            notes: `استمارة: ${form?.title || formId}`
+            membershipType: details.membershipType || 'مستفيد فعاليات',
+            notes: `استمارة: ${form?.title || formId}`,
+            source: 'form_response'
           });
         }
       }
@@ -1368,18 +1387,22 @@ exports.registerForEvent = async (req, res, next) => {
 
     // Auto-record and sync to Digital Archive Community Members database
     try {
-      const { addPersonToCommunityMembers, autoEnrichCommunityMembers } = require('./communityMembersController');
-      if (typeof addPersonToCommunityMembers === 'function') {
-        await addPersonToCommunityMembers({
+      const { enrichOrRegisterMember, extractDetailsFromAnswers } = require('./communityMembersController');
+      let nameTr = '';
+      if (typeof extractDetailsFromAnswers === 'function') {
+        const details = extractDetailsFromAnswers(answersJson);
+        if (details.nameTr) nameTr = details.nameTr;
+      }
+      if (typeof enrichOrRegisterMember === 'function') {
+        await enrichOrRegisterMember({
           name: finalName,
+          nameTr: nameTr,
           phone: finalPhone,
           email: finalEmail,
           membershipType: 'مستفيد فعاليات',
-          notes: `تسجيل في: ${eventTitle || slug}`
+          notes: `تسجيل في: ${eventTitle || slug}`,
+          source: 'event_registration'
         });
-      }
-      if (typeof autoEnrichCommunityMembers === 'function' && finalPhone) {
-        autoEnrichCommunityMembers({ targetPhone: finalPhone }).catch(() => {});
       }
     } catch (e) {
       console.warn('Auto-add community member warning:', e);
@@ -1453,6 +1476,21 @@ exports.selfCheckinEvent = async (req, res, next) => {
        WHERE id = ?`,
       [attendedAt, match.id]
     );
+
+    // Auto-enrich community member and increment attendance count
+    try {
+      const { enrichOrRegisterMember } = require('./communityMembersController');
+      if (typeof enrichOrRegisterMember === 'function') {
+        enrichOrRegisterMember({
+          name: match.name || match.fullName,
+          phone: match.phone,
+          email: match.email,
+          membershipType: 'مستفيد فعاليات',
+          notes: `حضور ذاتي: ${match.event_title || 'فعالية مركز مجرة'}`,
+          source: 'self_checkin'
+        }, { incrementAttendance: !alreadyAttended }).catch(e => console.warn('Self-checkin enrich error:', e.message));
+      }
+    } catch (e) {}
 
     res.json({
       success: true,

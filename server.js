@@ -25,6 +25,7 @@ const { DATA_DIR, UPLOADS_DIR } = require('./config/storage');
 const { db, dbGet, dbRun } = require('./config/database');
 const { authenticateToken, requireModulePermission } = require('./middleware/authMiddleware');
 const { startAutoBackupScheduler } = require('./services/backupService');
+const { getAllSettings, initSettingsStore } = require('./services/settingsService');
 
 // Import Custom Modules & Middlewares
 const { apiLimiter } = require('./middleware/rateLimiter');
@@ -108,6 +109,23 @@ app.use((req, res, next) => {
     return res.status(403).json({ success: false, message: 'غير مصرح بالوصول المباشر إلى ملفات النظام أو قواعد البيانات' });
   }
 
+  // Block any backend source files anywhere in the URL path (e.g. /server.js, /public/server.js)
+  const blockedFileNames = [
+    'server.js',
+    'package.json',
+    'package-lock.json',
+    'nodemon.json',
+    'render.yaml',
+    'dockerfile',
+    'procfile',
+    'ecosystem.config.js',
+    'deploy-vps.sh'
+  ];
+  const pathParts = decodedPath.split('/').filter(Boolean);
+  if (pathParts.some(part => blockedFileNames.includes(part))) {
+    return res.status(403).json({ success: false, message: 'غير مصرح بالوصول إلى ملفات الخادم' });
+  }
+
   // Block backend source directories and configuration files
   const blockedPrefixes = [
     '/config',
@@ -120,13 +138,7 @@ app.use((req, res, next) => {
     '/tests',
     '/storage',
     '/backups',
-    '/node_modules',
-    '/server.js',
-    '/package.json',
-    '/package-lock.json',
-    '/render.yaml',
-    '/dockerfile',
-    '/procfile'
+    '/node_modules'
   ];
   if (blockedPrefixes.some((prefix) => decodedPath === prefix || decodedPath.startsWith(prefix + '/'))) {
     return res.status(403).json({ success: false, message: 'غير مصرح بالوصول إلى ملفات الخادم' });
@@ -309,9 +321,15 @@ app.use('/api/admin/ai', aiAssistantRoutes);
 const { execFile } = require('child_process');
 const os = require('os');
 
-app.post('/api/admin/export-excel', authenticateToken, express.json({ limit: '15mb' }), (req, res) => {
+app.post('/api/admin/export-excel', authenticateToken, express.json({ limit: '15mb' }), async (req, res) => {
   try {
     const data = req.body || {};
+    try {
+      const allSettings = await getAllSettings();
+      if (!data.centerName && allSettings && allSettings.site_config) {
+        data.centerName = `${allSettings.site_config.siteName} — ${allSettings.site_config.siteSubtitle || 'Majarra Community Center'}`;
+      }
+    } catch (e) {}
     const filename = (data.filename || `سجل_مجرة_${Date.now()}.xlsx`).replace(/[^a-zA-Z0-9_\u0600-\u06FF.-]/g, '_');
     
     const tmpDir = os.tmpdir();
@@ -399,6 +417,11 @@ const ALLOWED_STATIC_FILES = new Set([
   '/bakat_majarra.pdf',
   '/favicon.ico',
   '/favicon.png',
+  '/favicon.svg',
+  '/favicon-180.png',
+  '/favicon-64.png',
+  '/favicon-32.png',
+  '/favicon-16.png',
   '/logo.png',
   '/manifest.json',
   '/sw.js',
@@ -451,6 +474,9 @@ const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`💾 Persistent Storage: ${DATA_DIR}`);
   console.log(`🔒 Security Firewall, WAL Mode & Daily Backups Enabled`);
   console.log(`===========================================================`);
+
+  // Initialize Single Source of Truth Settings Store
+  initSettingsStore().catch(err => console.error('Settings Store Init Error:', err));
 
   // Start Verified Daily Backup Scheduler (stores inside DATA_DIR/backups)
   startAutoBackupScheduler();

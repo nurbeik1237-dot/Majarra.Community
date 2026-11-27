@@ -89,6 +89,7 @@ router.get('/events', publicController.getPublicCalendarEvents);
 router.get('/all-bookings-sync', publicController.getAllBookingsSync);
 router.get('/halls', publicController.getPublicHalls);
 router.get('/settings', publicController.getPublicSettings);
+router.get('/settings-stream', publicController.streamSettingsSSE);
 router.get('/site-info', publicController.getPublicSettings);
 router.get('/bio', publicController.getPublicBioData);
 router.get('/bio-events', publicController.getPublicBioData);

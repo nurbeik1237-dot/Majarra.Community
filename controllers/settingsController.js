@@ -10,6 +10,7 @@ const { writeAuditLog } = require('./authController');
 const { isOwnerEmail } = require('../middleware/authMiddleware');
 const backupService = require('../services/backupService');
 const { BACKUPS_DIR } = require('../config/storage');
+const settingsService = require('../services/settingsService');
 
 // Helper to safely parse JSON settings from db
 const getJsonSetting = async (key, fallback) => {
@@ -18,6 +19,77 @@ const getJsonSetting = async (key, fallback) => {
     try { return JSON.parse(row.value); } catch (e) {}
   }
   return fallback;
+};
+
+// GET /api/admin/settings/unified - Master unified settings for modern Settings Center
+exports.getUnifiedSettings = async (req, res, next) => {
+  try {
+    const all = await settingsService.getAllSettings();
+    res.json({
+      success: true,
+      settings: all,
+      version: settingsService.getVersion()
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/unified - Bulk atomic update for Settings Center
+exports.updateUnifiedSettings = async (req, res, next) => {
+  try {
+    const payload = req.body || {};
+    const updatedGroups = [];
+    for (const [key, val] of Object.entries(payload)) {
+      if (key in settingsService.SETTINGS_DEFAULTS) {
+        await settingsService.updateSettingGroup(key, val);
+        updatedGroups.push(key);
+      }
+    }
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UNIFIED_UPDATED',
+      details: { updatedGroups },
+      ip: req.ip
+    });
+    const all = await settingsService.getAllSettings();
+    res.json({
+      success: true,
+      message: 'تم حفظ ومزامنة كافة الإعدادات بنجاح في عموم الموقع',
+      settings: all,
+      version: settingsService.getVersion()
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/group/:groupKey - Update specific settings group
+exports.updateSettingGroupApi = async (req, res, next) => {
+  try {
+    const { groupKey } = req.params;
+    const data = req.body || {};
+    if (!groupKey || !(groupKey in settingsService.SETTINGS_DEFAULTS)) {
+      return res.status(400).json({ success: false, message: 'مجموعة الإعدادات غير معروفة' });
+    }
+    const updated = await settingsService.updateSettingGroup(groupKey, data);
+    await writeAuditLog({
+      actorEmail: req.user ? req.user.email : 'admin',
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_GROUP_UPDATED',
+      details: { groupKey },
+      ip: req.ip
+    });
+    res.json({
+      success: true,
+      message: `تم تحديث إعدادات (${groupKey}) بنجاح ومزامنتها لحظياً`,
+      group: updated,
+      version: settingsService.getVersion()
+    });
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/admin/settings - Fetch site settings scoped by module permission
@@ -155,7 +227,7 @@ exports.getSettings = async (req, res, next) => {
         site: siteConfig,
         policies: policiesConfig,
         forms: formsConfig,
-        adminPhone: phoneRow ? phoneRow.value : '+90 538 506 29 89',
+        adminPhone: phoneRow ? phoneRow.value : '+90 501 647 72 28',
         adminEmail: emailRow ? emailRow.value : 'majarracommunity@gmail.com',
         adminInstagram: instaRow ? instaRow.value : 'https://www.instagram.com/majarracommunity/',
         adminFacebook: fbRow ? fbRow.value : ''
@@ -260,6 +332,18 @@ exports.updateSiteConfig = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'بيانات هوية الموقع غير صالحة' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('site_config', ?)`, [JSON.stringify(site)]);
+    
+    // Sync with settingsService
+    await settingsService.updateSettingGroup('site_config', site);
+    if (site.operatingHours || site.workingHours || site.openTime || site.closeTime || site.statusMode) {
+      await settingsService.updateSettingGroup('operating_hours', {
+        openTime: site.openTime,
+        closeTime: site.closeTime,
+        workingHoursTextAr: site.workingHours || site.workingHoursTextAr,
+        statusMode: site.statusMode
+      });
+    }
+
     await writeAuditLog({
       actorEmail: req.user ? req.user.email : 'admin',
       actorRole: req.user ? req.user.role : 'superadmin',
@@ -267,7 +351,7 @@ exports.updateSiteConfig = async (req, res, next) => {
       details: { section: 'هوية الموقع وشريط الإعلانات' },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث هوية ومعلومات شريط الإعلان في الموقع بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث هوية ومعلومات شريط الإعلان في الموقع بنجاح', version: settingsService.getVersion() });
   } catch (err) {
     next(err);
   }
@@ -281,6 +365,31 @@ exports.updatePoliciesConfig = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'بيانات السياسات غير صالحة' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('policies_config', ?)`, [JSON.stringify(policies)]);
+
+    // Sync to settingsService booking_policy and finance_config
+    const bpUpdates = {};
+    if (policies.bookingTerms || policies.termsAndConditions) bpUpdates.termsAndConditions = policies.bookingTerms || policies.termsAndConditions;
+    if (policies.cancellationPolicy) bpUpdates.cancellationPolicy = policies.cancellationPolicy;
+    if (policies.maxAdvanceBookingDays !== undefined) bpUpdates.maxAdvanceBookingDays = Number(policies.maxAdvanceBookingDays);
+    if (policies.minNoticeHours !== undefined) bpUpdates.minNoticeHours = Number(policies.minNoticeHours);
+    if (policies.bookingIdPrefix) bpUpdates.bookingIdPrefix = policies.bookingIdPrefix;
+    if (Object.keys(bpUpdates).length > 0) {
+      await settingsService.updateSettingGroup('booking_policy', bpUpdates);
+    }
+
+    const finUpdates = {};
+    if (policies.receiptFooterNote !== undefined) finUpdates.receiptFooterNote = policies.receiptFooterNote;
+    if (policies.kdvRate !== undefined) finUpdates.kdvRate = Number(policies.kdvRate);
+    if (policies.taxEnabled !== undefined) finUpdates.taxEnabled = Boolean(policies.taxEnabled);
+    if (policies.taxMode !== undefined) finUpdates.taxMode = policies.taxMode;
+    if (policies.currency !== undefined) finUpdates.currency = policies.currency;
+    if (policies.currencySymbol !== undefined) finUpdates.currencySymbol = policies.currencySymbol;
+    if (policies.receiptSignatoryTitle !== undefined) finUpdates.receiptSignatoryTitle = policies.receiptSignatoryTitle;
+    if (policies.receiptClientSignatoryTitle !== undefined) finUpdates.receiptClientSignatoryTitle = policies.receiptClientSignatoryTitle;
+    if (Object.keys(finUpdates).length > 0) {
+      await settingsService.updateSettingGroup('finance_config', finUpdates);
+    }
+
     await writeAuditLog({
       actorEmail: req.user ? req.user.email : 'admin',
       actorRole: req.user ? req.user.role : 'superadmin',
@@ -288,7 +397,7 @@ exports.updatePoliciesConfig = async (req, res, next) => {
       details: { section: 'الشروط وسياسة الإلغاء وسندات الحجز' },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث شروط الاستخدام وسياسة الإلغاء وسندات الحجز بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث شروط الاستخدام وسياسة الإلغاء وسندات الحجز بنجاح', version: settingsService.getVersion() });
   } catch (err) {
     next(err);
   }
@@ -412,6 +521,7 @@ exports.updatePhone = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'رقم الهاتف مطلوب' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_phone', ?)`, [adminPhone]);
+    await settingsService.updateSettingGroup('contact_config', { adminPhone, whatsappNumber: adminPhone });
     await writeAuditLog({
       actorEmail: req.user ? req.user.email : 'admin',
       actorRole: req.user ? req.user.role : 'superadmin',
@@ -419,7 +529,7 @@ exports.updatePhone = async (req, res, next) => {
       details: { section: 'تحديث رقم الواتساب المعتمد', adminPhone },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث رقم الواتساب المعتمد بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث رقم الواتساب المعتمد بنجاح', version: settingsService.getVersion() });
   } catch (err) {
     next(err);
   }
@@ -433,6 +543,7 @@ exports.updateEmail = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'بريد إلكتروني غير صالح' });
     }
     await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_email', ?)`, [adminEmail]);
+    await settingsService.updateSettingGroup('contact_config', { adminEmail });
     await writeAuditLog({
       actorEmail: req.user ? req.user.email : 'admin',
       actorRole: req.user ? req.user.role : 'superadmin',
@@ -440,7 +551,7 @@ exports.updateEmail = async (req, res, next) => {
       details: { section: 'تحديث البريد الإلكتروني للتواصل', adminEmail },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث البريد الإلكتروني المعتمد بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث البريد الإلكتروني المعتمد بنجاح', version: settingsService.getVersion() });
   } catch (err) {
     next(err);
   }
@@ -450,11 +561,17 @@ exports.updateEmail = async (req, res, next) => {
 exports.updateInstagram = async (req, res, next) => {
   try {
     const { adminInstagram, adminFacebook } = req.body;
+    const contactUpdates = {};
     if (adminInstagram) {
       await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_instagram', ?)`, [adminInstagram]);
+      contactUpdates.instagramUrl = adminInstagram;
     }
     if (adminFacebook !== undefined) {
       await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_facebook', ?)`, [adminFacebook]);
+      contactUpdates.facebookUrl = adminFacebook;
+    }
+    if (Object.keys(contactUpdates).length > 0) {
+      await settingsService.updateSettingGroup('contact_config', contactUpdates);
     }
     await writeAuditLog({
       actorEmail: req.user ? req.user.email : 'admin',

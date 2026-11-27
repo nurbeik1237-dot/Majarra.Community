@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
+  <title>إيصال حجز وتوثيق رسمي - #<%= booking.id %> | مركز مجرة المجتمعي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: #0b0f19;
+      color: #1d2a40;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px 12px 40px 12px;
+    }
+
+    /* TOP ACTION BAR - SCREEN ONLY */
+    .top-actions-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 8px 16px;
+      border-radius: 9999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      margin: 0 auto 18px auto;
+      max-width: 95vw;
+      flex-wrap: wrap;
+    }
+
+    .btn-top-action {
+      border: none;
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      color: #ffffff;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-top-action svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-download-pdf {
+      background: linear-gradient(135deg, #17365a, #2563eb);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+      border: 1px solid rgba(147, 197, 253, 0.3);
+    }
+    .btn-download-pdf:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.55);
+    }
+
+    .btn-print-doc {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #e2e8f0;
+    }
+    .btn-print-doc:hover {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+      color: #ffffff;
+    }
+
+    .btn-copy-link, .btn-back-doc, .btn-mode-toggle {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+    }
+    .btn-copy-link:hover, .btn-back-doc:hover, .btn-mode-toggle:hover {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+      color: #ffffff;
+    }
+
+    .badge-pill-view {
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: rgba(234, 179, 8, 0.18);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      font-weight: 700;
+    }
+
+    /* SCROLLER CONTAINER FOR RESPONSIVENESS */
+    .voucher-document-scroller {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: hidden;
+      padding-bottom: 12px;
+      transition: height 0.22s ease;
+      touch-action: pan-y pinch-zoom;
+    }
+
+    .voucher-document-scroller.mode-scroll {
+      overflow-y: auto !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* SCALER WRAPPER FOR ADAPTING TO PHONE SCREENS */
+    .voucher-scale-wrapper {
+      transform-origin: top center;
+      transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      justify-content: center;
+      width: max-content;
+    }
+
+    /* THE OFFICIAL A4 DOCUMENT SHEET (Matching Reference PDF 1:1) */
+    .a4-voucher-sheet {
+      background: #ffffff;
+      width: 210mm;
+      max-width: 210mm;
+      min-height: 295mm;
+      height: 295mm;
+      max-height: 295mm;
+      box-sizing: border-box;
+      padding: 12mm 15mm 10mm 15mm;
+      margin: 0 auto;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 1. HEADER */
+    .receipt-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .receipt-logo img {
+      height: 48px;
+      max-width: 165px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .receipt-meta {
+      text-align: left;
+      direction: rtl;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meta-line {
+      font-size: 13px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-label {
+      color: #51607c;
+      font-weight: 500;
+      font-size: 12.5px;
+    }
+
+    .meta-val {
+      color: #17365a;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .receipt-divider {
+      border-bottom: 2px solid #17365a;
+      margin-top: 10px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+
+    /* 2. RECEIPT MAIN TITLE */
+    .receipt-main-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #17365a;
+      text-align: center;
+      margin: 0 0 12px 0;
+      letter-spacing: normal !important;
+      word-spacing: normal !important;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.4;
+    }
+
+    /* 3. SECTION HEADINGS & TABLES */
+    .sec-heading {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #17365a;
+      margin-bottom: 6px;
+      margin-top: 10px;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #C9D1E0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .receipt-table td, .receipt-table th {
+      border: 1px solid #C9D1E0;
+      padding: 6.5px 12px;
+      font-size: 13px;
+    }
+
+    .info-table .col-label {
+      background-color: #F6F8FB;
+      color: #51607c;
+      font-weight: 600;
+      width: 135px;
+      white-space: nowrap;
+    }
+
+    .info-table .col-val {
+      background-color: #ffffff;
+      color: #1d2a40;
+      font-weight: 700;
+    }
+
+    .info-table .dir-ltr {
+      direction: ltr;
+      text-align: right;
+    }
+
+    /* FINANCE TABLE */
+    .finance-table thead th {
+      background-color: #EEF2F8;
+      color: #17365a;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 7px 10px;
+    }
+
+    .finance-table td {
+      color: #1d2a40;
+      font-size: 13px;
+      background-color: #ffffff;
+    }
+
+    .finance-table .total-row td {
+      background-color: #EEF2F8;
+      color: #17365a;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+
+    /* VOLUNTEER NOTE CALLOUT */
+    .volunteer-note {
+      border-right: 3.5px solid #6B5CA5;
+      background-color: #ffffff;
+      padding: 6px 14px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #3b4a66;
+      line-height: 1.55;
+    }
+
+    /* SIGNATURES SECTION (ADMIN VIEW ONLY) */
+    .receipt-signatures {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+      margin-top: auto;
+      padding-top: 24px;
+      padding-bottom: 12px;
+    }
+
+    .sig-block {
+      text-align: center;
+      width: 220px;
+    }
+
+    .sig-line {
+      border-top: 1px solid #718096;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .sig-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #17365a;
+    }
+
+    .sig-name {
+      font-size: 12px;
+      color: #51607c;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* FOOTER */
+    .receipt-footer {
+      border-top: 1px solid #C9D1E0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      font-size: 11.5px;
+      color: #51607c;
+      width: 100%;
+      margin-top: auto;
+    }
+
+    /* MOBILE SCREEN OPTIMIZATIONS (خليه يتزامن مع شاشة التلفون) */
+    @media screen and (max-width: 850px) {
+      body {
+        padding: 6px 4px 10px 4px !important;
+        overflow-x: hidden;
+      }
+
+      .top-actions-bar {
+        top: 6px;
+        margin: 0 auto 6px auto;
+        padding: 4px 8px;
+        gap: 5px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 98vw;
+        scrollbar-width: none;
+      }
+
+      .top-actions-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .btn-top-action {
+        height: 30px;
+        padding: 0 8px;
+        font-size: 0.74rem;
+        gap: 4px;
+      }
+
+      .btn-top-action svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .btn-mode-toggle {
+        background: rgba(168, 85, 247, 0.22);
+        border: 1px solid rgba(168, 85, 247, 0.45);
+        color: #f3e8ff;
+      }
+
+      .btn-mode-toggle:hover {
+        background: rgba(168, 85, 247, 0.35);
+        color: #ffffff;
+      }
+    }
+
+    /* PRINT MEDIA RULES FOR PERFECT 1-PAGE A4 */
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      .top-actions-bar {
+        display: none !important;
+      }
+      .voucher-document-scroller {
+        padding: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+      }
+      .voucher-scale-wrapper {
+        transform: none !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+      .a4-voucher-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 12mm 14mm 10mm 14mm !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <%
+    const monthsArabic = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    const daysArabic = [
+      'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'
+    ];
+
+    function formatArabicDate(dateStr, includeDayName = true) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split(' ')[0].split('-');
+      if (parts.length < 3) return dateStr;
+      const [y, m, d] = parts.map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dayName = daysArabic[dt.getDay()];
+      const monthName = monthsArabic[m - 1];
+      if (includeDayName) {
+        return `${dayName} ${d} ${monthName} ${y}`;
+      }
+      return `${d} ${monthName} ${y}`;
+    }
+
+    // Event Date Format (e.g. الخميس 12 نوفمبر 2026)
+    let eventDateFormattedArabic = formatArabicDate(booking.startDate, true);
+    if (booking.endDate && booking.endDate !== booking.startDate) {
+      eventDateFormattedArabic = `من ${formatArabicDate(booking.startDate, true)} إلى ${formatArabicDate(booking.endDate, true)}`;
+    }
+
+    // Documentation Date Format (e.g. 10 نوفمبر 2026) - synced with Istanbul local time
+    function formatArabicDocDate(createdAtVal) {
+      try {
+        let dt;
+        if (!createdAtVal) {
+          dt = new Date();
+        } else if (typeof createdAtVal === 'string') {
+          if (!createdAtVal.includes('T') && !createdAtVal.includes('Z')) {
+            dt = new Date(createdAtVal.replace(' ', 'T') + 'Z');
+          } else {
+            dt = new Date(createdAtVal);
+          }
+        } else {
+          dt = new Date(createdAtVal);
+        }
+        if (isNaN(dt.getTime())) dt = new Date();
+
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Europe/Istanbul',
+          year: 'numeric',
+          month: 'numeric',
+          day: 'numeric'
+        }).formatToParts(dt);
+
+        const y = parts.find(p => p.type === 'year')?.value;
+        const m = parts.find(p => p.type === 'month')?.value;
+        const d = parts.find(p => p.type === 'day')?.value;
+        return `${d} ${monthsArabic[parseInt(m, 10) - 1] || ''} ${y}`;
+      } catch (e) {
+        return formatArabicDate(createdAtVal || new Date().toISOString().slice(0, 10), false);
+      }
+    }
+
+    let docDateFormattedArabic = formatArabicDocDate(booking.createdAt);
+
+    // Formatted Phone Number (e.g. +90 539 413 29 33)
+    let safeWhatsapp = String(booking.whatsappNumber || '').trim();
+    let formattedWhatsapp = safeWhatsapp;
+    if (safeWhatsapp.startsWith('05') && safeWhatsapp.length === 11) {
+      formattedWhatsapp = '+90 ' + safeWhatsapp.slice(1, 4) + ' ' + safeWhatsapp.slice(4, 7) + ' ' + safeWhatsapp.slice(7, 9) + ' ' + safeWhatsapp.slice(9);
+    } else if (safeWhatsapp.startsWith('905') && safeWhatsapp.length === 12) {
+      formattedWhatsapp = '+90 ' + safeWhatsapp.slice(2, 5) + ' ' + safeWhatsapp.slice(5, 8) + ' ' + safeWhatsapp.slice(8, 10) + ' ' + safeWhatsapp.slice(10);
+    } else if (safeWhatsapp.startsWith('5') && safeWhatsapp.length === 10) {
+      formattedWhatsapp = '+90 ' + safeWhatsapp.slice(0, 3) + ' ' + safeWhatsapp.slice(3, 6) + ' ' + safeWhatsapp.slice(6, 8) + ' ' + safeWhatsapp.slice(8);
+    }
+
+    // Entity Classification: Distinct Volunteer vs Organization
+    let isVolunteer = true;
+    const force = typeof forceType !== 'undefined' ? forceType : '';
+    if (force === 'org' || force === 'paid') {
+      isVolunteer = false;
+    } else if (force === 'volunteer' || force === 'free') {
+      isVolunteer = true;
+    } else {
+      const ent = String(booking.entityType || booking.applicantCategory || '').toLowerCase();
+      const pkg = String(booking.packageType || '').toLowerCase();
+      const fee = String(booking.feeAmount || '').toLowerCase();
+      if (
+        ent.includes('مؤسس') || 
+        ent.includes('منظم') || 
+        ent.includes('شرك') || 
+        ent.includes('رسمي') || 
+        pkg.includes('مؤسس') || 
+        pkg.includes('مدفوع')
+      ) {
+        isVolunteer = false;
+      } else if (
+        ent.includes('تطوع') || 
+        ent.includes('مبادر') || 
+        ent.includes('شباب') || 
+        fee.includes('مجاني')
+      ) {
+        isVolunteer = true;
+      } else if (parseFloat(booking.feeAmount) > 0) {
+        isVolunteer = false;
+      }
+    }
+
+    // Check if Signature section is enabled (for Admin view)
+    const showSignature = (typeof hasSignature !== 'undefined') ? Boolean(hasSignature) : false;
+
+    // Entity Name Display
+    let entityNameDisplay = booking.organizerName || booking.executorName || '';
+    if (isVolunteer && !entityNameDisplay.includes('مبادرة') && !entityNameDisplay.includes('فريق') && !entityNameDisplay.includes('تطوع')) {
+      entityNameDisplay = `${entityNameDisplay} (مبادرة شبابية)`;
+    }
+
+    // Hall Display Formatting (Matching reference PDF: القاعات الرئيسية (المركز كليًا))
+    let hallArabicDisplay = booking.hallName || 'المركز كليًا';
+    if (hallArabicDisplay.includes('كلي') || hallArabicDisplay === 'المركز كلياً' || hallArabicDisplay === 'المركز كليًا') {
+      hallArabicDisplay = 'القاعات الرئيسية (المركز كليًا)';
+    } else if (hallArabicDisplay.includes('أفق') || hallArabicDisplay.includes('افق')) {
+      hallArabicDisplay = 'قاعة أفــُـق (ورش العمل والمحاضرات)';
+    } else if (hallArabicDisplay.includes('ديوان')) {
+      hallArabicDisplay = 'قاعة ديوان (الاجتماعات والمؤتمرات)';
+    } else if (hallArabicDisplay.includes('سديم')) {
+      hallArabicDisplay = 'قاعة سـديم (التدريب وبناء القدرات)';
+    }
+
+    // Duration calculation
+    let calculatedHours = 3;
+    try {
+      if (booking.startTime && booking.endTime) {
+        const [sh, sm] = booking.startTime.split(':').map(Number);
+        const [eh, em] = booking.endTime.split(':').map(Number);
+        const diffMinutes = (eh * 60 + em) - (sh * 60 + sm);
+        if (diffMinutes > 0) calculatedHours = +(diffMinutes / 60).toFixed(0);
+      }
+    } catch(e) {}
+
+    let sessionTypeLabel = 'جلسة واحدة';
+    if (booking.sessionType === 'recurring' || (booking.endDate && booking.endDate !== booking.startDate)) {
+      sessionTypeLabel = 'جلسات متعددة';
+    }
+
+    // Timing display string matching PDF: 16:00 - 19:00 (3 ساعات)
+    let timingStr = `${booking.startTime || '16:00'} - ${booking.endTime || '19:00'} (${calculatedHours} ساعات)`;
+
+    // Equipment display
+    let equipmentDisplay = booking.equipment || booking.extraEquipmentNeeds || 'كراسي، طاولات اجتماعات، بروجكتر، لوح كتابة، نظام صوتي أساسي';
+
+    // Financial Breakdown Calculation (Dynamic from Settings Store or Volunteer Free)
+    const financeCfg = (typeof settings !== 'undefined' && settings.finance_config) ? settings.finance_config : {
+      kdvRate: 20,
+      taxEnabled: true,
+      fallbackInstitutionBase: 2500,
+      fallbackInstitutionTax: 500,
+      fallbackInstitutionTotal: 3000,
+      currency: 'ليرة تركية'
+    };
+    const kdvRateFraction = (financeCfg.kdvRate || 20) / 100;
+    const taxEnabled = financeCfg.taxEnabled !== false;
+
+    let rawFeeStr = String(booking.feeAmount || '');
+    let baseDigits = isVolunteer ? 0 : (financeCfg.fallbackInstitutionBase || 2500);
+    let taxDigits = (isVolunteer || !taxEnabled) ? 0 : (financeCfg.fallbackInstitutionTax || 500);
+    let totalDigits = isVolunteer ? 0 : (financeCfg.fallbackInstitutionTotal || 3000);
+    let volunteerHasFee = false;
+
+    const feeMatch = rawFeeStr.replace(/\s+/g, '').match(/(\d+[\.,]?\d*)/);
+    if (feeMatch) {
+      let cleanDigits = feeMatch[1].replace(/,/g, '').replace(/\./g, '');
+      const parsedVal = parseFloat(cleanDigits) || 0;
+      if (parsedVal > 0) {
+        if (isVolunteer) {
+          totalDigits = parsedVal;
+          baseDigits = parsedVal;
+          taxDigits = 0;
+          volunteerHasFee = true;
+        } else if (!taxEnabled) {
+          totalDigits = parsedVal;
+          baseDigits = parsedVal;
+          taxDigits = 0;
+        } else if (rawFeeStr.includes('KDV') || rawFeeStr.includes('kdv') || rawFeeStr.includes('+') || rawFeeStr.includes('ضريبة')) {
+          baseDigits = parsedVal;
+          taxDigits = Math.round(baseDigits * kdvRateFraction);
+          totalDigits = baseDigits + taxDigits;
+        } else {
+          totalDigits = parsedVal;
+          baseDigits = Math.round(totalDigits / (1 + kdvRateFraction));
+          taxDigits = totalDigits - baseDigits;
+        }
+      }
+    }
+
+    function fmtLira(num) {
+      return Number(num).toLocaleString('en-US');
+    }
+
+    let baseFeeFormatted = fmtLira(baseDigits);
+    let taxFeeFormatted = fmtLira(taxDigits);
+    let totalFeeFormatted = fmtLira(totalDigits);
+
+    let backHref = '/index.html';
+    let backTitle = 'الرجوع إلى الصفحة الرئيسية';
+    if (typeof fromParam !== 'undefined' && fromParam === 'archive') {
+      backHref = '/admin.html?tab=archive#archive';
+      backTitle = 'الرجوع إلى الأرشيف الرقمي';
+    } else if ((typeof fromParam !== 'undefined' && fromParam === 'admin') || (typeof hasSignature !== 'undefined' && hasSignature)) {
+      backHref = '/admin.html?tab=requests#requests';
+      backTitle = 'الرجوع إلى الحجوزات الواردة في لوحة التحكم';
+    }
+  %>
+
+  <!-- TOP ACTIONS BAR (For browser viewing) -->
+  <aside class="top-actions-bar" aria-label="أدوات الإيصال الرسمي">
+    <!-- DIRECT PDF DOWNLOAD -->
+    <button type="button" id="btnDownloadPdf" onclick="downloadVoucherAsPDF()" class="btn-top-action btn-download-pdf" title="تحميل الإيصال كملف PDF مباشرة إلى جهازك">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      <span id="downloadBtnText">تنزيل PDF</span>
+    </button>
+
+    <!-- SEPARATE PRINTER BUTTON -->
+    <button type="button" onclick="window.print()" class="btn-top-action btn-print-doc" title="طباعة الإيصال">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+      <span>طباعة</span>
+    </button>
+
+    <!-- COPY LINK -->
+    <button type="button" onclick="copyVoucherOfficialLink()" class="btn-top-action btn-copy-link" title="نسخ رابط التحقق الرسمي">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+      <span id="copyLinkBtnText">نسخ الرابط</span>
+    </button>
+
+    <!-- BACK / RETURN BUTTON -->
+    <a href="<%= backHref %>" onclick="handleVoucherBack(event)" class="btn-top-action btn-back-doc" id="btnVoucherBack" title="<%= backTitle %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      <span>الرجوع</span>
+    </a>
+  </aside>
+
+  <!-- SCROLLER FOR PREVIEW ON SMALL SCREENS -->
+  <div class="voucher-document-scroller" id="voucherDocumentScroller">
+    <!-- WRAPPER THAT SCALES TO FIT THE PHONE SCREEN (بدون سكرول) -->
+    <div class="voucher-scale-wrapper" id="voucherScaleWrapper">
+      <!-- MASTER A4 VOUCHER SHEET (1:1 with Official PDF Template) -->
+      <main class="a4-voucher-sheet" id="printableVoucherSheet">
+      <div>
+        <!-- 1. HEADER (Official Color Logo on Left, Meta on Right) -->
+        <header class="receipt-header">
+          <div class="receipt-logo">
+            <img src="<%= (typeof logoBase64 !== 'undefined' && logoBase64) ? logoBase64 : '/assets/majarra_receipt_logo.png' %>" alt="Majarra Community Center" onerror="this.onerror=null; this.src='/assets/majarra_official_icon.png';">
+          </div>
+          <div class="receipt-meta">
+            <div class="meta-line">
+              <span class="meta-label">رقم الإيصال:</span>
+              <span class="meta-val"><%= booking.id %></span>
+            </div>
+            <div class="meta-line">
+              <span class="meta-label">تاريخ التوثيق:</span>
+              <span class="meta-val"><%= docDateFormattedArabic %></span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Divider Line -->
+        <div class="receipt-divider"></div>
+
+        <!-- 2. DOCUMENT TITLE -->
+        <h1 class="receipt-main-title">إيصال الحجز</h1>
+
+        <!-- 3. SECTION 1: بيانات الجهة المنظمة ومسؤول الحجز -->
+        <section aria-label="بيانات الجهة المنظمة ومسؤول الحجز">
+          <div class="sec-heading">بيانات الجهة المنظمة ومسؤول الحجز</div>
+          <table class="receipt-table info-table">
+            <tbody>
+              <tr>
+                <td class="col-label">اسم الجهة</td>
+                <td class="col-val"><%= entityNameDisplay %></td>
+              </tr>
+              <tr>
+                <td class="col-label">طبيعة الجهة</td>
+                <td class="col-val"><%= isVolunteer ? 'فريق تطوعي / غير ربحي' : 'مؤسسة / جهة رسمية' %></td>
+              </tr>
+              <tr>
+                <td class="col-label">اسم المسؤول</td>
+                <td class="col-val"><%= booking.executorName || booking.organizerName || 'المسؤول المفوض' %></td>
+              </tr>
+              <tr>
+                <td class="col-label">رقم التواصل</td>
+                <td class="col-val dir-ltr"><%= formattedWhatsapp %></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 4. SECTION 2: تفاصيل الفعالية والجدول الزمني -->
+        <section aria-label="تفاصيل الفعالية والجدول الزمني">
+          <div class="sec-heading">تفاصيل الفعالية والجدول الزمني</div>
+          <table class="receipt-table info-table">
+            <tbody>
+              <tr>
+                <td class="col-label">عنوان الفعالية</td>
+                <td class="col-val"><%= booking.eventTitle || 'ورشة تدريبية وتطويرية للشباب المجتمعي' %></td>
+              </tr>
+              <tr>
+                <td class="col-label">القاعة المحجوزة</td>
+                <td class="col-val"><%= hallArabicDisplay %></td>
+              </tr>
+              <tr>
+                <td class="col-label">العدد المتوقع</td>
+                <td class="col-val"><%= booking.attendeesCount || 70 %> شخصًا</td>
+              </tr>
+              <tr>
+                <td class="col-label">تاريخ الفعالية</td>
+                <td class="col-val"><%= eventDateFormattedArabic %></td>
+              </tr>
+              <tr>
+                <td class="col-label">التوقيت والمدة</td>
+                <td class="col-val dir-ltr"><%= timingStr %></td>
+              </tr>
+              <% if (isVolunteer || (booking.equipment && booking.equipment.trim().length > 0)) { %>
+              <tr>
+                <td class="col-label">التجهيزات</td>
+                <td class="col-val"><%= equipmentDisplay %></td>
+              </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 5. SECTION 3: الرسوم والتكاليف (المؤسسات vs الفرق التطوعية) -->
+        <section aria-label="الرسوم والتكاليف">
+          <% if (isVolunteer && !volunteerHasFee) { %>
+            <!-- نموذج الفرق التطوعية: دعم مجاني بالكامل -->
+            <div class="sec-heading">طبيعة الحجز والدعم المجتمعي المعتمد</div>
+            <table class="receipt-table finance-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px; text-align: center;">م</th>
+                  <th style="text-align: right;">بند الخدمة والتجهيزات المقدمة</th>
+                  <th style="width: 140px; text-align: center;">المدة / النسبة</th>
+                  <th style="width: 140px; text-align: center;">حالة المساهمة</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align: center;">1</td>
+                  <td style="text-align: right;">استخدام قاعات ومرافق مركز مجرّة الشاملة للفعاليات المجتمعية</td>
+                  <td style="text-align: center;"><%= calculatedHours %> ساعات (<%= sessionTypeLabel %>)</td>
+                  <td style="text-align: center; font-weight: 700; color: #10b981;">دعم مجاني بالكامل</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="volunteer-note">
+              هذا الحجز مقدم من مركز مجرّة كدعم مجاني بالكامل للمبادرات والفرق التطوعية غير الربحية، تمكينًا للعمل المجتمعي.
+            </div>
+          <% } else if (isVolunteer && volunteerHasFee) { %>
+            <!-- نموذج الفرق التطوعية: رسوم تشغيلية معتمدة -->
+            <div class="sec-heading">جدول الرسوم والتكاليف المعتمدة</div>
+            <table class="receipt-table finance-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px; text-align: center;">م</th>
+                  <th style="text-align: right;">بند الخدمة والتجهيزات المقدمة</th>
+                  <th style="width: 140px; text-align: center;">المدة / النسبة</th>
+                  <th style="width: 150px; text-align: center;">الرسوم المستحقة (TRY)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align: center;">1</td>
+                  <td style="text-align: right;">حجز واستخدام قاعات ومرافق مركز مجرّة الشاملة</td>
+                  <td style="text-align: center;"><%= calculatedHours %> ساعات (<%= sessionTypeLabel %>)</td>
+                  <td style="text-align: center; font-weight: 700;"><%= totalFeeFormatted %> ليرة تركية</td>
+                </tr>
+                <tr class="total-row">
+                  <td colspan="3" style="text-align: right; font-weight: 800; padding-right: 14px;">إجمالي المبلغ المستحق</td>
+                  <td style="text-align: center; font-weight: 800;"><%= totalFeeFormatted %> ليرة تركية</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="volunteer-note" style="border-right-color: #10b981;">
+              هذا الحجز مقدم للفرق والمبادرات التطوعية بقيمة (<%= totalFeeFormatted %> ليرة تركية) دعماً وتيسيراً للمبادرات والأنشطة المجتمعية.
+            </div>
+          <% } else { %>
+            <!-- نموذج المؤسسات: جدول الرسوم والتكاليف المالية المعتمدة -->
+            <div class="sec-heading">جدول الرسوم والتكاليف المالية المعتمدة</div>
+            <table class="receipt-table finance-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px; text-align: center;">م</th>
+                  <th style="text-align: right;">بند الخدمة والتجهيزات المقدمة</th>
+                  <th style="width: 140px; text-align: center;">المدة / النسبة</th>
+                  <th style="width: 150px; text-align: center;">الرسوم المستحقة (TRY)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align: center;">1</td>
+                  <td style="text-align: right;">حجز واستخدام قاعات ومرافق مركز مجرّة الشاملة</td>
+                  <td style="text-align: center;"><%= calculatedHours %> ساعات (<%= sessionTypeLabel %>)</td>
+                  <td style="text-align: center;"><%= baseFeeFormatted %> ليرة تركية</td>
+                </tr>
+                <% if (taxEnabled && taxDigits > 0) { %>
+                <tr>
+                  <td style="text-align: center;">2</td>
+                  <td style="text-align: right;">ضريبة حكومية (KDV)</td>
+                  <td style="text-align: center;"><%= financeCfg.kdvRate %>%</td>
+                  <td style="text-align: center;"><%= taxFeeFormatted %> <%= financeCfg.currency || 'ليرة تركية' %></td>
+                </tr>
+                <% } %>
+                <tr class="total-row">
+                  <td colspan="3" style="text-align: right; font-weight: 800; padding-right: 14px;">إجمالي المبلغ المستحق</td>
+                  <td style="text-align: center; font-weight: 800;"><%= totalFeeFormatted %> <%= financeCfg.currency || 'ليرة تركية' %></td>
+                </tr>
+              </tbody>
+            </table>
+          <% } %>
+        </section>
+      </div>
+
+      <!-- 6. SIGNATURES (ADMIN VIEW ONLY: مع توقيع) -->
+      <% if (showSignature) { %>
+      <div class="receipt-signatures">
+        <div class="sig-block">
+          <div class="sig-line"></div>
+          <div class="sig-title"><%= (typeof settings !== 'undefined' && settings.finance_config && settings.finance_config.receiptSignatoryTitle) ? settings.finance_config.receiptSignatoryTitle : 'توقيع وختم مركز مجرة' %></div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-line"></div>
+          <div class="sig-title"><%= (typeof settings !== 'undefined' && settings.finance_config && settings.finance_config.receiptClientSignatoryTitle) ? settings.finance_config.receiptClientSignatoryTitle : 'توقيع المسؤول المفوض' %></div>
+          <div class="sig-name"><%= booking.executorName || booking.organizerName || 'المسؤول المفوض' %></div>
+        </div>
+      </div>
+      <% } %>
+
+      <!-- 7. FOOTER -->
+      <footer class="receipt-footer">
+        <div class="footer-center"><%= (typeof settings !== 'undefined' && settings.finance_config && settings.finance_config.receiptFooterNote) ? settings.finance_config.receiptFooterNote : 'وثيقة صادرة عن نظام إدارة حجوزات مركز مجرة المجتمعي' %></div>
+        <div class="footer-page">الصفحة 1 من 1</div>
+      </footer>
+    </main>
+    </div>
+  </div>
+
+  <script>
+    // Copy official verified voucher URL
+    function copyVoucherOfficialLink() {
+      const url = window.location.href;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          showCopySuccess();
+        }).catch(() => {
+          fallbackCopyText(url);
+        });
+      } else {
+        fallbackCopyText(url);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const input = document.createElement('input');
+      input.value = text;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      showCopySuccess();
+    }
+
+    function showCopySuccess() {
+      const btnText = document.getElementById('copyLinkBtnText');
+      if (btnText) {
+        const orig = btnText.innerText;
+        btnText.innerText = 'تم نسخ الرابط ✓';
+        setTimeout(() => {
+          btnText.innerText = orig;
+        }, 2500);
+      }
+    }
+
+    // Direct PDF Generation via html2pdf.js (without printing prompt)
+    function downloadVoucherAsPDF() {
+      const sheet = document.getElementById('printableVoucherSheet');
+      const wrapper = document.getElementById('voucherScaleWrapper');
+      const scroller = document.getElementById('voucherDocumentScroller');
+      const btnText = document.getElementById('downloadBtnText');
+      const btn = document.getElementById('btnDownloadPdf');
+
+      if (!sheet) {
+        window.print();
+        return;
+      }
+
+      if (btnText) btnText.innerText = 'جاري التجهيز...';
+      if (btn) btn.style.pointerEvents = 'none';
+
+      // Temporarily remove CSS scale transform so PDF is rendered at 1:1 true A4
+      const prevTransform = wrapper ? wrapper.style.transform : '';
+      const prevScrollerHeight = scroller ? scroller.style.height : '';
+      if (wrapper) wrapper.style.transform = 'none';
+      if (scroller) scroller.style.height = 'auto';
+
+      function restoreMobileScale() {
+        if (wrapper && prevTransform) wrapper.style.transform = prevTransform;
+        if (scroller && prevScrollerHeight) scroller.style.height = prevScrollerHeight;
+      }
+
+      const opt = {
+        margin: [0, 0, 0, 0],
+        filename: 'إيصال_حجز_مجرة_<%= booking.id %>.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          scrollY: 0,
+          scrollX: 0
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+
+      if (typeof html2pdf !== 'undefined') {
+        html2pdf().set(opt).from(sheet).toPdf().get('pdf').then(function(pdf) {
+          // Strictly force 1 single page by removing any extra pages
+          var pageCount = pdf.internal.getNumberOfPages();
+          while (pageCount > 1) {
+            pdf.deletePage(pageCount);
+            pageCount = pdf.internal.getNumberOfPages();
+          }
+        }).save().then(() => {
+          restoreMobileScale();
+          if (btnText) btnText.innerText = 'تم التنزيل ✓';
+          if (btn) btn.style.pointerEvents = 'auto';
+          setTimeout(() => {
+            if (btnText) btnText.innerText = 'تنزيل PDF';
+          }, 2500);
+        }).catch((err) => {
+          restoreMobileScale();
+          console.warn('html2pdf error, fallback to print:', err);
+          if (btnText) btnText.innerText = 'تنزيل PDF';
+          if (btn) btn.style.pointerEvents = 'auto';
+          window.print();
+        });
+      } else {
+        restoreMobileScale();
+        window.print();
+        if (btnText) btnText.innerText = 'تنزيل PDF';
+        if (btn) btn.style.pointerEvents = 'auto';
+      }
+    }
+
+    // Context-Aware Smart Return Navigation
+    function handleVoucherBack(e) {
+      if (e && e.preventDefault) e.preventDefault();
+
+      const params = new URLSearchParams(window.location.search);
+      const fromParam = (params.get('from') || params.get('ref') || '').toLowerCase();
+      const isAdminParam = params.get('admin') === '1' || params.get('signed') === '1';
+
+      // Check if admin is currently authenticated in this browser session
+      let hasAdminSession = false;
+      try {
+        hasAdminSession = Boolean(
+          localStorage.getItem('adminToken') ||
+          localStorage.getItem('superAdminToken') ||
+          localStorage.getItem('majarra_admin_token') ||
+          sessionStorage.getItem('AUTH_KEY') ||
+          sessionStorage.getItem('majarra_admin_logged')
+        );
+      } catch (err) {}
+
+      const ref = (document.referrer || '').toLowerCase();
+      const isFromAdmin = fromParam.includes('admin') || fromParam.includes('archive') || isAdminParam ||
+                          ref.includes('admin.html') ||
+                          (hasAdminSession && !fromParam.includes('public'));
+
+      if (isFromAdmin) {
+        if (fromParam.includes('archive') || ref.includes('archive')) {
+          window.location.href = '/admin.html?tab=archive#archive';
+        } else {
+          window.location.href = '/admin.html?tab=requests#requests';
+        }
+        return false;
+      }
+
+      // Public visitor return:
+      // Clear any stored/in-progress booking cache and navigate directly to public home page (index.html)
+      try {
+        sessionStorage.removeItem('majarra_last_booking_id');
+        sessionStorage.removeItem('majarra_booking_in_progress');
+        sessionStorage.removeItem('majarra_booking_session_draft');
+        localStorage.removeItem('majarra_pending_booking');
+      } catch (err) {}
+
+      window.location.href = '/index.html';
+      return false;
+    }
+
+    // Immediately synchronize the back button link on load
+    document.addEventListener('DOMContentLoaded', function() {
+      try {
+        const backBtn = document.getElementById('btnVoucherBack');
+        if (!backBtn) return;
+        const params = new URLSearchParams(window.location.search);
+        const fromParam = (params.get('from') || params.get('ref') || '').toLowerCase();
+        const isAdminParam = params.get('admin') === '1' || params.get('signed') === '1';
+        let hasAdminSession = false;
+        try {
+          hasAdminSession = Boolean(
+            localStorage.getItem('adminToken') ||
+            localStorage.getItem('superAdminToken') ||
+            localStorage.getItem('majarra_admin_token')
+          );
+        } catch (e) {}
+        const ref = (document.referrer || '').toLowerCase();
+        const isFromAdmin = fromParam.includes('admin') || fromParam.includes('archive') || isAdminParam ||
+                            ref.includes('admin.html') ||
+                            (hasAdminSession && !fromParam.includes('public'));
+        if (isFromAdmin) {
+          if (fromParam.includes('archive') || ref.includes('archive')) {
+            backBtn.href = '/admin.html?tab=archive#archive';
+            backBtn.title = 'الرجوع إلى الأرشيف الرقمي';
+          } else {
+            backBtn.href = '/admin.html?tab=requests#requests';
+            backBtn.title = 'الرجوع إلى الحجوزات الواردة';
+          }
+        } else {
+          backBtn.href = '/index.html';
+          backBtn.title = 'الرجوع إلى الصفحة الرئيسية';
+        }
+      } catch (e) {}
+    });
+
+    /* ==========================================================================
+       MOBILE SCREEN SYNC & FIT (ملاءمة وتزامن شاشة الهاتف بدون سكرول تلقائياً)
+       ========================================================================== */
+    function syncVoucherWithPhoneScreen() {
+      const sheet = document.getElementById('printableVoucherSheet');
+      const wrapper = document.getElementById('voucherScaleWrapper');
+      const scroller = document.getElementById('voucherDocumentScroller');
+      if (!sheet || !wrapper || !scroller) return;
+
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+
+      // On wide screens (Desktop / Laptop):
+      if (screenWidth >= 880) {
+        wrapper.style.transform = 'none';
+        scroller.style.height = 'auto';
+        scroller.classList.remove('mode-scroll');
+        return;
+      }
+
+      // Fit to Screen Mode (Automatically on Mobile):
+      // Calculate available space on phone screen
+      const topBar = document.querySelector('.top-actions-bar');
+      const topBarHeight = topBar ? (topBar.getBoundingClientRect().height + 12) : 48;
+
+      const availableWidth = screenWidth - 10; // 5px padding on left/right
+      const availableHeight = screenHeight - topBarHeight - 14;
+
+      // Natural unscaled sheet dimensions (approx 794px x 1115px for A4)
+      const sheetWidth = sheet.offsetWidth || 794;
+      const sheetHeight = sheet.offsetHeight || 1115;
+
+      // Scale to fit BOTH width and height so entire receipt fits on mobile screen with ZERO scroll!
+      const scaleX = availableWidth / sheetWidth;
+      const scaleY = availableHeight / sheetHeight;
+      const scale = Math.min(scaleX, scaleY);
+
+      wrapper.style.transform = `scale(${scale})`;
+
+      const scaledHeight = Math.ceil(sheetHeight * scale);
+      scroller.style.height = `${scaledHeight}px`;
+      scroller.classList.remove('mode-scroll');
+    }
+
+    // Sync on resize and orientation changes
+    window.addEventListener('resize', syncVoucherWithPhoneScreen);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(syncVoucherWithPhoneScreen, 150);
+    });
+
+    // Initial sync
+    window.addEventListener('DOMContentLoaded', () => {
+      syncVoucherWithPhoneScreen();
+      setTimeout(syncVoucherWithPhoneScreen, 100);
+      setTimeout(syncVoucherWithPhoneScreen, 400);
+    });
+
+    // Auto-trigger if download or print parameter is set in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('download') === '1' || urlParams.get('download') === 'true') {
+      window.addEventListener('load', () => {
+        setTimeout(() => downloadVoucherAsPDF(), 500);
+      });
+    } else if (urlParams.get('print') === '1' || urlParams.get('print') === 'true') {
+      window.addEventListener('load', () => {
+        setTimeout(() => window.print(), 350);
+      });
+    }
+  </script>
+</body>
+</html>
