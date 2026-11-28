@@ -42,4 +42,12 @@ This document permanently records all architectural, technical, and domain decis
 - **Typographic RTL Hygiene:** Strictly isolate numbers, telephone strings (`+90...`), currency tokens, email addresses, and version badges using `<bdi dir="ltr">` and `unicode-bidi: isolate` to avoid bidirectional text rendering distortions in Arabic.
 - **Live Sync Status Indicator:** Header status pill (`#settings-sync-status-pill`) wired directly to `settings-client-sync.js` showing real-time integer `v{version}` with CSS pulse animation upon SSE updates.
 
+---
+
+## 5. Verification & Proof Matrix Architecture (Phase 5)
+- **Static Guard Scanner (`scripts/static_guard_check.js`):** AST/Regex code guard verifying that no controllers, views, or services hardcode raw emails, phone numbers, or center names, ensuring 100% dynamic binding to `settingsService`.
+- **3x Reboot Idempotency Verification (`tests/test_idempotent_restart_suite.js`):** Reboots and re-initializes settings store 3 consecutive times against the production database to prove zero schema drift, zero row duplication, and zero JSON corruption.
+- **Automated Multi-Viewport & Overflow Suite (`tests/test_phase5_e2e_verification_and_overflow.js`):** Uses Puppeteer to audit live admin and client views across 6 standardized viewports (320px mobile-s, 375px mobile-m, 768px tablet, 1024px laptop, 1440px desktop, 1920px fhd). Measures `document.documentElement.scrollWidth` against `window.innerWidth` to guarantee exactly 0px horizontal overflow, and captures full-resolution PNG artifacts for visual verification.
+- **Synchronous Master Test Pipeline:** All phase suites (`Phase 0` through `Phase 5`) run deterministically in sequence, producing unambiguous exit codes and passing every single integrity and security assertion before deployment.
+
 
