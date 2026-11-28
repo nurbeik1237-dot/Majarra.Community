@@ -39,15 +39,16 @@ exports.getUnifiedSettings = async (req, res, next) => {
 exports.updateUnifiedSettings = async (req, res, next) => {
   try {
     const payload = req.body || {};
+    const actorEmail = req.user?.email || 'admin';
     const updatedGroups = [];
     for (const [key, val] of Object.entries(payload)) {
       if (key in settingsService.SETTINGS_DEFAULTS) {
-        await settingsService.updateSettingGroup(key, val);
+        await settingsService.updateSettingGroup(key, val, actorEmail);
         updatedGroups.push(key);
       }
     }
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UNIFIED_UPDATED',
       details: { updatedGroups },
@@ -61,6 +62,9 @@ exports.updateUnifiedSettings = async (req, res, next) => {
       version: settingsService.getVersion()
     });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     next(err);
   }
 };
@@ -73,9 +77,10 @@ exports.updateSettingGroupApi = async (req, res, next) => {
     if (!groupKey || !(groupKey in settingsService.SETTINGS_DEFAULTS)) {
       return res.status(400).json({ success: false, message: 'مجموعة الإعدادات غير معروفة' });
     }
-    const updated = await settingsService.updateSettingGroup(groupKey, data);
+    const actorEmail = req.user?.email || 'admin';
+    const updated = await settingsService.updateSettingGroup(groupKey, data, actorEmail);
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_GROUP_UPDATED',
       details: { groupKey },
@@ -86,6 +91,58 @@ exports.updateSettingGroupApi = async (req, res, next) => {
       message: `تم تحديث إعدادات (${groupKey}) بنجاح ومزامنتها لحظياً`,
       group: updated,
       version: settingsService.getVersion()
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
+    next(err);
+  }
+};
+
+// POST /api/admin/settings/rollback - Roll back a setting group to a specific version
+exports.rollbackSettingApi = async (req, res, next) => {
+  try {
+    const { key, version } = req.body || {};
+    if (!key || version === undefined || version === null) {
+      return res.status(400).json({
+        success: false,
+        message: 'مفتاح القسم ورقم الإصدار مطلوبان لإجراء التراجع'
+      });
+    }
+
+    const actorEmail = req.user ? req.user.email : 'admin';
+    const result = await settingsService.rollbackSetting(key, Number(version), actorEmail);
+
+    await writeAuditLog({
+      actorEmail,
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_ROLLBACK',
+      details: { key, targetVersion: version, currentVersion: result.currentVersion },
+      ip: req.ip
+    });
+
+    res.json(result);
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
+    next(err);
+  }
+};
+
+// GET /api/admin/settings/history/:groupKey - Get version history for a setting group
+exports.getSettingHistoryApi = async (req, res, next) => {
+  try {
+    const { groupKey } = req.params;
+    if (!groupKey) {
+      return res.status(400).json({ success: false, message: 'مفتاح القسم مطلوب' });
+    }
+    const history = await settingsService.getSettingHistory(groupKey);
+    res.json({
+      success: true,
+      groupKey,
+      history
     });
   } catch (err) {
     next(err);
@@ -245,16 +302,20 @@ exports.updatePricingMatrix = async (req, res, next) => {
     if (!matrix || typeof matrix !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات جدول الأسعار غير صالحة' });
     }
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('pricing_matrix', ?)`, [JSON.stringify(matrix)]);
+    const actorEmail = req.user ? req.user.email : 'admin';
+    await settingsService.updateSettingGroup('pricing_matrix', matrix, actorEmail);
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UPDATED',
       details: { section: 'تحديث جدول أسعار القاعات المعتمد' },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث جدول الأسعار بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث جدول الأسعار بنجاح', version: settingsService.getVersion() });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     next(err);
   }
 };
@@ -289,16 +350,20 @@ exports.updateHallsConfig = async (req, res, next) => {
     if (!halls || typeof halls !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات القاعات غير صالحة' });
     }
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('halls_config', ?)`, [JSON.stringify(halls)]);
+    const actorEmail = req.user ? req.user.email : 'admin';
+    await settingsService.updateSettingGroup('halls_config', halls, actorEmail);
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UPDATED',
       details: { section: 'إعدادات القاعات والسعات والأسعار' },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث كافة إعدادات وصور وسعات القاعات بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث كافة إعدادات وصور وسعات القاعات بنجاح', version: settingsService.getVersion() });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     next(err);
   }
 };
@@ -310,16 +375,20 @@ exports.updatePackagesConfig = async (req, res, next) => {
     if (!packages || typeof packages !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات الباقات غير صالحة' });
     }
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('packages_config', ?)`, [JSON.stringify(packages)]);
+    const actorEmail = req.user ? req.user.email : 'admin';
+    await settingsService.updateSettingGroup('packages_config', packages, actorEmail);
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UPDATED',
       details: { section: 'إعدادات الباقات والأسعار' },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث إعدادات وأسعار ومميزات الباقات بنجاح' });
+    res.json({ success: true, message: 'تم حفظ وتحديث إعدادات وأسعار ومميزات الباقات بنجاح', version: settingsService.getVersion() });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     next(err);
   }
 };
@@ -331,21 +400,19 @@ exports.updateSiteConfig = async (req, res, next) => {
     if (!site || typeof site !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات هوية الموقع غير صالحة' });
     }
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('site_config', ?)`, [JSON.stringify(site)]);
-    
-    // Sync with settingsService
-    await settingsService.updateSettingGroup('site_config', site);
+    const actorEmail = req.user ? req.user.email : 'admin';
+    await settingsService.updateSettingGroup('site_config', site, actorEmail);
     if (site.operatingHours || site.workingHours || site.openTime || site.closeTime || site.statusMode) {
       await settingsService.updateSettingGroup('operating_hours', {
         openTime: site.openTime,
         closeTime: site.closeTime,
         workingHoursTextAr: site.workingHours || site.workingHoursTextAr,
         statusMode: site.statusMode
-      });
+      }, actorEmail);
     }
 
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UPDATED',
       details: { section: 'هوية الموقع وشريط الإعلانات' },
@@ -353,6 +420,9 @@ exports.updateSiteConfig = async (req, res, next) => {
     });
     res.json({ success: true, message: 'تم حفظ وتحديث هوية ومعلومات شريط الإعلان في الموقع بنجاح', version: settingsService.getVersion() });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     next(err);
   }
 };
@@ -364,7 +434,7 @@ exports.updatePoliciesConfig = async (req, res, next) => {
     if (!policies || typeof policies !== 'object') {
       return res.status(400).json({ success: false, message: 'بيانات السياسات غير صالحة' });
     }
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('policies_config', ?)`, [JSON.stringify(policies)]);
+    const actorEmail = req.user ? req.user.email : 'admin';
 
     // Sync to settingsService booking_policy and finance_config
     const bpUpdates = {};
@@ -374,7 +444,7 @@ exports.updatePoliciesConfig = async (req, res, next) => {
     if (policies.minNoticeHours !== undefined) bpUpdates.minNoticeHours = Number(policies.minNoticeHours);
     if (policies.bookingIdPrefix) bpUpdates.bookingIdPrefix = policies.bookingIdPrefix;
     if (Object.keys(bpUpdates).length > 0) {
-      await settingsService.updateSettingGroup('booking_policy', bpUpdates);
+      await settingsService.updateSettingGroup('booking_policy', bpUpdates, actorEmail);
     }
 
     const finUpdates = {};
@@ -387,11 +457,11 @@ exports.updatePoliciesConfig = async (req, res, next) => {
     if (policies.receiptSignatoryTitle !== undefined) finUpdates.receiptSignatoryTitle = policies.receiptSignatoryTitle;
     if (policies.receiptClientSignatoryTitle !== undefined) finUpdates.receiptClientSignatoryTitle = policies.receiptClientSignatoryTitle;
     if (Object.keys(finUpdates).length > 0) {
-      await settingsService.updateSettingGroup('finance_config', finUpdates);
+      await settingsService.updateSettingGroup('finance_config', finUpdates, actorEmail);
     }
 
     await writeAuditLog({
-      actorEmail: req.user ? req.user.email : 'admin',
+      actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UPDATED',
       details: { section: 'الشروط وسياسة الإلغاء وسندات الحجز' },
@@ -399,6 +469,9 @@ exports.updatePoliciesConfig = async (req, res, next) => {
     });
     res.json({ success: true, message: 'تم حفظ وتحديث شروط الاستخدام وسياسة الإلغاء وسندات الحجز بنجاح', version: settingsService.getVersion() });
   } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     next(err);
   }
 };

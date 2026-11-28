@@ -1,6 +1,6 @@
 # PROGRESS TRACKER - ENTERPRISE SETTINGS & SECURITY OVERHAUL v4
 
-## Current Phase: PHASE 1 - SETTINGS BACKBONE
+## Current Phase: PHASE 2 - LIVE PROPAGATION ENGINE
 - Status: IN PROGRESS
 - Branch: `feature/enterprise-settings-overhaul-v4`
 
@@ -28,13 +28,13 @@
   - [x] Rate limit public check-in and registration
 
 ### Phase 1: Settings Backbone
-- [ ] 1. Settings store table & global integer `settings_version`
-- [ ] 2. Settings history table (last 50 per key) & rollback endpoint
-- [ ] 3. Typed Zod schema for every key (types, defaults, validation, visibility)
-- [ ] 4. Additive idempotent seeding (restart 3x verification)
-- [ ] 5. Central `settingsService` with in-memory cached read-at-use
-- [ ] 6. Public API `GET /api/public/settings` with ETag & no-cache headers
-- [ ] 7. Admin save transaction with audit logging & version increment
+- [x] 1. Settings store table & global integer `settings_version`
+- [x] 2. Settings history table (last 50 per key) & rollback endpoint
+- [x] 3. Typed Zod schema for every key (types, defaults, validation, visibility)
+- [x] 4. Additive idempotent seeding (restart 3x verification)
+- [x] 5. Central `settingsService` with in-memory cached read-at-use
+- [x] 6. Public API `GET /api/public/settings` with ETag & no-cache headers
+- [x] 7. Admin save transaction with audit logging & version increment
 
 ### Phase 2: Live Propagation Engine
 - [ ] Real-time SSE stream at `/api/public/settings-stream`

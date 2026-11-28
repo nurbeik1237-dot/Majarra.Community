@@ -254,9 +254,12 @@ async function initDatabase() {
         new_value TEXT NOT NULL,
         version INTEGER NOT NULL,
         changed_by TEXT NOT NULL,
-        changed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        changed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    try { await dbRun(`ALTER TABLE settings_history ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP`); } catch(e){}
+    try { await dbRun(`ALTER TABLE settings_history ADD COLUMN changed_at DATETIME DEFAULT CURRENT_TIMESTAMP`); } catch(e){}
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_settings_history_key ON settings_history(setting_key)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_settings_history_ver ON settings_history(version)`);
 

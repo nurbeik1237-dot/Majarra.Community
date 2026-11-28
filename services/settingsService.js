@@ -10,12 +10,13 @@
 
 const { EventEmitter } = require('events');
 const { dbGet, dbAll, dbRun, dbTransaction } = require('../config/database');
+const { validateSettingsGroup } = require('./settingsValidation');
 
 const settingsEmitter = new EventEmitter();
 settingsEmitter.setMaxListeners(200);
 
 let cachedSettings = null;
-let settingsVersion = Date.now();
+let settingsVersion = 1;
 
 // ── 1. SCHEMA DEFINITION WITH OFFICIAL PRODUCTION DEFAULTS ──
 const SETTINGS_DEFAULTS = {
@@ -206,15 +207,41 @@ const SETTINGS_DEFAULTS = {
 // ── 2. DATABASE INITIALIZATION & SEQUENCES SETUP ──
 async function initSettingsStore() {
   try {
-    // 1. Create settings table if not exists
+    // 1. Create settings table if not exists with versioning columns
     await dbRun(`
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
+        value TEXT NOT NULL,
+        updated_at TEXT,
+        updated_by TEXT,
+        version INTEGER DEFAULT 1
       )
     `);
 
-    // 2. Create atomic booking sequences table (guarantees zero ID collision)
+    // Column migrations if table existed previously without versioning
+    try { await dbRun(`ALTER TABLE settings ADD COLUMN updated_at TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE settings ADD COLUMN updated_by TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE settings ADD COLUMN version INTEGER DEFAULT 1`); } catch(e){}
+
+    // 2. Create settings history table (auditing & rollback support)
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS settings_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        setting_key TEXT NOT NULL,
+        old_value TEXT,
+        new_value TEXT NOT NULL,
+        changed_by TEXT,
+        version INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        changed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    try { await dbRun(`ALTER TABLE settings_history ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP`); } catch(e){}
+    try { await dbRun(`ALTER TABLE settings_history ADD COLUMN changed_at DATETIME DEFAULT CURRENT_TIMESTAMP`); } catch(e){}
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_settings_hist_key ON settings_history(setting_key)`);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_settings_hist_ver ON settings_history(version)`);
+
+    // 3. Create atomic booking sequences table (guarantees zero ID collision)
     await dbRun(`
       CREATE TABLE IF NOT EXISTS booking_sequences (
         prefix TEXT NOT NULL,
@@ -224,25 +251,36 @@ async function initSettingsStore() {
       )
     `);
 
-    // 3. Ensure legacy keys exist and migrate if needed
+    // 4. Ensure canonical keys exist additively (idempotent seeding)
     for (const [key, defaultVal] of Object.entries(SETTINGS_DEFAULTS)) {
-      const existing = await dbGet(`SELECT value FROM settings WHERE key = ?`, [key]);
+      const existing = await dbGet(`SELECT value, version FROM settings WHERE key = ?`, [key]);
       if (!existing) {
-        await dbRun(`INSERT INTO settings (key, value) VALUES (?, ?)`, [key, JSON.stringify(defaultVal)]);
+        await dbRun(
+          `INSERT INTO settings (key, value, updated_at, updated_by, version) VALUES (?, ?, CURRENT_TIMESTAMP, 'system_init', 1)`,
+          [key, JSON.stringify(defaultVal)]
+        );
       }
     }
 
-    // 4. Invalidate cache on startup
-    invalidateCache();
+    // 5. Initialize global integer version
+    const maxVerRow = await dbGet(`SELECT MAX(version) as maxVer FROM settings`);
+    const maxHistRow = await dbGet(`SELECT MAX(version) as maxHistVer FROM settings_history`);
+    const topVer = Math.max(Number(maxVerRow?.maxVer || 1), Number(maxHistRow?.maxHistVer || 1), 1);
+    settingsVersion = topVer;
+
+    // 6. Invalidate in-memory cache on startup
+    cachedSettings = null;
   } catch (err) {
     console.error('❌ Failed to initialize settings store:', err);
   }
 }
 
 // ── 3. CACHE & IN-MEMORY STORE MANAGEMENT ──
-function invalidateCache() {
+function invalidateCache(increment = false) {
   cachedSettings = null;
-  settingsVersion = Date.now();
+  if (increment) {
+    settingsVersion += 1;
+  }
   settingsEmitter.emit('updated', { version: settingsVersion });
 }
 
@@ -317,61 +355,160 @@ async function getSettingGroup(groupKey) {
   return all[groupKey] || SETTINGS_DEFAULTS[groupKey] || null;
 }
 
-// ── 4. ATOMIC UPDATE WITH MULTI-CONSUMER PROPAGATION ──
-async function updateSettingGroup(groupKey, partialData) {
+// ── 4. ATOMIC UPDATE WITH MULTI-CONSUMER PROPAGATION & HISTORY TRACKING ──
+async function updateSettingGroup(groupKey, partialData, actorEmail = 'admin') {
   const current = await getSettingGroup(groupKey);
   const updated = (typeof current === 'object' && !Array.isArray(current))
     ? { ...current, ...partialData }
     : partialData;
 
-  const jsonStr = JSON.stringify(updated);
-
-  await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`, [groupKey, jsonStr]);
-
-  // Synchronize legacy individual keys & bio_profile table if contact or site updated
-  if (groupKey === 'contact_config') {
-    if (updated.adminPhone) {
-      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_phone', ?)`, [updated.adminPhone]);
-      const cleanWa = updated.adminPhone.replace(/[^\d]/g, '');
-      try {
-        await dbRun(`UPDATE bio_profile SET whatsappUrl = ?`, [`https://wa.me/${cleanWa}`]);
-      } catch (e) {}
-    }
-    if (updated.adminEmail) {
-      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_email', ?)`, [updated.adminEmail]);
-      try {
-        await dbRun(`UPDATE bio_profile SET emailUrl = ?`, [`mailto:${updated.adminEmail}`]);
-      } catch (e) {}
-    }
-    if (updated.instagramUrl) {
-      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_instagram', ?)`, [updated.instagramUrl]);
-      try {
-        await dbRun(`UPDATE bio_profile SET instagramUrl = ?`, [updated.instagramUrl]);
-      } catch (e) {}
-    }
-    if (updated.facebookUrl !== undefined) {
-      await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_facebook', ?)`, [updated.facebookUrl]);
-    }
+  // 1. Zod Schema Validation
+  const validation = validateSettingsGroup(groupKey, updated);
+  if (!validation.success) {
+    const valErr = new Error(`بيانات الإعدادات غير صالحة: ${validation.error}`);
+    valErr.statusCode = 400;
+    throw valErr;
   }
+  const cleanData = validation.data;
+  const jsonStr = JSON.stringify(cleanData);
 
-  if (groupKey === 'site_config') {
-    if (updated.siteName) {
-      try { await dbRun(`UPDATE bio_profile SET title = ?`, [updated.siteName]); } catch (e) {}
-    }
-    if (updated.siteSubtitle) {
-      try { await dbRun(`UPDATE bio_profile SET subtitle = ?`, [updated.siteSubtitle]); } catch (e) {}
-    }
-    if (updated.addressText) {
-      try { await dbRun(`UPDATE bio_profile SET locationDesc = ?`, [updated.addressText]); } catch (e) {}
-    }
-  }
+  let newVer = 1;
 
-  if (groupKey === 'operating_hours' && updated.statusMode) {
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('center_status_mode', ?)`, [updated.statusMode]);
-  }
+  await dbTransaction(async ({ dbGet: txGet, dbRun: txRun }) => {
+    // 2. Fetch current record
+    const existing = await txGet(`SELECT value, version FROM settings WHERE key = ?`, [groupKey]);
+    const oldVal = existing ? existing.value : JSON.stringify(SETTINGS_DEFAULTS[groupKey] || {});
+    const currentVer = existing && existing.version ? Number(existing.version) : 0;
+    newVer = currentVer + 1;
 
+    // 3. Record history audit entry
+    await txRun(`
+      INSERT INTO settings_history (setting_key, old_value, new_value, changed_by, version)
+      VALUES (?, ?, ?, ?, ?)
+    `, [groupKey, oldVal, jsonStr, actorEmail, newVer]);
+
+    // 4. Trim history to last 50 per key
+    await txRun(`
+      DELETE FROM settings_history 
+      WHERE setting_key = ? 
+        AND id NOT IN (
+          SELECT id FROM settings_history 
+          WHERE setting_key = ? 
+          ORDER BY id DESC 
+          LIMIT 50
+        )
+    `, [groupKey, groupKey]);
+
+    // 5. Save updated settings row
+    await txRun(`
+      INSERT INTO settings (key, value, updated_at, updated_by, version)
+      VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        value = excluded.value,
+        updated_at = CURRENT_TIMESTAMP,
+        updated_by = excluded.updated_by,
+        version = excluded.version
+    `, [groupKey, jsonStr, actorEmail, newVer]);
+
+    // 6. Synchronize legacy individual keys & bio_profile table if contact or site updated
+    if (groupKey === 'contact_config') {
+      if (cleanData.adminPhone) {
+        await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_phone', ?)`, [cleanData.adminPhone]);
+        const cleanWa = cleanData.adminPhone.replace(/[^\d]/g, '');
+        try {
+          await txRun(`UPDATE bio_profile SET whatsappUrl = ?`, [`https://wa.me/${cleanWa}`]);
+        } catch (e) {}
+      }
+      if (cleanData.adminEmail) {
+        await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_email', ?)`, [cleanData.adminEmail]);
+        try {
+          await txRun(`UPDATE bio_profile SET emailUrl = ?`, [`mailto:${cleanData.adminEmail}`]);
+        } catch (e) {}
+      }
+      if (cleanData.instagramUrl) {
+        await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_instagram', ?)`, [cleanData.instagramUrl]);
+        try {
+          await txRun(`UPDATE bio_profile SET instagramUrl = ?`, [cleanData.instagramUrl]);
+        } catch (e) {}
+      }
+      if (cleanData.facebookUrl !== undefined) {
+        await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_facebook', ?)`, [cleanData.facebookUrl]);
+      }
+    }
+
+    if (groupKey === 'site_config') {
+      if (cleanData.siteName) {
+        try { await txRun(`UPDATE bio_profile SET title = ?`, [cleanData.siteName]); } catch (e) {}
+      }
+      if (cleanData.siteSubtitle) {
+        try { await txRun(`UPDATE bio_profile SET subtitle = ?`, [cleanData.siteSubtitle]); } catch (e) {}
+      }
+      if (cleanData.addressText) {
+        try { await txRun(`UPDATE bio_profile SET locationDesc = ?`, [cleanData.addressText]); } catch (e) {}
+      }
+    }
+
+    if (groupKey === 'operating_hours' && cleanData.statusMode) {
+      await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('center_status_mode', ?)`, [cleanData.statusMode]);
+    }
+  });
+
+  settingsVersion = Math.max(settingsVersion + 1, newVer);
   invalidateCache();
-  return updated;
+  settingsEmitter.emit('updated', { key: groupKey, version: settingsVersion, updated_by: actorEmail });
+  return cleanData;
+}
+
+// ── 5. SETTINGS ROLLBACK & AUDIT TRAIL ──
+async function rollbackSetting(groupKey, targetVersion, actorEmail = 'admin') {
+  if (!groupKey || !targetVersion) {
+    const err = new Error('مفتاح القسم ورقم الإصدار كلاهما مطلوبان لإجراء التراجع');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const histRow = await dbGet(`
+    SELECT new_value, version 
+    FROM settings_history 
+    WHERE setting_key = ? AND version = ?
+    ORDER BY id DESC LIMIT 1
+  `, [groupKey, Number(targetVersion)]);
+
+  if (!histRow) {
+    const notFoundErr = new Error(`الإصدار المطلوب (${targetVersion}) غير متوفر في سجل التغييرات لقسم (${groupKey})`);
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(histRow.new_value);
+  } catch (e) {
+    parsed = histRow.new_value;
+  }
+
+  const restored = await updateSettingGroup(groupKey, parsed, `rollback_to_v${targetVersion}_by_${actorEmail}`);
+  return {
+    success: true,
+    message: `تم التراجع بنجاح لقسم (${groupKey}) إلى الإصدار (${targetVersion}) ومزامنته فوراً`,
+    groupKey,
+    targetVersion,
+    restored,
+    currentVersion: settingsVersion
+  };
+}
+
+async function getSettingHistory(groupKey) {
+  const rows = await dbAll(`
+    SELECT id, setting_key, changed_by, version,
+           changed_at as created_at,
+           substr(new_value, 1, 100) as summary
+    FROM settings_history
+    WHERE setting_key = ?
+    ORDER BY version DESC, id DESC
+    LIMIT 50
+  `, [groupKey]);
+  return rows || [];
 }
 
 // ── 5. PUBLIC CLIENT SANITIZED PAYLOAD ──
@@ -499,6 +636,8 @@ module.exports = {
   getAllSettings,
   getSettingGroup,
   updateSettingGroup,
+  rollbackSetting,
+  getSettingHistory,
   getPublicSettingsPayload,
   getNextBookingId,
   calculateCenterStatus,

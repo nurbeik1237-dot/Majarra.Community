@@ -21,9 +21,12 @@ router.get('/recurring-coordination', requireModulePermission(['settings', 'hall
 // ── READ operations: halls & pricing
 router.get('/halls', requireModulePermission('halls', 'view'), settingsController.getHallsConfig);
 
+router.get('/history/:groupKey', requireModulePermission('settings', 'view'), settingsController.getSettingHistoryApi);
+
 // ── WRITE operations: halls & pricing
 router.put('/unified', requireModulePermission('settings', 'edit'), settingsController.updateUnifiedSettings);
 router.put('/group/:groupKey', requireModulePermission('settings', 'edit'), settingsController.updateSettingGroupApi);
+router.post('/rollback', requireModulePermission('settings', 'edit'), settingsController.rollbackSettingApi);
 router.put('/halls', requireModulePermission('halls', 'edit'), settingsController.updateHallsConfig);
 router.put('/pricing-matrix', requireModulePermission('halls', 'edit'), settingsController.updatePricingMatrix);
 router.put('/booking-fields', requireModulePermission(['settings', 'halls'], 'edit'), settingsController.updateBookingFields);

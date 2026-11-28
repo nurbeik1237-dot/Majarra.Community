@@ -104,6 +104,17 @@ exports.getPublicHalls = async (req, res, next) => {
 exports.getPublicSettings = async (req, res, next) => {
   try {
     const payload = await getPublicSettingsPayload();
+    const version = String(payload.version || getVersion());
+    const etag = `W/"${version}"`;
+
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('ETag', etag);
+
+    const clientEtag = req.headers['if-none-match'];
+    if (clientEtag && clientEtag === etag) {
+      return res.status(304).end();
+    }
+
     res.json(payload);
   } catch (err) {
     next(err);
