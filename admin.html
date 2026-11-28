@@ -5401,68 +5401,71 @@
               </div>
             </div>
             <div class="settings-suite-header-left">
-              <span class="settings-status-pill">
-                <span class="pulse-green-dot"></span> مزامنة النظام متصلة ولحظية
+              <span id="settings-sync-status-pill" class="settings-status-pill" title="حالة المزامنة الحية مع السيرفر">
+                <span id="settings-sync-dot" class="pulse-green-dot"></span>
+                <span id="settings-sync-text">تمت المزامنة · v<bdi dir="ltr" id="settings-sync-version">1</bdi></span>
               </span>
             </div>
           </div>
 
-          <!-- 2. Horizontal Segmented Navigation Track (9 Canonical Modules, No Truncation) -->
-          <nav class="settings-horizontal-navbar" role="tablist">
-            <!-- 1. هوية المركز -->
-            <button type="button" class="settings-nav-tab active" id="tab-btn-site" onclick="switchSettingsMasterTab('site')">
-              <i class="fa-solid fa-building-columns" style="color: #38bdf8;"></i>
-              <span>هوية المركز والموقع</span>
-            </button>
+          <!-- 2. Horizontal Segmented Navigation Track (9 Canonical Modules, No Truncation, Stripe/Linear Grade) -->
+          <div class="settings-navbar-wrapper">
+            <nav class="settings-horizontal-navbar" role="tablist" aria-label="أقسام إعدادات النظام والتحكم" onkeydown="handleSettingsTabKeydown(event)">
+              <!-- 1. هوية المركز -->
+              <button type="button" class="settings-nav-tab active" id="tab-btn-site" role="tab" aria-selected="true" onclick="switchSettingsMasterTab('site')">
+                <i class="fa-solid fa-building-columns" style="color: #38bdf8;"></i>
+                <span>هوية المركز والموقع</span>
+              </button>
 
-            <!-- 2. قنوات التواصل والتذييل -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-contact" onclick="switchSettingsMasterTab('contact')">
-              <i class="fa-solid fa-address-book" style="color: #34d399;"></i>
-              <span>قنوات التواصل والتذييل</span>
-            </button>
+              <!-- 2. قنوات التواصل والتذييل -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-contact" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('contact')">
+                <i class="fa-solid fa-address-book" style="color: #34d399;"></i>
+                <span>قنوات التواصل والتذييل</span>
+              </button>
 
-            <!-- 3. أسعار القاعات -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-pricing" onclick="switchSettingsMasterTab('pricing')">
-              <i class="fa-solid fa-tags" style="color: #facc15;"></i>
-              <span>أسعار القاعات والتجهيزات</span>
-            </button>
+              <!-- 3. أسعار القاعات -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-pricing" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('pricing')">
+                <i class="fa-solid fa-tags" style="color: #facc15;"></i>
+                <span>أسعار القاعات والتجهيزات</span>
+              </button>
 
-            <!-- 4. محطات الـ PC -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-pc-settings" onclick="switchSettingsMasterTab('pc-settings')">
-              <i class="fa-solid fa-desktop" style="color: #c084fc;"></i>
-              <span>محطات العمل والـ PC</span>
-            </button>
+              <!-- 4. محطات الـ PC -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-pc-settings" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('pc-settings')">
+                <i class="fa-solid fa-desktop" style="color: #c084fc;"></i>
+                <span>محطات العمل والـ PC</span>
+              </button>
 
-            <!-- 5. أسئلة الحجز -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-booking-fields" onclick="switchSettingsMasterTab('booking-fields')">
-              <i class="fa-solid fa-list-check" style="color: #60a5fa;"></i>
-              <span>أسئلة ونموذج الحجز</span>
-            </button>
+              <!-- 5. أسئلة الحجز -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-booking-fields" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('booking-fields')">
+                <i class="fa-solid fa-list-check" style="color: #60a5fa;"></i>
+                <span>أسئلة ونموذج الحجز</span>
+              </button>
 
-            <!-- 6. الشروط والسياسات -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-policies" onclick="switchSettingsMasterTab('policies')">
-              <i class="fa-solid fa-file-contract" style="color: #f472b6;"></i>
-              <span>الشروط وسندات A4</span>
-            </button>
+              <!-- 6. الشروط والسياسات -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-policies" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('policies')">
+                <i class="fa-solid fa-file-contract" style="color: #f472b6;"></i>
+                <span>الشروط وسندات A4</span>
+              </button>
 
-            <!-- 7. فريق العمل -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-team" onclick="switchSettingsMasterTab('team')">
-              <i class="fa-solid fa-users-gear" style="color: #fb923c;"></i>
-              <span>فريق العمل والمشرفين</span>
-            </button>
+              <!-- 7. فريق العمل -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-team" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('team')">
+                <i class="fa-solid fa-users-gear" style="color: #fb923c;"></i>
+                <span>فريق العمل والمشرفين</span>
+              </button>
 
-            <!-- 8. النسخ الاحتياطي -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-backup" onclick="switchSettingsMasterTab('backup')">
-              <i class="fa-solid fa-file-zipper" style="color: #10b981;"></i>
-              <span>النسخ الاحتياطي للنظام</span>
-            </button>
+              <!-- 8. النسخ الاحتياطي -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-backup" role="tab" aria-selected="false" onclick="switchSettingsMasterTab('backup')">
+                <i class="fa-solid fa-file-zipper" style="color: #10b981;"></i>
+                <span>النسخ الاحتياطي للنظام</span>
+              </button>
 
-            <!-- 9. سجل العمليات -->
-            <button type="button" class="settings-nav-tab" id="tab-btn-audit" style="display: none;" onclick="switchSettingsMasterTab('audit')">
-              <i class="fa-solid fa-shield-halved" style="color: #94a3b8;"></i>
-              <span>سجل العمليات والأمان</span>
-            </button>
-          </nav>
+              <!-- 9. سجل العمليات -->
+              <button type="button" class="settings-nav-tab" id="tab-btn-audit" role="tab" aria-selected="false" style="display: none;" onclick="switchSettingsMasterTab('audit')">
+                <i class="fa-solid fa-shield-halved" style="color: #94a3b8;"></i>
+                <span>سجل العمليات والأمان</span>
+              </button>
+            </nav>
+          </div>
 
           <!-- 3. Full-Width Panels Canvas Container (Zero Squishing, 100% Breathable Width) -->
           <div class="settings-suite-canvas">
@@ -5483,7 +5486,7 @@
                 <form id="settingsSiteForm" onsubmit="saveSiteSettings(event)">
                   <div class="settings-grid-two-col">
                     <div class="form-group-executive">
-                      <label for="cfg-site-name"><i class="fa-solid fa-building" style="color: #38bdf8; margin-left: 6px;"></i> اسم المركز الرسمي *</label>
+                      <label for="cfg-site-name"><i class="fa-solid fa-building" style="color: #38bdf8; margin-left: 6px;"></i> اسم المركز الرسمي (بالعربية) *</label>
                       <input type="text" id="cfg-site-name" value="مركز مجرّة المجتمعي" required class="form-control-luxury">
                       <span class="field-hint-text">الاسم الرسمي الذي يظهر في ترويسة الموقع، سندات الحجز، ورسائل الواتساب.</span>
                     </div>
@@ -5492,6 +5495,39 @@
                       <label for="cfg-site-tagline"><i class="fa-solid fa-heading" style="color: #c084fc; margin-left: 6px;"></i> العنوان الفرعي والتعريفي للمركز *</label>
                       <input type="text" id="cfg-site-tagline" value="بوابة حجز القاعات والفعاليات والمساحات الإبداعية" required class="form-control-luxury">
                       <span class="field-hint-text">يظهر تحت اسم المركز في الصفحة الرئيسية وصفحات الحجز.</span>
+                    </div>
+
+                    <!-- Multi-Lingual Names -->
+                    <div class="form-group-executive">
+                      <label for="cfg-site-name-tr"><i class="fa-solid fa-language" style="color: #38bdf8; margin-left: 6px;"></i> اسم المركز بالتركية (Türkçe)</label>
+                      <input type="text" id="cfg-site-name-tr" value="Majarra Toplum Merkezi" dir="ltr" class="form-control-luxury">
+                      <span class="field-hint-text">يظهر للزوار عند اختيار اللغة التركية.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-site-name-en"><i class="fa-solid fa-language" style="color: #c084fc; margin-left: 6px;"></i> اسم المركز بالإنجليزية (English)</label>
+                      <input type="text" id="cfg-site-name-en" value="Majarra Community Center" dir="ltr" class="form-control-luxury">
+                      <span class="field-hint-text">يظهر للزوار عند اختيار اللغة الإنجليزية.</span>
+                    </div>
+
+                    <!-- Maintenance Mode Controls -->
+                    <div class="form-group-executive" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 14px;">
+                      <label for="cfg-site-maintenance-mode" style="color: #fbbf24; font-weight: 800;">
+                        <i class="fa-solid fa-wrench" style="margin-left: 6px;"></i> وضع الصيانة العام (Maintenance Mode)
+                      </label>
+                      <select id="cfg-site-maintenance-mode" class="form-control-luxury">
+                        <option value="false">معطل (الموقع وواجهات الحجز متاحة للجمهور)</option>
+                        <option value="true">مفعل ⚠️ (حجب الواجهات العامة وإتاحة الإدارة فقط)</option>
+                      </select>
+                      <span class="field-hint-text" style="color: #cbd5e1;">عند التفعيل، يعرض السيرفر شاشة صيانة أنيقة HTTP 503 للجمهور.</span>
+                    </div>
+
+                    <div class="form-group-executive">
+                      <label for="cfg-site-maintenance-msg">
+                        <i class="fa-solid fa-comment-dots" style="color: #facc15; margin-left: 6px;"></i> رسالة الصيانة المعروضة للجمهور
+                      </label>
+                      <input type="text" id="cfg-site-maintenance-msg" value="المركز قيد الصيانة المؤقتة، سنعود للعمل قريباً." class="form-control-luxury">
+                      <span class="field-hint-text">تظهر للمستفيدين أثناء تفعيل وضع الصيانة.</span>
                     </div>
 
                     <div class="form-group-executive">
@@ -9296,6 +9332,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
+  <!-- Real-Time Settings Synchronization Engine -->
+  <script src="/settings-client-sync.js"></script>
+
   <!-- Main JavaScript Logic File -->
   <script src="app.js?v=518.0"></script>
 
@@ -10343,11 +10382,20 @@
         }
       });
 
-      // Update active state on horizontal segmented tab pills
+      // Update active state and ARIA on horizontal segmented tab pills
       const tabKeys = ['site', 'contact', 'pricing', 'pc-settings', 'booking-fields', 'policies', 'team', 'backup', 'audit'];
       tabKeys.forEach(k => {
         const btn = document.getElementById(`tab-btn-${k}`);
-        if (btn) btn.classList.toggle('active', k === resolved);
+        if (btn) {
+          const isActive = (k === resolved);
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          if (isActive) {
+            try {
+              btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            } catch (e) {}
+          }
+        }
       });
 
       // Show/hide all tab buttons strictly depending on permissions
@@ -10399,6 +10447,52 @@
         showPanel('subtab-panel-audit');
         if (typeof loadSystemAuditLogs === 'function') loadSystemAuditLogs();
       }
+    }
+
+    // Accessible Keyboard Navigation for Horizontal Tabs Bar (RTL Aware)
+    function handleSettingsTabKeydown(e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const navbar = document.querySelector('.settings-horizontal-navbar');
+        if (!navbar) return;
+        const visibleTabs = Array.from(navbar.querySelectorAll('.settings-nav-tab')).filter(b => b.style.display !== 'none');
+        if (!visibleTabs.length) return;
+        const currentIndex = visibleTabs.findIndex(b => b.classList.contains('active'));
+        let nextIndex = currentIndex;
+        // In Arabic RTL: ArrowRight navigates to previous tab, ArrowLeft navigates to next tab
+        if (e.key === 'ArrowLeft') {
+          nextIndex = (currentIndex + 1) % visibleTabs.length;
+        } else if (e.key === 'ArrowRight') {
+          nextIndex = (currentIndex - 1 + visibleTabs.length) % visibleTabs.length;
+        }
+        if (nextIndex !== currentIndex && visibleTabs[nextIndex]) {
+          e.preventDefault();
+          visibleTabs[nextIndex].click();
+          visibleTabs[nextIndex].focus();
+        }
+      }
+    }
+    window.handleSettingsTabKeydown = handleSettingsTabKeydown;
+
+    // Real-Time Sync Status Pill Integration
+    function initRealtimeSyncPill() {
+      if (typeof window.MajarraSettingsSync !== 'undefined') {
+        window.MajarraSettingsSync.onUpdate((settings) => {
+          const vEl = document.getElementById('settings-sync-version');
+          if (vEl && settings && settings.version) {
+            vEl.textContent = settings.version;
+          }
+          const pill = document.getElementById('settings-sync-status-pill');
+          if (pill) {
+            pill.classList.add('sync-pulse');
+            setTimeout(() => pill.classList.remove('sync-pulse'), 800);
+          }
+        });
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initRealtimeSyncPill);
+    } else {
+      initRealtimeSyncPill();
     }
 
     window.toggleSettingsLayoutMode = function() {};

@@ -4467,73 +4467,125 @@ input:focus, select:focus, textarea:focus {
   50% { opacity: 0.4; transform: scale(0.85); }
 }
 
-/* 2. Horizontal Segmented Nav Bar */
+/* 2. Horizontal Segmented Nav Bar (Stripe/Linear Grade Arabic RTL Design) */
+.settings-navbar-wrapper {
+  position: relative;
+  width: 100%;
+  margin-bottom: 24px;
+}
+
 .settings-horizontal-navbar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
-  background: rgba(13, 18, 33, 0.85);
+  padding: 8px 12px;
+  background: rgba(11, 20, 36, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  border-radius: 16px;
   margin-bottom: 24px;
   overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 12px;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+@supports (mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)) {
+  .settings-horizontal-navbar {
+    mask-image: linear-gradient(to right, transparent, black 20px, black calc(100% - 20px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 20px, black calc(100% - 20px), transparent);
+  }
 }
 
 .settings-horizontal-navbar::-webkit-scrollbar {
-  height: 6px;
+  height: 5px;
 }
 .settings-horizontal-navbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 4px;
 }
 
 .settings-nav-tab {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-radius: 14px;
+  gap: 9px;
+  padding: 11px 18px;
+  border-radius: 12px;
   background: transparent;
   border: 1px solid transparent;
   color: #94a3b8;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.90rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  scroll-snap-align: start;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
   user-select: none;
 }
 
 .settings-nav-tab i {
-  font-size: 1rem;
+  font-size: 0.95rem;
   transition: transform 0.2s ease;
 }
 
 .settings-nav-tab:hover {
   background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
+  color: #f1f5f9;
   border-color: rgba(255, 255, 255, 0.1);
   transform: translateY(-1px);
 }
 
 .settings-nav-tab:hover i {
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
-.settings-nav-tab.active {
-  background: linear-gradient(135deg, rgba(163, 103, 220, 0.25), rgba(20, 27, 49, 0.95)) !important;
-  border-color: rgba(163, 103, 220, 0.5) !important;
+.settings-nav-tab:focus-visible {
+  outline: 2px solid var(--brand-mauve, #8a6fb2);
+  outline-offset: 2px;
+}
+
+.settings-nav-tab.active,
+.settings-nav-tab[aria-selected="true"] {
+  background: linear-gradient(135deg, rgba(138, 111, 178, 0.22), rgba(23, 53, 87, 0.85)) !important;
+  border-color: rgba(138, 111, 178, 0.55) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 0 16px rgba(163, 103, 220, 0.15);
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
-.settings-nav-tab.active i {
-  filter: drop-shadow(0 0 8px currentColor);
+.settings-nav-tab.active i,
+.settings-nav-tab[aria-selected="true"] i {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+/* Typographic & LTR Numeric Isolate */
+bdi[dir="ltr"], .data-ltr, .tech-mono {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Max 720px Form Layout & Sticky Live Preview */
+.settings-form-column {
+  max-width: 720px;
+  width: 100%;
+}
+
+@media (min-width: 1280px) {
+  .settings-split-desktop {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) minmax(340px, 440px);
+    gap: 28px;
+    align-items: start;
+  }
+  .settings-sticky-preview {
+    position: sticky;
+    top: 88px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+  }
 }
 
 /* 3. Full-Width Panels Canvas */

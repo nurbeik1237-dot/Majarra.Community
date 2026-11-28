@@ -442,6 +442,10 @@ exports.updatePoliciesConfig = async (req, res, next) => {
     if (policies.cancellationPolicy) bpUpdates.cancellationPolicy = policies.cancellationPolicy;
     if (policies.maxAdvanceBookingDays !== undefined) bpUpdates.maxAdvanceBookingDays = Number(policies.maxAdvanceBookingDays);
     if (policies.minNoticeHours !== undefined) bpUpdates.minNoticeHours = Number(policies.minNoticeHours);
+    if (policies.bufferMinutes !== undefined) bpUpdates.bufferMinutes = Number(policies.bufferMinutes);
+    if (policies.blackoutDates !== undefined) {
+      bpUpdates.blackoutDates = Array.isArray(policies.blackoutDates) ? policies.blackoutDates : String(policies.blackoutDates).split(',').map(s => s.trim()).filter(Boolean);
+    }
     if (policies.bookingIdPrefix) bpUpdates.bookingIdPrefix = policies.bookingIdPrefix;
     if (Object.keys(bpUpdates).length > 0) {
       await settingsService.updateSettingGroup('booking_policy', bpUpdates, actorEmail);
@@ -454,6 +458,7 @@ exports.updatePoliciesConfig = async (req, res, next) => {
     if (policies.taxMode !== undefined) finUpdates.taxMode = policies.taxMode;
     if (policies.currency !== undefined) finUpdates.currency = policies.currency;
     if (policies.currencySymbol !== undefined) finUpdates.currencySymbol = policies.currencySymbol;
+    if (policies.volunteerDiscountPercent !== undefined) finUpdates.volunteerDiscountPercent = Number(policies.volunteerDiscountPercent);
     if (policies.receiptSignatoryTitle !== undefined) finUpdates.receiptSignatoryTitle = policies.receiptSignatoryTitle;
     if (policies.receiptClientSignatoryTitle !== undefined) finUpdates.receiptClientSignatoryTitle = policies.receiptClientSignatoryTitle;
     if (Object.keys(finUpdates).length > 0) {

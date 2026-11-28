@@ -2792,10 +2792,14 @@ window.alertHallUnderMaintenance = function(hallName) {
   const currentTagline = (siteSettings.site && siteSettings.site.tagline) || '';
 
   if (document.getElementById('cfg-site-name')) document.getElementById('cfg-site-name').value = currentSiteName;
+  if (document.getElementById('cfg-site-name-tr')) document.getElementById('cfg-site-name-tr').value = (siteSettings.site && siteSettings.site.nameTr) || 'Majarra Toplum Merkezi';
+  if (document.getElementById('cfg-site-name-en')) document.getElementById('cfg-site-name-en').value = (siteSettings.site && siteSettings.site.nameEn) || 'Majarra Community Center';
   if (document.getElementById('cfg-site-tagline')) document.getElementById('cfg-site-tagline').value = currentTagline;
   if (document.getElementById('cfg-site-banner')) document.getElementById('cfg-site-banner').value = siteSettings.site?.announcementBanner || '';
   if (document.getElementById('cfg-site-hours')) document.getElementById('cfg-site-hours').value = siteSettings.site?.workingHours || '';
   if (document.getElementById('cfg-site-maps')) document.getElementById('cfg-site-maps').value = siteSettings.site?.addressUrl || '';
+  if (document.getElementById('cfg-site-maintenance-mode')) document.getElementById('cfg-site-maintenance-mode').value = siteSettings.site?.maintenanceMode ? 'true' : 'false';
+  if (document.getElementById('cfg-site-maintenance-msg')) document.getElementById('cfg-site-maintenance-msg').value = siteSettings.site?.maintenanceMessage || 'المركز قيد الصيانة المؤقتة، سنعود للعمل قريباً.';
   if (document.getElementById('cfg-logo-img-input')) document.getElementById('cfg-logo-img-input').value = currentLogo;
   if (document.getElementById('cfg-logo-preview')) document.getElementById('cfg-logo-preview').src = currentLogo;
   if (document.getElementById('cfg-receipt-logo-img-input')) document.getElementById('cfg-receipt-logo-img-input').value = currentReceiptLogo;
@@ -3052,8 +3056,17 @@ async function saveFormsSettings(e) {
 // SAVE SITE BRANDING SETTINGS
 async function saveSiteSettings(e) {
   if (e && e.preventDefault) e.preventDefault();
+  const nameAr = document.getElementById('cfg-site-name')?.value || 'مركز مجرّة المجتمعي';
+  const nameTr = document.getElementById('cfg-site-name-tr')?.value || 'Majarra Toplum Merkezi';
+  const nameEn = document.getElementById('cfg-site-name-en')?.value || 'Majarra Community Center';
+  const maintenanceMode = document.getElementById('cfg-site-maintenance-mode')?.value === 'true';
+  const maintenanceMessage = document.getElementById('cfg-site-maintenance-msg')?.value || 'المركز قيد الصيانة المؤقتة، سنعود للعمل قريباً.';
+
   const site = {
-    siteName: document.getElementById('cfg-site-name').value,
+    siteName: nameAr,
+    nameAr,
+    nameTr,
+    nameEn,
     tagline: document.getElementById('cfg-site-tagline').value,
     announcementBanner: document.getElementById('cfg-site-banner').value,
     workingHours: document.getElementById('cfg-site-hours').value,
@@ -3062,7 +3075,9 @@ async function saveSiteSettings(e) {
     receiptLogoUrl: document.getElementById('cfg-receipt-logo-img-input')?.value || 'assets/majarra_receipt_logo.png',
     openTime: document.getElementById('cfg-operating-open-time')?.value || '11:00',
     closeTime: document.getElementById('cfg-operating-close-time')?.value || '19:00',
-    statusMode: document.getElementById('cfg-operating-status-mode')?.value || 'auto'
+    statusMode: document.getElementById('cfg-operating-status-mode')?.value || 'auto',
+    maintenanceMode,
+    maintenanceMessage
   };
   siteSettings.site = site;
 

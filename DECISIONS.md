@@ -33,3 +33,13 @@ This document permanently records all architectural, technical, and domain decis
 - **PC Workstations Harmonization:** PC workstation hardware configuration, hourly rates, and maintenance toggles are bound directly to `settingsService.updateSettingGroup('pc_workstations_config', ...)` ensuring version increment, audit logging, and real-time SSE propagation.
 - **Cryptographic Key Protection:** Gemini AI assistant API keys and sensitive credentials are encrypted at rest using AES-256-GCM authenticated encryption via `DATA_ENCRYPTION_KEY`. Plaintext keys are never leaked to client responses or public endpoints.
 
+---
+
+## 4. UI/UX & Design Architecture (Phase 4)
+- **Canonical Navigation Standards:** 9 horizontal executive tabs with `scroll-snap-type: inline proximity;`, `scroll-padding-inline: 12px;`, and CSS gradient edge fade hints. Supports keyboard navigation via arrow keys (`ArrowLeft` / `ArrowRight` RTL aware) and programmatic `scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })`.
+- **Design Tokens (Stripe/Linear Grade):** Built on deep navy (`#0b1424`, `#15243b`, `#173557`), brand mauve (`#8a6fb2`), and subtle transparent overlays without harsh neon glow or distracting neomorphic box-shadows.
+- **Responsive Layout & Sticky Previews:** Form inputs capped at max-width 720px for optimal readability and ergonomics, with sticky live simulation columns (`position: sticky; top: 88px;`) on viewports >= 1280px for instant visual feedback on receipts and footers.
+- **Typographic RTL Hygiene:** Strictly isolate numbers, telephone strings (`+90...`), currency tokens, email addresses, and version badges using `<bdi dir="ltr">` and `unicode-bidi: isolate` to avoid bidirectional text rendering distortions in Arabic.
+- **Live Sync Status Indicator:** Header status pill (`#settings-sync-status-pill`) wired directly to `settings-client-sync.js` showing real-time integer `v{version}` with CSS pulse animation upon SSE updates.
+
+
