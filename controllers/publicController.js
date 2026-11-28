@@ -169,6 +169,20 @@ exports.checkAvailability = async (req, res, next) => {
       });
     }
 
+    const allSettings = await getAllSettings();
+    const bookingPolicy = allSettings.booking_policy || {};
+
+    // Blackout Date Check
+    if (Array.isArray(bookingPolicy.blackoutDates) && bookingPolicy.blackoutDates.includes(startDate)) {
+      return res.json({
+        available: false,
+        isAvailable: false,
+        message: 'عذراً، هذا التاريخ محجوز ومغلق ضمن جدول المركز الخاص.',
+        collisionsCount: 1,
+        collisions: [{ reason: 'blackout_date', date: startDate }]
+      });
+    }
+
     const acceptedBookings = await dbAll(`
       SELECT id, eventTitle, hallName, startDate, endDate, startTime, endTime 
       FROM bookings 
@@ -178,7 +192,7 @@ exports.checkAvailability = async (req, res, next) => {
     const collision = findBookingConflict(
       { hallName, startDate, endDate: startDate, startTime, endTime },
       acceptedBookings,
-      { onlyAccepted: true }
+      { onlyAccepted: true, bufferMinutes: bookingPolicy.bufferMinutes || 0 }
     );
 
     if (collision) {
@@ -270,11 +284,46 @@ exports.submitBooking = async (req, res, next) => {
     }
     b.whatsappNumber = cleanPhone;
 
-    // 1. Capacity Enforcement via Settings
+    // Load Live Settings for Policy & Capacity Enforcement
     const allSettings = await getAllSettings();
     const hallsConfig = allSettings.halls_config || {};
     const financeConfig = allSettings.finance_config || {};
+    const bookingPolicy = allSettings.booking_policy || {};
 
+    // 1. Blackout Dates Policy Check
+    if (Array.isArray(bookingPolicy.blackoutDates) && bookingPolicy.blackoutDates.includes(b.startDate)) {
+      return res.status(400).json({
+        success: false,
+        message: 'عذراً، هذا التاريخ مغلق ومحجوز ضمن جدول المركز الخاص.'
+      });
+    }
+
+    // 2. Minimum Notice & Max Advance Window Checks
+    const bookingDateObj = new Date(`${b.startDate}T${b.startTime || '00:00'}:00`);
+    const now = new Date();
+    if (!isNaN(bookingDateObj.getTime())) {
+      if (bookingPolicy.minNoticeHours > 0) {
+        const diffHours = (bookingDateObj.getTime() - now.getTime()) / (1000 * 3600);
+        if (diffHours < bookingPolicy.minNoticeHours) {
+          return res.status(400).json({
+            success: false,
+            message: `عذراً، يتطلب تقديم الحجز إشعاراً مسبقاً بما لا يقل عن ${bookingPolicy.minNoticeHours} ساعة قبل موعد الفعالية.`
+          });
+        }
+      }
+
+      if (bookingPolicy.maxAdvanceBookingDays > 0) {
+        const diffDays = (bookingDateObj.getTime() - now.getTime()) / (1000 * 3600 * 24);
+        if (diffDays > bookingPolicy.maxAdvanceBookingDays) {
+          return res.status(400).json({
+            success: false,
+            message: `عذراً، لا يمكن الحجز قبل أكثر من ${bookingPolicy.maxAdvanceBookingDays} يوماً مقدماً.`
+          });
+        }
+      }
+    }
+
+    // 3. Capacity Enforcement via Settings
     let hallKey = 'ofoq';
     const hLower = String(b.hallName || '').toLowerCase();
     if (hLower.includes('أفق') || hLower.includes('ofoq')) hallKey = 'ofoq';
@@ -293,7 +342,7 @@ exports.submitBooking = async (req, res, next) => {
       });
     }
 
-    // 2. Server-Side Pricing & Tax Calculation (ignore client fees)
+    // 4. Server-Side Pricing & Tax Calculation (ignore client fees)
     const [startH, startM] = (b.startTime || '09:00').split(':').map(Number);
     const [endH, endM] = (b.endTime || '10:00').split(':').map(Number);
     let durationMinutes = (endH * 60 + (endM || 0)) - (startH * 60 + (startM || 0));
@@ -322,13 +371,16 @@ exports.submitBooking = async (req, res, next) => {
 
     try {
       await dbTransaction(async ({ dbRun: txRun, dbAll: txAll }) => {
-        // Final conflict check with already accepted bookings inside transaction
+        // Final conflict check with already accepted bookings inside transaction factoring in bufferMinutes
         const acceptedBookings = await txAll(`
           SELECT id, eventTitle, organizerName, hallName, startDate, endDate, startTime, endTime 
           FROM bookings 
           WHERE status = 'accepted'
         `);
-        const collision = findBookingConflict(b, acceptedBookings, { onlyAccepted: true });
+        const collision = findBookingConflict(b, acceptedBookings, {
+          onlyAccepted: true,
+          bufferMinutes: bookingPolicy.bufferMinutes || 0
+        });
 
         if (collision) {
           const conflictErr = new Error(`القاعة محجوزة بالفعل في هذا التوقيت لنشاط "${collision.eventTitle}" (${collision.hallName}) من ${collision.startTime} إلى ${collision.endTime}، يرجى اختيار موعد آخر أو قاعة أخرى.`);

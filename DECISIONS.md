@@ -23,3 +23,13 @@ This document permanently records all architectural, technical, and domain decis
 - **Serving Architecture:** The application serves static files directly from root `/`, deprecating the duplicate `public/` directory to prevent code drift. All routes and static middleware point directly to canonical root files.
 - **Secrets Management:** In production, missing or weak `JWT_SECRET` (<32 chars or default strings) immediately halts startup to prevent forging admin sessions.
 - **Password Enforcement:** Added column `must_change_password INTEGER DEFAULT 0` to `admin_users`. If flagged or using initial defaults, user is routed to forced password change before any other API call is authorized.
+
+---
+
+## 3. Propagation & Security Architecture (Phase 2 & 3)
+- **Settings Propagation Engine:** SSE endpoint (`/api/public/settings-stream`) broadcasts atomic events (`{ type: 'settings_updated', groupKey, version }`) upon any verified settings mutation. Clients maintain sync with exponential backoff (1s - 30s) and fallback polling on tab focus or intervals using `ETag: W/"<version>"` (HTTP 304).
+- **Maintenance Mode Guard:** Enforced centrally in `server.js` before public routing. When active, public APIs return HTTP 503 (`{ success: false, maintenance: true }`) and public HTML routes render a dedicated Arabic RTL maintenance message. Authenticated administrative tokens (`superadmin`, `admin`, `is_owner`, `archiver`) bypass maintenance seamlessly.
+- **Booking Rules Server Enforcement:** `booking_policies` (blackout dates, minimum notice hours, maximum advance booking days, buffer minutes) are strictly validated in `publicController.js` before slot reservation or conflict calculation.
+- **PC Workstations Harmonization:** PC workstation hardware configuration, hourly rates, and maintenance toggles are bound directly to `settingsService.updateSettingGroup('pc_workstations_config', ...)` ensuring version increment, audit logging, and real-time SSE propagation.
+- **Cryptographic Key Protection:** Gemini AI assistant API keys and sensitive credentials are encrypted at rest using AES-256-GCM authenticated encryption via `DATA_ENCRYPTION_KEY`. Plaintext keys are never leaked to client responses or public endpoints.
+

@@ -10,6 +10,7 @@
 
 const { dbAll, dbGet, dbRun } = require('../config/database');
 const { addPersonToCommunityMembers } = require('./communityMembersController');
+const settingsService = require('../services/settingsService');
 
 // 1. Helper: Convert Eastern Arabic numerals to standard Western digits
 function normalizeDigits(str) {
@@ -817,7 +818,7 @@ exports.toggleMaintenanceMode = async (req, res, next) => {
     }
 
     station.isMaintenance = typeof isMaintenance === 'boolean' ? isMaintenance : !station.isMaintenance;
-    await dbRun(`UPDATE settings SET value = ? WHERE key = 'pc_workstations_config'`, [JSON.stringify(config)]);
+    await settingsService.updateSettingGroup('pc_workstations_config', config, req.user?.email || 'admin');
 
     await logAudit(req, 'TOGGLE_PC_MAINTENANCE', `Set station ${station_id} maintenance to ${station.isMaintenance}`);
 
@@ -886,7 +887,7 @@ exports.updatePcSettings = async (req, res, next) => {
       config.autoAssignmentAllowed = auto_assignment_allowed;
     }
 
-    await dbRun(`UPDATE settings SET value = ? WHERE key = 'pc_workstations_config'`, [JSON.stringify(config)]);
+    await settingsService.updateSettingGroup('pc_workstations_config', config, req.user?.email || 'admin');
     await logAudit(req, 'UPDATE_PC_SETTINGS', 'Updated PC Workstations settings');
 
     res.json({ success: true, message: 'تم حفظ إعدادات محطات الـ PC بنجاح', settings: config });

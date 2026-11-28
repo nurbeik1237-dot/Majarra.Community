@@ -268,8 +268,8 @@ async function initSettingsStore() {
     const topVer = Math.max(Number(maxVerRow?.maxVer || 1), Number(maxHistRow?.maxHistVer || 1), 1);
     settingsVersion = topVer;
 
-    // 6. Invalidate in-memory cache on startup
-    cachedSettings = null;
+    // 6. Pre-warm in-memory cache on startup
+    await getAllSettings();
   } catch (err) {
     console.error('❌ Failed to initialize settings store:', err);
   }
@@ -455,6 +455,7 @@ async function updateSettingGroup(groupKey, partialData, actorEmail = 'admin') {
 
   settingsVersion = Math.max(settingsVersion + 1, newVer);
   invalidateCache();
+  await getAllSettings();
   settingsEmitter.emit('updated', { key: groupKey, version: settingsVersion, updated_by: actorEmail });
   return cleanData;
 }
@@ -620,6 +621,23 @@ function calculateCenterStatus(operatingHours) {
   const now = new Date();
   const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
   const istDate = new Date(utc + (3600000 * 3));
+
+  // Holiday Check
+  const todayStr = istDate.toISOString().split('T')[0];
+  if (Array.isArray(cfg.holidays)) {
+    const holiday = cfg.holidays.find(h => h.date === todayStr && h.closed !== false);
+    if (holiday) {
+      return {
+        isOpen: false,
+        mode: 'auto',
+        reason: 'holiday',
+        holidayTitle: holiday.title || 'عطلة رسمية',
+        currentTime: `${String(istDate.getHours()).padStart(2, '0')}:${String(istDate.getMinutes()).padStart(2, '0')}`,
+        openTime: cfg.openTime,
+        closeTime: cfg.closeTime
+      };
+    }
+  }
 
   const dayOfWeek = istDate.getDay(); // 0 = Sunday
   const allowedDays = Array.isArray(cfg.workingDays) ? cfg.workingDays : [0, 1, 2, 3, 4, 5, 6];

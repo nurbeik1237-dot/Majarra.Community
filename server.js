@@ -25,7 +25,9 @@ const { DATA_DIR, UPLOADS_DIR } = require('./config/storage');
 const { db, dbGet, dbRun } = require('./config/database');
 const { authenticateToken, requireModulePermission } = require('./middleware/authMiddleware');
 const { startAutoBackupScheduler } = require('./services/backupService');
-const { getAllSettings, initSettingsStore } = require('./services/settingsService');
+const { getAllSettings, getSettingGroupSync, initSettingsStore } = require('./services/settingsService');
+const jwt = require('jsonwebtoken');
+const JWT_SECRET = process.env.JWT_SECRET || 'majarra_secret_jwt_key_2026_secure';
 
 // Import Custom Modules & Middlewares
 const { apiLimiter, eventRegistrationLimiter } = require('./middleware/rateLimiter');
@@ -170,6 +172,110 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/api', apiLimiter);
+
+// 5.5 Maintenance Mode Guard (Allows Admin & static assets, protects public pages & API)
+app.use((req, res, next) => {
+  const siteConfig = getSettingGroupSync('site_config') || {};
+  if (!siteConfig.maintenanceMode) return next();
+
+  // Whitelisted paths for admin management and essential assets during maintenance
+  const isWhitelisted = 
+    req.path.startsWith('/admin') ||
+    req.path.startsWith('/api/admin') ||
+    req.path.startsWith('/api/auth') ||
+    req.path.startsWith('/assets') ||
+    req.path === '/favicon.ico' ||
+    req.path === '/favicon.png' ||
+    req.path === '/favicon.svg' ||
+    req.path === '/styles.css' ||
+    req.path === '/app.js' ||
+    req.path === '/settings-client-sync.js';
+
+  if (isWhitelisted) return next();
+
+  // Allow authenticated admin users through
+  const authHeader = req.headers['authorization'];
+  const token = (authHeader && authHeader.split(' ')[1]) || req.query.token;
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded && (decoded.role === 'superadmin' || decoded.role === 'admin' || decoded.is_owner || decoded.role === 'archiver')) {
+        return next();
+      }
+    } catch (e) {}
+  }
+
+  // API endpoints return HTTP 503 JSON
+  if (req.path.startsWith('/api')) {
+    return res.status(503).json({
+      success: false,
+      maintenance: true,
+      message: siteConfig.maintenanceMessage || 'المنصة قيد أعمال الصيانة والتحديث الدوري. سنعاود العمل قريباً!'
+    });
+  }
+
+  // Public HTML pages return friendly RTL maintenance page
+  res.status(503).send(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>أعمال الصيانة | ${siteConfig.siteName || 'مركز مجرّة المجتمعي'}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body {
+      background: #060911;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      max-width: 520px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 24px;
+      padding: 48px 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+    .icon { font-size: 56px; margin-bottom: 20px; }
+    h1 { font-size: 24px; font-weight: 800; color: #ffffff; margin-bottom: 12px; }
+    p { font-size: 15px; color: #94a3b8; line-height: 1.8; margin-bottom: 28px; }
+    .badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      color: #e8c677;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+    .admin-link {
+      color: #64748b;
+      font-size: 12px;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .admin-link:hover { color: #94a3b8; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">🌌</div>
+    <div class="badge">أعمال الصيانة الدورية والتحديث</div>
+    <h1>${siteConfig.siteName || 'مركز مجرّة المجتمعي'}</h1>
+    <p>${siteConfig.maintenanceMessage || 'المنصة قيد أعمال الصيانة والتحديث الدوري لتقديم أفضل تجربة ممكنة. سنعاود العمل قريباً!'}</p>
+    <a href="/admin.html" class="admin-link">دخول الإدارة وفريق العمل</a>
+  </div>
+</body>
+</html>`);
+});
 
 const publicController = require('./controllers/publicController');
 
