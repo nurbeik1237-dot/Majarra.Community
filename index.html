@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
   <title>مركز مجرة المجتمعي | نظام حجز القاعات والفعاليات</title>
   
   <!-- Thmanyah Serif Display Font & Google Fonts -->
@@ -81,10 +85,10 @@
   <div class="mobile-quick-actions-bar" aria-label="إجراءات سريعة">
     <button type="button" class="mobile-quick-action-btn" onclick="openTrackModal()">
       <i class="fa-solid fa-magnifying-glass" style="color: #a78bfa;"></i>
-      <span data-i18n="trackBtn">متابعة حالة الطلب</span>
+      <span data-i18n="trackBtn">متابعة الطلب</span>
     </button>
     <button type="button" class="mobile-quick-action-btn" onclick="openFeedbackModal()" data-i18n="tabFeedback">
-      <i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> تقييم الفعالية والخدمة
+      <i class="fa-solid fa-star" style="color: var(--brand-gold);"></i> تقييم الخدمة
     </button>
   </div>
 
@@ -191,6 +195,67 @@
 
 
       </div>
+
+
+      <!-- 6. OFFICIAL FOOTER -->
+      <footer class="majarra-home-footer">
+        <div class="footer-top-grid">
+          <!-- Col 1: Brand & About -->
+          <div class="footer-col-brand">
+            <div class="footer-brand-header">
+              <img src="assets/majarra_official_icon.png" alt="شعار مجرّة" class="footer-logo" onerror="this.onerror=null; this.src='favicon.png';">
+              <span class="footer-brand-title">مركز مجرّة المجتمعي</span>
+            </div>
+            <p class="footer-col-desc">مساحة إبداعية وثقافية متكاملة في قلب إسطنبول، مخصصة لتمكين المبادرات والشباب وصناع المحتوى ورواد الأعمال عبر قاعات تدريبية مجهزة ومحطات عمل فائقة الأداء.</p>
+          </div>
+
+          <!-- Col 2: Quick Links -->
+          <div class="footer-col">
+            <h4 class="footer-col-title">الخدمات والحجوزات</h4>
+            <ul class="footer-links-list">
+              <li><a href="/book.html"><i class="fa-solid fa-arrow-left"></i> حجز قاعات المركز</a></li>
+              <li><a href="/pc-booking.html"><i class="fa-solid fa-arrow-left"></i> استوديو محطات الـ PC</a></li>
+              <li><a href="/calendar.html"><i class="fa-solid fa-arrow-left"></i> تقويم الفعاليات العام</a></li>
+              <li><a href="/bio.html"><i class="fa-solid fa-arrow-left"></i> صفحة الروابط (Bio)</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 3: Support -->
+          <div class="footer-col">
+            <h4 class="footer-col-title">المتابعة والدعم</h4>
+            <ul class="footer-links-list">
+              <li><a href="javascript:void(0)" onclick="openTrackModal()"><i class="fa-solid fa-magnifying-glass"></i> متابعة حالة الحجز</a></li>
+              <li><a href="javascript:void(0)" onclick="openFeedbackModal()"><i class="fa-solid fa-star"></i> تقييم الخدمة</a></li>
+              <li><a href="/admin.html"><i class="fa-solid fa-lock"></i> لوحة الإدارة</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 4: Contact & Social Icons -->
+          <div class="footer-col">
+            <h4 class="footer-col-title">التواصل الرسمي</h4>
+            <div class="footer-social-mono-grid">
+              <a id="footer-admin-phone-link" href="https://wa.me/905016477228" target="_blank" rel="noopener noreferrer" class="footer-mono-icon-btn" title="تواصل عبر واتساب (+90 501 647 72 28)" aria-label="واتساب">
+                <i class="fa-brands fa-whatsapp"></i>
+              </a>
+              <a id="footer-admin-email-link" href="mailto:majarracommunity@gmail.com" class="footer-mono-icon-btn" title="البريد الإلكتروني (majarracommunity@gmail.com)" aria-label="البريد الإلكتروني">
+                <i class="fa-solid fa-envelope"></i>
+              </a>
+              <a id="footer-insta-link" href="https://www.instagram.com/majarracommunity/" target="_blank" rel="noopener noreferrer" class="footer-mono-icon-btn" title="متابعة صفحتنا على إنستغرام" aria-label="إنستغرام">
+                <i class="fa-brands fa-instagram"></i>
+              </a>
+              <a id="footer-location-link" href="https://www.google.com/maps/place/Majarra+Community+-+%D9%85%D8%B1%D9%83%D8%B2+%D9%85%D8%AC%D8%B1%D9%91%D8%A9%E2%80%AD/@37.0678503,37.3742895,17z/data=!3m1!4b1!4m6!3m5!1s0x1531e142eed4ad23:0x15a7470cf46658c6!8m2!3d37.0678503!4d37.3742895!16s%2Fg%2F11nbvg75kp" target="_blank" rel="noopener noreferrer" class="footer-mono-icon-btn" title="موقع مركز مجرّة على خرائط Google" aria-label="الموقع الجغرافي">
+                <i class="fa-solid fa-location-dot"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bottom-bar">
+          <span>جميع الحقوق محفوظة © 2026 مركز مجرّة المجتمعي (Majarra Community Center).</span>
+          <span>بوابة الحجوزات والأنشطة الرقمية المعتمدة.</span>
+        </div>
+      </footer>
+
     </section>
 
 
@@ -1650,28 +1715,7 @@
     </div>
   </div>
 
-  <!-- MINIMALIST MODERN FOOTER -->
-  <footer class="app-footer">
-    <div class="footer-container">
-      <div class="footer-copyright-row">
-        <p class="footer-copy-text" data-i18n="footerRights">© 2026 مركز مجرّة المجتمعي</p>
-      </div>
 
-      <div class="social-icons-wrapper">
-        <a id="footer-whatsapp-link" href="#" target="_blank" rel="noopener" class="social-icon-btn whatsapp" title="تواصل مباشر عبر الواتساب">
-          <i class="fa-brands fa-whatsapp"></i>
-        </a>
-
-        <a id="footer-email-link" href="mailto:majarracommunity@gmail.com" class="social-icon-btn email" title="إرسال بريد إلكتروني (majarracommunity@gmail.com)">
-          <i class="fa-solid fa-envelope"></i>
-        </a>
-
-        <a id="footer-insta-link" href="https://www.instagram.com/majarracommunity/" target="_blank" rel="noopener" class="social-icon-btn instagram" title="متابعة صفحتنا على انستغرام (@majarracommunity)">
-          <i class="fa-brands fa-instagram"></i>
-        </a>
-      </div>
-    </div>
-  </footer>
 
   <!-- SPOTLIGHT SEARCH & TRACKING MODAL (بنمط Spotlight السلس والخفيف) -->
   <div id="track-booking-modal" class="zen-omnibar-backdrop" onclick="handleTrackBackdropClick(event)">
@@ -1713,7 +1757,7 @@
 
   <!-- MODAL: PUBLIC EVENT DETAILS MODAL (نافذة تفاصيل الفعالية الراقية والحديثة) -->
   <div id="public-event-details-modal" class="modal-backdrop" style="display: none;">
-    <div class="modal-box" style="max-width: 620px; width: 92%; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px); box-shadow: 0 25px 60px rgba(0,0,0,0.8); overflow: hidden; padding: 0;">
+    <div class="modal-box" style="max-width: 620px; width: 92%; border-radius: 24px; border: 1px solid rgba(163, 103, 220, 0.45) !important; background: #131624 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important; overflow: hidden; padding: 0;">
       
       <!-- Top Banner Header -->
       <div id="pub-evt-header-banner" style="background: linear-gradient(135deg, rgba(88, 28, 135, 0.95), rgba(15, 23, 42, 0.95)); padding: 28px 28px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); position: relative;">
@@ -1886,7 +1930,7 @@
   </div>
 
   <!-- COMPACT MODAL: ADD / EDIT BIO WEEKLY EVENT -->
-  <div id="bio-event-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: rgba(5, 8, 18, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioEventModal()">
+  <div id="bio-event-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioEventModal()">
     <div class="modal-box" style="max-width: 500px; width: 94%; margin: auto; background: linear-gradient(145deg, #0f172a, #151f35); border: 1.5px solid rgba(232, 198, 119, 0.4); border-radius: 20px; padding: 22px 24px; box-shadow: 0 25px 70px rgba(0,0,0,0.85); position: relative;">
       
       <!-- Top Header -->
@@ -2052,7 +2096,7 @@
   </div>
 
   <!-- COMPACT MODAL: ADD / EDIT BIO LINK -->
-  <div id="bio-link-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: rgba(5, 8, 18, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioLinkModal()">
+  <div id="bio-link-modal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; z-index: 9999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow-y: auto; padding: 20px 14px; align-items: center; justify-content: center;" onclick="if(event.target===this) closeBioLinkModal()">
     <div class="modal-box" style="max-width: 500px; width: 94%; margin: auto; background: linear-gradient(145deg, #0f172a, #151f35); border: 1.5px solid rgba(56, 189, 248, 0.4); border-radius: 20px; padding: 22px 24px; box-shadow: 0 25px 70px rgba(0,0,0,0.85); position: relative;">
       
       <!-- Top Header -->

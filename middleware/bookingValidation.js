@@ -95,7 +95,7 @@ const BookingSchema = z.object({
     return val;
   }, HallEnum),
   eventTitle: z.string({ required_error: "عنوان الفعالية مطلوب" }).min(1, "عنوان الفعالية مطلوب"),
-  eventDescription: z.string({ required_error: "وصف النشاط مطلوب" }).min(1, "وصف النشاط مطلوب"),
+  eventDescription: z.string().optional().default(""),
   attendeesCount: z.preprocess((val) => {
     const norm = normalizeArabicDigits(String(val || '')).replace(/\D/g, '');
     return parseInt(norm, 10);

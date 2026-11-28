@@ -98,10 +98,10 @@ exports.updateBookingStatus = async (req, res, next) => {
     const { status, adminNotes } = req.body;
     const ip = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
 
-    if (!['accepted', 'pending', 'rejected'].includes(status)) {
+    if (!['accepted', 'pending', 'rejected', 'cancelled'].includes(status)) {
       return res.status(400).json({
         success: false,
-        message: 'حالة الحجز غير صالحة (مقبول: accepted / قيد المراجعة: pending / مرفوض: rejected)'
+        message: 'حالة الحجز غير صالحة (مقبول: accepted / قيد المراجعة: pending / مرفوض: rejected / ملغى: cancelled)'
       });
     }
 
@@ -233,6 +233,49 @@ exports.updateBookingDetails = async (req, res, next) => {
     const currentBooking = await dbGet(`SELECT * FROM bookings WHERE id = ?`, [id]);
     if (!currentBooking) {
       return res.status(404).json({ success: false, message: 'الحجز غير موجود' });
+    }
+
+    if (b.status && !['accepted', 'pending', 'rejected', 'cancelled'].includes(b.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'حالة الحجز غير صالحة (accepted, pending, rejected, cancelled)'
+      });
+    }
+
+    const nextStatus = b.status || currentBooking.status;
+    const nextHall = b.hallName || currentBooking.hallName;
+    const nextStart = b.startDate || currentBooking.startDate;
+    const nextEnd = b.endDate || b.startDate || currentBooking.endDate || currentBooking.startDate;
+    const nextStartTime = b.startTime || currentBooking.startTime;
+    const nextEndTime = b.endTime || currentBooking.endTime;
+
+    // Check conflict if target status is accepted
+    if (nextStatus === 'accepted' && !req.body.force) {
+      const allAccepted = await dbAll(`
+        SELECT id, organizerName, executorName, entityType, hallName, eventTitle, startDate, endDate, startTime, endTime, status
+        FROM bookings
+        WHERE status = 'accepted' AND id != ?
+      `, [id]);
+
+      const candidate = {
+        id,
+        hallName: nextHall,
+        startDate: nextStart,
+        endDate: nextEnd,
+        startTime: nextStartTime,
+        endTime: nextEndTime,
+        eventTitle: b.eventTitle || currentBooking.eventTitle
+      };
+
+      const conflict = findBookingConflict(candidate, allAccepted, { onlyAccepted: true });
+      if (conflict) {
+        return res.status(409).json({
+          success: false,
+          code: 'BOOKING_CONFLICT',
+          message: `القاعة محجوزة بالفعل في هذا التوقيت لنشاط "${conflict.eventTitle}" (${conflict.hallName}) من ${conflict.startTime} إلى ${conflict.endTime}.`,
+          conflictingBooking: conflict
+        });
+      }
     }
 
     const sql = `

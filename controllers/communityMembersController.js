@@ -40,49 +40,298 @@ async function getNextMemberId() {
   return 'MEM-0070';
 }
 
-// Auto-add or update a person in community_members
-async function addPersonToCommunityMembers({ name, nameTr, phone, email, membershipType, notes }) {
-  if (!name && !phone && !email) return null;
-  const cleanPhone = normalizePhone(phone);
-  const cleanEmail = email ? String(email).trim().toLowerCase() : '';
-
-  let existing = null;
-  if (cleanPhone) {
-    existing = await dbGet(`SELECT * FROM community_members WHERE phone = ?`, [cleanPhone]);
-  }
-  if (!existing && cleanEmail) {
-    existing = await dbGet(`SELECT * FROM community_members WHERE email = ?`, [cleanEmail]);
-  }
-
-  if (existing) {
-    if (nameTr && !existing.full_name_tr) {
-      await dbRun(`UPDATE community_members SET full_name_tr = ? WHERE id = ?`, [nameTr, existing.id]);
-    }
-    if (membershipType === 'عضو مجتمع مجرّة' && existing.membership_type !== 'عضو مجتمع مجرّة') {
-      await dbRun(`UPDATE community_members SET membership_type = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [membershipType, existing.id]);
-    }
-    return existing;
-  }
-
-  const nextId = await getNextMemberId();
-  const joinDate = new Date().toISOString().split('T')[0];
-  await dbRun(`
-    INSERT INTO community_members (member_id, full_name, full_name_tr, phone, email, membership_type, join_date, status, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)
-  `, [
-    nextId,
-    (name || 'عضو مجتمع').trim(),
-    (nameTr || '').trim(),
-    cleanPhone || phone || '',
-    cleanEmail || email || '',
-    membershipType || 'عضو عادي',
-    joinDate,
-    notes || 'تمت الإضافة التلقائية بعد قبول طلب الانتساب'
-  ]);
-
-  return await dbGet(`SELECT * FROM community_members WHERE member_id = ?`, [nextId]);
+// Helper: Validate clean email address (filters placeholders and dummy emails)
+function isValidEmail(email) {
+  if (!email) return false;
+  const s = String(email).trim().toLowerCase();
+  if (s.length < 5 || !s.includes('@') || !s.includes('.')) return false;
+  if (s.endsWith('@example.com') || s.endsWith('@test.com') || s === 'info@majarra.org' || s === '-' || s === 'null' || s === 'undefined') return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
-exports.addPersonToCommunityMembers = addPersonToCommunityMembers;
+
+// Helper: Extract clean phone digits
+function getPhoneDigits(phone) {
+  if (!phone) return '';
+  return String(phone).replace(/[^0-9]/g, '');
+}
+
+/**
+ * Universal Auto-Enrichment and Registration Engine for Majarra Center
+ * Intelligently links any person's activity across:
+ * - Community Members CRM (community_members)
+ * - Event Registrations Digital Archive (event_registrations)
+ * - Hall Bookings Archive (bookings)
+ * - PC Workstations Archive (pc_bookings)
+ * - Form Responses (responses)
+ * 
+ * Rules:
+ * 1. Matches by Phone (normalized or last 8 digits), Email, or Exact Name.
+ * 2. If member exists:
+ *    - Backfills missing/empty/dummy email with newly provided valid email.
+ *    - Backfills missing/dummy phone with newly provided valid phone.
+ *    - Backfills missing Turkish/English name (full_name_tr).
+ *    - Replaces placeholder names ('عضو مجتمع', 'مشارك جديد', etc.) with real full name.
+ *    - Upgrades membership type if appropriate.
+ *    - Never wipes or overwrites existing good data.
+ *    - Cascades the new information back to all past records in bookings, event_registrations, and pc_bookings.
+ * 3. If member is new:
+ *    - Automatically creates a new member with the next sequential MEM-xxxx ID.
+ *    - Populates all provided fields.
+ */
+async function enrichOrRegisterMember(data = {}, options = {}) {
+  try {
+    const {
+      name,
+      nameTr,
+      phone,
+      email,
+      membershipType,
+      notes,
+      source = 'general'
+    } = data;
+
+    const rawPhone = phone || '';
+    const cleanPhone = normalizePhone(rawPhone);
+    const digits = getPhoneDigits(cleanPhone || rawPhone);
+    const suffix8 = digits.length >= 8 ? digits.slice(-8) : digits;
+
+    const rawEmail = email ? String(email).trim().toLowerCase() : '';
+    const validEmail = isValidEmail(rawEmail) ? rawEmail : '';
+
+    const cleanName = (name || '').trim();
+    const cleanNameTr = (nameTr || '').trim();
+
+    if (!cleanName && !cleanPhone && !validEmail) return null;
+
+    await ensureOfficialPdfMembersSynced();
+
+    // 1. Search for existing member in community_members
+    let existing = null;
+
+    // Search by Phone
+    if (digits.length >= 7) {
+      if (cleanPhone) {
+        existing = await dbGet(`SELECT * FROM community_members WHERE phone = ?`, [cleanPhone]);
+      }
+      if (!existing && suffix8.length >= 8) {
+        existing = await dbGet(`SELECT * FROM community_members WHERE LENGTH(phone) >= 8 AND phone LIKE '%' || ?`, [suffix8]);
+      }
+    }
+
+    // Search by Email
+    if (!existing && validEmail) {
+      existing = await dbGet(`SELECT * FROM community_members WHERE LOWER(TRIM(email)) = ?`, [validEmail]);
+    }
+
+    // Search by Exact Full Name (if name has 2+ words and is not generic placeholder)
+    if (!existing && cleanName && cleanName.length >= 4 && !['عضو مجتمع', 'مشارك جديد', 'مستجيب استمارة', 'زائر', 'مشارك', '-'].includes(cleanName)) {
+      const parts = cleanName.split(/\s+/);
+      if (parts.length >= 2) {
+        existing = await dbGet(`SELECT * FROM community_members WHERE LOWER(TRIM(full_name)) = LOWER(TRIM(?))`, [cleanName]);
+      }
+    }
+
+    let finalMember = null;
+
+    if (existing) {
+      // 2. We found an existing member! Let's check which fields are missing and backfill them.
+      const updateClauses = [];
+      const updateParams = [];
+
+      // A) Check missing email
+      const exEmail = existing.email ? String(existing.email).trim().toLowerCase() : '';
+      const isExEmailMissing = !exEmail || exEmail === '-' || exEmail === 'null' || exEmail === 'undefined' || exEmail.includes('example.com') || exEmail === 'info@majarra.org';
+      if (isExEmailMissing && validEmail) {
+        updateClauses.push('email = ?');
+        updateParams.push(validEmail);
+        existing.email = validEmail;
+      }
+
+      // B) Check missing or dummy phone
+      const exDigits = getPhoneDigits(existing.phone);
+      const isExPhoneMissing = !existing.phone || existing.phone === '-' || existing.phone === 'null' || exDigits.length < 7 || existing.phone === '05000000000' || /^050{7,}$/.test(existing.phone);
+      if (isExPhoneMissing && cleanPhone && digits.length >= 7) {
+        updateClauses.push('phone = ?');
+        updateParams.push(cleanPhone);
+        existing.phone = cleanPhone;
+      }
+
+      // C) Check missing Turkish / Latin Name
+      const exNameTr = existing.full_name_tr ? String(existing.full_name_tr).trim() : '';
+      const isExNameTrMissing = !exNameTr || exNameTr === '-' || exNameTr === 'null';
+      if (isExNameTrMissing && cleanNameTr) {
+        updateClauses.push('full_name_tr = ?');
+        updateParams.push(cleanNameTr);
+        existing.full_name_tr = cleanNameTr;
+      }
+
+      // D) Check generic / placeholder Full Name
+      const exName = existing.full_name ? String(existing.full_name).trim() : '';
+      const isExNameGeneric = !exName || ['عضو مجتمع', 'مشارك جديد', 'مستجيب استمارة', 'زائر', 'مشارك', '-'].includes(exName);
+      if (isExNameGeneric && cleanName && !['عضو مجتمع', 'مشارك جديد', 'مستجيب استمارة', 'زائر', 'مشارك', '-'].includes(cleanName)) {
+        updateClauses.push('full_name = ?');
+        updateParams.push(cleanName);
+        existing.full_name = cleanName;
+      }
+
+      // E) Check status
+      if (!existing.status || existing.status === 'inactive' || existing.status === 'pending') {
+        updateClauses.push("status = 'active'");
+        existing.status = 'active';
+      }
+
+      // F) Membership type upgrade
+      if (membershipType && membershipType !== existing.membership_type) {
+        if (!existing.membership_type || existing.membership_type === 'عضو عادي' || existing.membership_type === 'عضو مجتمع' || membershipType === 'عضو مجتمع مجرّة' || membershipType === 'عضو أساسي') {
+          updateClauses.push('membership_type = ?');
+          updateParams.push(membershipType);
+          existing.membership_type = membershipType;
+        }
+      }
+
+      // G) Notes / Activity
+      if (notes && notes.trim()) {
+        const cleanNote = notes.trim();
+        const currentNotes = existing.notes ? String(existing.notes).trim() : '';
+        if (!currentNotes.includes(cleanNote)) {
+          const mergedNotes = currentNotes ? `${currentNotes} | ${cleanNote}` : cleanNote;
+          updateClauses.push('notes = ?');
+          updateParams.push(mergedNotes);
+          existing.notes = mergedNotes;
+        }
+      }
+
+      // H) Attendance Increment
+      if (options.incrementAttendance) {
+        updateClauses.push('attendance_count = COALESCE(attendance_count, 0) + 1');
+        existing.attendance_count = (existing.attendance_count || 0) + 1;
+      }
+
+      if (updateClauses.length > 0) {
+        updateClauses.push('updated_at = CURRENT_TIMESTAMP');
+        updateParams.push(existing.id);
+        await dbRun(`UPDATE community_members SET ${updateClauses.join(', ')} WHERE id = ?`, updateParams);
+      }
+
+      finalMember = existing;
+    } else if (options.createIfNotFound) {
+      // 3. Member does NOT exist AND createIfNotFound is explicitly specified (manual addition or admin promotion)
+      const nextId = await getNextMemberId();
+      const joinDate = new Date().toISOString().split('T')[0];
+      const initialAttendance = options.incrementAttendance ? 1 : 0;
+      const finalFullName = cleanName || 'عضو مجتمع';
+      const finalPhoneVal = cleanPhone || (digits.length >= 7 ? rawPhone : '');
+      const finalEmailVal = validEmail || '';
+
+      await dbRun(`
+        INSERT INTO community_members (
+          member_id, full_name, full_name_tr, phone, email, 
+          membership_type, join_date, status, attendance_count, notes, 
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `, [
+        nextId,
+        finalFullName,
+        cleanNameTr,
+        finalPhoneVal,
+        finalEmailVal,
+        membershipType || 'عضو مجتمع',
+        joinDate,
+        initialAttendance,
+        notes || `تمت الإضافة عبر ${source}`
+      ]);
+
+      finalMember = await dbGet(`SELECT * FROM community_members WHERE member_id = ?`, [nextId]);
+    } else {
+      // Non-member attendee / registrant:
+      // DO NOT add to community_members table!
+      // They are preserved in event_registrations / responses / bookings / pc_bookings
+      // and surfaced under "سجل غير الأعضاء" in the Digital Archive.
+      finalMember = null;
+    }
+
+    // 4. Cross-System Cascading Backfill Across All Archives & Touchpoints:
+    // "المعلومات الناقصة تلقائياً بأي شيء، بالأرشيف، بأعضاء المجتمع، بكل شيء"
+    try {
+      const targetEmail = validEmail || (finalMember && isValidEmail(finalMember.email) ? finalMember.email : '');
+      const targetPhone = cleanPhone || (finalMember && finalMember.phone ? finalMember.phone : '');
+      const targetDigits = getPhoneDigits(targetPhone);
+      const targetSuffix = targetDigits.length >= 8 ? targetDigits.slice(-8) : targetDigits;
+      const targetName = cleanName || (finalMember && finalMember.full_name ? finalMember.full_name : '');
+
+      // Cascade Email to other tables if we have a valid email and phone
+      if (targetEmail && targetDigits.length >= 7) {
+        // Cascade to bookings where phone matches but email was missing / dummy
+        await dbRun(`
+          UPDATE bookings 
+          SET email = ? 
+          WHERE (whatsappNumber = ? OR whatsappNumber = ? OR (LENGTH(?) >= 8 AND whatsappNumber LIKE '%' || ?))
+            AND (email IS NULL OR email = '' OR email = '-' OR email = 'info@majarra.org' OR email LIKE '%@example.com')
+        `, [targetEmail, targetPhone, rawPhone, targetSuffix, targetSuffix]);
+
+        // Cascade to event_registrations (The Digital Archive)
+        await dbRun(`
+          UPDATE event_registrations 
+          SET email = ? 
+          WHERE (phone = ? OR phone = ? OR (LENGTH(?) >= 8 AND phone LIKE '%' || ?))
+            AND (email IS NULL OR email = '' OR email = '-' OR email = 'null' OR email LIKE '%@example.com')
+        `, [targetEmail, targetPhone, rawPhone, targetSuffix, targetSuffix]);
+
+        // Cascade to pc_bookings (PC workstations)
+        await dbRun(`
+          UPDATE pc_bookings 
+          SET email = ? 
+          WHERE (whatsapp_number = ? OR whatsapp_number = ? OR (LENGTH(?) >= 8 AND whatsapp_number LIKE '%' || ?))
+            AND (email IS NULL OR email = '' OR email = '-' OR email LIKE '%@example.com')
+        `, [targetEmail, targetPhone, rawPhone, targetSuffix, targetSuffix]);
+      }
+
+      // Cascade Phone to other tables if we have a valid phone and email
+      if (targetPhone && targetEmail) {
+        await dbRun(`
+          UPDATE bookings 
+          SET whatsappNumber = ? 
+          WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))
+            AND (whatsappNumber IS NULL OR whatsappNumber = '' OR whatsappNumber = '-' OR whatsappNumber = '05000000000' OR whatsappNumber LIKE '0500000000%')
+        `, [targetPhone, targetEmail]);
+
+        await dbRun(`
+          UPDATE event_registrations 
+          SET phone = ? 
+          WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))
+            AND (phone IS NULL OR phone = '' OR phone = '-' OR phone = '05000000000' OR phone LIKE '0500000000%')
+        `, [targetPhone, targetEmail]);
+
+        await dbRun(`
+          UPDATE pc_bookings 
+          SET whatsapp_number = ? 
+          WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))
+            AND (whatsapp_number IS NULL OR whatsapp_number = '' OR whatsapp_number = '-' OR whatsapp_number = '05000000000' OR whatsapp_number LIKE '0500000000%')
+        `, [targetPhone, targetEmail]);
+      }
+
+      // Cascade Full Name if previous records had placeholder name
+      if (targetName && !['عضو مجتمع', 'مشارك جديد', 'مستجيب استمارة', 'زائر', '-'].includes(targetName) && targetDigits.length >= 7) {
+        await dbRun(`
+          UPDATE event_registrations 
+          SET fullName = ?, name = ? 
+          WHERE (phone = ? OR (LENGTH(?) >= 8 AND phone LIKE '%' || ?))
+            AND (name IS NULL OR name = '' OR name = 'مشارك جديد' OR name = 'مستجيب استمارة' OR name = 'زائر')
+        `, [targetName, targetName, targetPhone, targetSuffix, targetSuffix]);
+      }
+    } catch (cascadeErr) {
+      console.warn('Cross-system cascade enrichment warning:', cascadeErr.message);
+    }
+
+    return finalMember;
+  } catch (err) {
+    console.error('enrichOrRegisterMember error:', err);
+    return null;
+  }
+}
+exports.enrichOrRegisterMember = enrichOrRegisterMember;
+exports.addPersonToCommunityMembers = enrichOrRegisterMember;
+exports.isValidEmail = isValidEmail;
 
 // Helper to extract key identity details from dynamic form answers JSON
 function extractDetailsFromAnswers(answersJson) {
@@ -157,6 +406,7 @@ function extractDetailsFromAnswers(answersJson) {
     membershipType: extractedMemType
   };
 }
+exports.extractDetailsFromAnswers = extractDetailsFromAnswers;
 
 // Official 69 Community Members Registry from Official PDF (MEM-001 to MEM-069)
 const OFFICIAL_PDF_MEMBERS = [
@@ -300,7 +550,8 @@ async function ensureOfficialPdfMembersSynced() {
 
 // System-wide Auto-Enrichment & Sync Engine:
 // Automatically finds any member with missing details (email, phone, english name)
-// and inspects all event registrations, dynamic form responses, and bookings to auto-fill them.
+// and inspects all event registrations, dynamic form responses, hall bookings, and PC bookings to auto-fill them,
+// then cascades the enriched values across the entire digital archive and bookings!
 async function autoEnrichCommunityMembers(options = {}) {
   try {
     await ensureOfficialPdfMembersSynced();
@@ -348,57 +599,44 @@ async function autoEnrichCommunityMembers(options = {}) {
       formResponses = [];
     }
 
-    // 4. Ingest unique interactors from bookings into community_members (Unified Interactors Database)
+    // 4. Fetch all hall bookings
+    let allBookings = [];
     try {
-      const allBookings = await dbAll(`
-        SELECT organizerName, executorName, whatsappNumber, email, eventTitle, createdAt
+      allBookings = await dbAll(`
+        SELECT id, organizerName, executorName, whatsappNumber, email, eventTitle, createdAt
         FROM bookings
         WHERE (organizerName IS NOT NULL AND organizerName != '')
            OR (whatsappNumber IS NOT NULL AND whatsappNumber != '')
       `);
-      for (const b of allBookings) {
-        const bPhone = normalizePhone(b.whatsappNumber);
-        const bEmail = b.email ? String(b.email).trim().toLowerCase() : '';
-        const bName = (b.organizerName || b.executorName || '').trim();
-        if (!bName && !bPhone && !bEmail) continue;
-
-        let exists = null;
-        if (bPhone) {
-          exists = await dbGet(`SELECT id FROM community_members WHERE phone = ?`, [bPhone]);
-        }
-        if (!exists && bEmail && bEmail.includes('@') && !bEmail.includes('example.com')) {
-          exists = await dbGet(`SELECT id FROM community_members WHERE email = ?`, [bEmail]);
-        }
-
-        if (!exists && bName) {
-          await addPersonToCommunityMembers({
-            name: bName,
-            phone: b.whatsappNumber || '',
-            email: (bEmail && bEmail.includes('@') && !bEmail.includes('example.com')) ? bEmail : '',
-            membershipType: 'حاجز قاعة',
-            notes: `حجز قاعة: ${b.eventTitle || 'فعالية مركز مجرة'}`
-          });
-        }
-      }
     } catch (bErr) {
-      console.warn('Auto-ingest bookings into community_members warning:', bErr);
+      allBookings = [];
     }
 
-    // Refresh members list after ingestion if needed
-    if (!targetMemberId && !targetPhone) {
-      members = await dbAll(`SELECT * FROM community_members ORDER BY id ASC`);
+    // 5. Fetch all PC bookings
+    let allPcBookings = [];
+    try {
+      allPcBookings = await dbAll(`
+        SELECT id, user_name, whatsapp_number, email, station_id, booking_date, created_at
+        FROM pc_bookings
+      `);
+    } catch (pErr) {
+      allPcBookings = [];
     }
+
+    // Curation Rule: Community Members is an exclusive curated directory.
+    // Attendees, general form respondents, and hall/PC bookers who are NOT community members
+    // are strictly kept in the non-members archive (سجل غير الأعضاء) and not auto-injected.
 
     // Process members for missing field auto-enrichment
     for (const m of members) {
       const mCleanPhone = normalizePhone(m.phone);
-      const mDigits = String(m.phone || '').replace(/[^0-9]/g, '');
+      const mDigits = getPhoneDigits(m.phone);
       const mSuffix = mDigits.length >= 8 ? mDigits.slice(-8) : mDigits;
       const mEmail = m.email ? String(m.email).trim().toLowerCase() : '';
       const mName = (m.full_name || '').trim().toLowerCase();
 
-      const missingEmail = !mEmail || mEmail === '-' || mEmail === 'null' || mEmail === 'undefined';
-      const missingPhone = !m.phone || m.phone === '-' || mDigits.length < 7;
+      const missingEmail = !isValidEmail(mEmail);
+      const missingPhone = !m.phone || m.phone === '-' || mDigits.length < 7 || m.phone === '05000000000' || /^050{7,}$/.test(m.phone);
       const missingNameTr = !m.full_name_tr || m.full_name_tr === '-' || m.full_name_tr.trim() === '';
       const missingStatus = !m.status || m.status === 'pending' || m.status === '';
 
@@ -410,9 +648,9 @@ async function autoEnrichCommunityMembers(options = {}) {
 
       // Check event_registrations
       for (const reg of evRegs) {
-        const regDigits = String(reg.phone || '').replace(/[^0-9]/g, '');
+        const regDigits = getPhoneDigits(reg.phone);
         const regCleanPhone = normalizePhone(reg.phone);
-        const regEmail = reg.email ? String(reg.email).trim().toLowerCase() : '';
+        const regEmail = isValidEmail(reg.email) ? String(reg.email).trim().toLowerCase() : '';
         const regName = (reg.name || '').trim().toLowerCase();
 
         const phoneMatched = (mDigits && regDigits && mSuffix && regDigits.includes(mSuffix)) || 
@@ -424,19 +662,13 @@ async function autoEnrichCommunityMembers(options = {}) {
           const details = extractDetailsFromAnswers(reg.answers_json);
 
           if (missingEmail && !foundEmail) {
-            if (regEmail && regEmail.includes('@') && !regEmail.includes('example.com') && regEmail !== '-') {
-              foundEmail = regEmail;
-            } else if (details.email) {
-              foundEmail = details.email;
-            }
+            if (regEmail) foundEmail = regEmail;
+            else if (isValidEmail(details.email)) foundEmail = details.email.toLowerCase();
           }
 
           if (missingPhone && !foundPhone) {
-            if (regCleanPhone || reg.phone) {
-              foundPhone = regCleanPhone || reg.phone;
-            } else if (details.phone) {
-              foundPhone = details.phone;
-            }
+            if (regCleanPhone && regDigits.length >= 7) foundPhone = regCleanPhone;
+            else if (details.phone && getPhoneDigits(details.phone).length >= 7) foundPhone = normalizePhone(details.phone);
           }
 
           if (missingNameTr && !foundNameTr && details.nameTr) {
@@ -448,13 +680,13 @@ async function autoEnrichCommunityMembers(options = {}) {
       // Check form responses if still missing
       if ((missingEmail && !foundEmail) || (missingPhone && !foundPhone) || (missingNameTr && !foundNameTr)) {
         for (const resp of formResponses) {
-          const rDigits = String(resp.respondent_phone || '').replace(/[^0-9]/g, '');
-          const rEmail = resp.respondent_email ? String(resp.respondent_email).trim().toLowerCase() : '';
+          const rDigits = getPhoneDigits(resp.respondent_phone);
+          const rEmail = isValidEmail(resp.respondent_email) ? String(resp.respondent_email).trim().toLowerCase() : '';
           const rName = (resp.respondent_name || '').trim().toLowerCase();
 
           const details = extractDetailsFromAnswers(resp.answers_json);
-          const ansDigits = String(details.phone || '').replace(/[^0-9]/g, '');
-          const ansEmail = details.email ? details.email.toLowerCase() : '';
+          const ansDigits = getPhoneDigits(details.phone);
+          const ansEmail = isValidEmail(details.email) ? details.email.toLowerCase() : '';
 
           const phoneMatched = (mDigits && mSuffix && (rDigits.includes(mSuffix) || ansDigits.includes(mSuffix)));
           const emailMatched = (mEmail && (rEmail === mEmail || ansEmail === mEmail));
@@ -462,12 +694,12 @@ async function autoEnrichCommunityMembers(options = {}) {
 
           if (phoneMatched || emailMatched || (nameMatched && !mDigits)) {
             if (missingEmail && !foundEmail) {
-              if (rEmail && rEmail.includes('@') && rEmail !== '-') foundEmail = rEmail;
-              else if (details.email) foundEmail = details.email;
+              if (rEmail) foundEmail = rEmail;
+              else if (ansEmail) foundEmail = ansEmail;
             }
             if (missingPhone && !foundPhone) {
-              if (resp.respondent_phone) foundPhone = resp.respondent_phone;
-              else if (details.phone) foundPhone = details.phone;
+              if (resp.respondent_phone && rDigits.length >= 7) foundPhone = normalizePhone(resp.respondent_phone);
+              else if (details.phone && ansDigits.length >= 7) foundPhone = normalizePhone(details.phone);
             }
             if (missingNameTr && !foundNameTr && details.nameTr) {
               foundNameTr = details.nameTr;
@@ -476,26 +708,52 @@ async function autoEnrichCommunityMembers(options = {}) {
         }
       }
 
-      // Check pc_bookings if phone is still missing or dummy (like 05000000000)
-      const isDummyPhone = !m.phone || m.phone === '-' || mDigits.length < 7 || m.phone === '05000000000' || /^050{7,}$/.test(m.phone);
-      if (!foundPhone && isDummyPhone) {
-        try {
-          const pcMatch = await dbGet(
-            `SELECT whatsapp_number FROM pc_bookings 
-             WHERE LOWER(TRIM(user_name)) = LOWER(TRIM(?)) 
-               AND whatsapp_number != '05000000000' 
-               AND whatsapp_number != '' 
-             ORDER BY id DESC LIMIT 1`,
-            [m.full_name]
-          );
-          if (pcMatch && pcMatch.whatsapp_number && !pcMatch.whatsapp_number.startsWith('0500000000')) {
-            foundPhone = pcMatch.whatsapp_number;
+      // Check hall bookings if still missing email or phone
+      if ((missingEmail && !foundEmail) || (missingPhone && !foundPhone)) {
+        for (const b of allBookings) {
+          const bDigits = getPhoneDigits(b.whatsappNumber);
+          const bEmail = isValidEmail(b.email) ? String(b.email).trim().toLowerCase() : '';
+          const bName = (b.organizerName || b.executorName || '').trim().toLowerCase();
+
+          const phoneMatched = (mDigits && bDigits && mSuffix && bDigits.includes(mSuffix));
+          const emailMatched = (mEmail && bEmail && mEmail === bEmail);
+          const nameMatched = (mName && bName && (mName === bName || (mName.length > 5 && bName.includes(mName))));
+
+          if (phoneMatched || emailMatched || (nameMatched && !mDigits)) {
+            if (missingEmail && !foundEmail && bEmail) {
+              foundEmail = bEmail;
+            }
+            if (missingPhone && !foundPhone && bDigits.length >= 7) {
+              foundPhone = normalizePhone(b.whatsappNumber);
+            }
           }
-        } catch (e) {}
+        }
+      }
+
+      // Check pc_bookings if still missing email or phone
+      if ((missingEmail && !foundEmail) || (missingPhone && !foundPhone)) {
+        for (const pc of allPcBookings) {
+          const pcDigits = getPhoneDigits(pc.whatsapp_number);
+          const pcEmail = isValidEmail(pc.email) ? String(pc.email).trim().toLowerCase() : '';
+          const pcName = (pc.user_name || '').trim().toLowerCase();
+
+          const phoneMatched = (mDigits && pcDigits && mSuffix && pcDigits.includes(mSuffix));
+          const emailMatched = (mEmail && pcEmail && mEmail === pcEmail);
+          const nameMatched = (mName && pcName && (mName === pcName || (mName.length > 5 && pcName.includes(mName))));
+
+          if (phoneMatched || emailMatched || (nameMatched && !mDigits)) {
+            if (missingEmail && !foundEmail && pcEmail) {
+              foundEmail = pcEmail;
+            }
+            if (missingPhone && !foundPhone && pcDigits.length >= 7 && pc.whatsapp_number !== '05000000000') {
+              foundPhone = normalizePhone(pc.whatsapp_number);
+            }
+          }
+        }
       }
 
       // Update database if any new data was found
-      if (foundEmail || foundPhone || foundNameTr) {
+      if (foundEmail || foundPhone || foundNameTr || missingStatus) {
         const updateParams = [];
         const updateClauses = [];
 
@@ -504,7 +762,7 @@ async function autoEnrichCommunityMembers(options = {}) {
           updateParams.push(foundEmail);
           m.email = foundEmail;
         }
-        if (foundPhone && (missingPhone || isDummyPhone)) {
+        if (foundPhone && missingPhone) {
           updateClauses.push(`phone = ?`);
           updateParams.push(foundPhone);
           m.phone = foundPhone;
@@ -526,6 +784,37 @@ async function autoEnrichCommunityMembers(options = {}) {
             `UPDATE community_members SET ${updateClauses.join(', ')} WHERE id = ?`,
             updateParams
           );
+        }
+
+        // Cross-System Cascading: If we now have both phone & email, backfill across other tables
+        const finalEmail = m.email || foundEmail;
+        const finalPhone = m.phone || foundPhone;
+        const fDigits = getPhoneDigits(finalPhone);
+        const fSuffix = fDigits.length >= 8 ? fDigits.slice(-8) : fDigits;
+
+        if (isValidEmail(finalEmail) && fDigits.length >= 7) {
+          try {
+            await dbRun(`
+              UPDATE bookings 
+              SET email = ? 
+              WHERE (whatsappNumber = ? OR (LENGTH(?) >= 8 AND whatsappNumber LIKE '%' || ?))
+                AND (email IS NULL OR email = '' OR email = '-' OR email = 'info@majarra.org' OR email LIKE '%@example.com')
+            `, [finalEmail, finalPhone, fSuffix, fSuffix]);
+
+            await dbRun(`
+              UPDATE event_registrations 
+              SET email = ? 
+              WHERE (phone = ? OR (LENGTH(?) >= 8 AND phone LIKE '%' || ?))
+                AND (email IS NULL OR email = '' OR email = '-' OR email = 'null' OR email LIKE '%@example.com')
+            `, [finalEmail, finalPhone, fSuffix, fSuffix]);
+
+            await dbRun(`
+              UPDATE pc_bookings 
+              SET email = ? 
+              WHERE (whatsapp_number = ? OR (LENGTH(?) >= 8 AND whatsapp_number LIKE '%' || ?))
+                AND (email IS NULL OR email = '' OR email = '-' OR email LIKE '%@example.com')
+            `, [finalEmail, finalPhone, fSuffix, fSuffix]);
+          } catch (cErr) {}
         }
       }
     }
@@ -1181,6 +1470,268 @@ exports.exportAttendanceLogsCSV = async (req, res, next) => {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}"`);
     res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/admin/community-members/non-members
+// Unified Digital Archive of non-member attendees, event registrants, form responders, and hall/PC bookers
+exports.getNonMembersArchive = async (req, res, next) => {
+  try {
+    await ensureOfficialPdfMembersSynced();
+
+    // 1. Fetch all official community member phones, emails, and names for fast set matching
+    const members = await dbAll(`SELECT full_name, phone, email FROM community_members`);
+    const memberPhones = new Set();
+    const memberEmails = new Set();
+    const memberNames = new Set();
+
+    members.forEach(m => {
+      const p = normalizePhone(m.phone);
+      if (p) memberPhones.add(p);
+      const digits = getPhoneDigits(m.phone);
+      if (digits.length >= 8) memberPhones.add(digits.slice(-8));
+      if (m.email && isValidEmail(m.email)) memberEmails.add(String(m.email).trim().toLowerCase());
+      if (m.full_name && m.full_name.trim()) memberNames.add(m.full_name.trim().toLowerCase());
+    });
+
+    const isMember = (name, phone, email) => {
+      const cleanP = normalizePhone(phone);
+      if (cleanP && memberPhones.has(cleanP)) return true;
+      const digits = getPhoneDigits(phone);
+      if (digits.length >= 8 && memberPhones.has(digits.slice(-8))) return true;
+      if (email && isValidEmail(email) && memberEmails.has(String(email).trim().toLowerCase())) return true;
+      if (name && name.trim() && memberNames.has(name.trim().toLowerCase())) return true;
+      return false;
+    };
+
+    // 2. Aggregate from event_registrations
+    const regRows = await dbAll(`
+      SELECT id, COALESCE(fullName, name) as fullName, phone, email, COALESCE(event_title, eventId, 'تسجيل فعالية') as eventTitle, event_id, status, attended, COALESCE(created_at, createdAt) as created_at 
+      FROM event_registrations 
+      ORDER BY id DESC
+    `);
+
+    // 3. Aggregate from form responses
+    let respRows = [];
+    try {
+      respRows = await dbAll(`SELECT id, formId, formTitle, answers, created_at FROM responses ORDER BY id DESC`);
+    } catch (e) {
+      respRows = [];
+    }
+
+    // 4. Aggregate from bookings (Hall Bookings)
+    let bookRows = [];
+    try {
+      bookRows = await dbAll(`
+        SELECT id, organizerName, executorName, whatsappNumber, email, eventTitle, startDate, createdAt 
+        FROM bookings 
+        ORDER BY id DESC
+      `);
+    } catch (e) {
+      bookRows = [];
+    }
+
+    // 5. Aggregate from pc_bookings (PC Workstations)
+    let pcRows = [];
+    try {
+      pcRows = await dbAll(`
+        SELECT id, user_name, whatsapp_number, email, station_id, booking_date, created_at 
+        FROM pc_bookings 
+        ORDER BY id DESC
+      `);
+    } catch (e) {
+      pcRows = [];
+    }
+
+    // Map to group non-members by normalized phone (or email or name)
+    const nonMembersMap = new Map();
+
+    const getGroupingKey = (name, phone, email) => {
+      const p = normalizePhone(phone);
+      if (p) return `phone:${p}`;
+      const digits = getPhoneDigits(phone);
+      if (digits.length >= 8) return `phone_suffix:${digits.slice(-8)}`;
+      if (email && isValidEmail(email)) return `email:${String(email).trim().toLowerCase()}`;
+      if (name && name.trim()) return `name:${name.trim().toLowerCase()}`;
+      return null;
+    };
+
+    // Helper to add or merge registrant
+    const addRegistrant = ({ name, phone, email, activityType, activityTitle, date, status, details }) => {
+      const cleanName = (name || '').trim();
+      const cleanPhone = (phone || '').trim();
+      const cleanEmail = (email || '').trim().toLowerCase();
+
+      if (!cleanName && !cleanPhone && !cleanEmail) return;
+      if (['-', 'null', 'undefined', 'test', 'تجربة'].includes(cleanName.toLowerCase()) && !cleanPhone) return;
+
+      if (isMember(cleanName, cleanPhone, cleanEmail)) return; // Exclude official community members!
+
+      const key = getGroupingKey(cleanName, cleanPhone, cleanEmail);
+      if (!key) return;
+
+      if (!nonMembersMap.has(key)) {
+        nonMembersMap.set(key, {
+          id: `NM-${nonMembersMap.size + 1}`,
+          fullName: cleanName || 'زائر / مستجيب',
+          phone: cleanPhone,
+          email: isValidEmail(cleanEmail) ? cleanEmail : '',
+          activities: [],
+          totalActivities: 0,
+          firstSeen: date || '',
+          lastActive: date || '',
+          notes: ''
+        });
+      }
+
+      const record = nonMembersMap.get(key);
+      if (!record.fullName || record.fullName === 'زائر / مستجيب') {
+        if (cleanName && cleanName !== 'زائر / مستجيب') record.fullName = cleanName;
+      }
+      if (!record.phone && cleanPhone) record.phone = cleanPhone;
+      if (!record.email && isValidEmail(cleanEmail)) record.email = cleanEmail;
+
+      // Deduplicate activities
+      const isDuplicate = record.activities.some(a => 
+        a.type === activityType && 
+        (a.title || '').trim().toLowerCase() === (activityTitle || '').trim().toLowerCase() && 
+        (a.date || '') === (date || '')
+      );
+      if (!isDuplicate) {
+        record.activities.push({
+          type: activityType,
+          title: activityTitle,
+          date: date || '',
+          status: status || 'مسجل',
+          details: details || ''
+        });
+      }
+      record.totalActivities = record.activities.length;
+      if (date && (!record.lastActive || date > record.lastActive)) {
+        record.lastActive = date;
+      }
+      if (date && (!record.firstSeen || date < record.firstSeen)) {
+        record.firstSeen = date;
+      }
+    };
+
+    // A) Process event registrations
+    regRows.forEach(r => {
+      addRegistrant({
+        name: r.fullName,
+        phone: r.phone,
+        email: r.email,
+        activityType: 'فعالية',
+        activityTitle: r.eventTitle || 'تسجيل فعالية',
+        date: (r.created_at || '').split('T')[0] || (r.created_at || '').split(' ')[0],
+        status: r.attended ? 'حضر' : (r.status || 'مسجل')
+      });
+    });
+
+    // B) Process dynamic form responses
+    respRows.forEach(r => {
+      let answersObj = {};
+      try { answersObj = JSON.parse(r.answers || '{}'); } catch (e) {}
+      const name = answersObj.name || answersObj.fullName || answersObj.full_name || answersObj['الاسم'] || answersObj['الاسم الكامل'] || '';
+      const phone = answersObj.phone || answersObj.whatsapp || answersObj.whatsappNumber || answersObj['رقم الهاتف'] || answersObj['رقم الواتساب'] || '';
+      const email = answersObj.email || answersObj['البريد'] || answersObj['البريد الإلكتروني'] || '';
+      addRegistrant({
+        name,
+        phone,
+        email,
+        activityType: 'استمارة',
+        activityTitle: r.formTitle || 'مشاركة استمارة',
+        date: (r.created_at || '').split('T')[0] || (r.created_at || '').split(' ')[0],
+        status: 'مشارك'
+      });
+    });
+
+    // C) Process hall bookings
+    bookRows.forEach(b => {
+      addRegistrant({
+        name: b.organizerName || b.executorName,
+        phone: b.whatsappNumber,
+        email: b.email,
+        activityType: 'حجز قاعة',
+        activityTitle: b.eventTitle || 'حجز قاعة',
+        date: b.startDate || (b.createdAt || '').split('T')[0],
+        status: 'حاجز قاعة'
+      });
+    });
+
+    // D) Process PC bookings
+    pcRows.forEach(p => {
+      addRegistrant({
+        name: p.user_name,
+        phone: p.whatsapp_number,
+        email: p.email,
+        activityType: 'محطة PC',
+        activityTitle: `حجز ${p.station_id || 'محطة العمل'}`,
+        date: p.booking_date || (p.created_at || '').split('T')[0],
+        status: 'مستفيد PC'
+      });
+    });
+
+    const nonMembers = Array.from(nonMembersMap.values()).sort((a, b) => {
+      return (b.lastActive || '').localeCompare(a.lastActive || '');
+    });
+
+    res.json({
+      success: true,
+      count: nonMembers.length,
+      nonMembers
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/admin/community-members/promote
+// Explicitly promote a non-member registrant to an official Community Member
+exports.promoteToCommunityMember = async (req, res, next) => {
+  try {
+    const { name, nameTr, phone, email, notes, membershipType } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'اسم العضو مطلوب للترقية' });
+    }
+
+    const cleanName = name.trim();
+    const cleanPhone = normalizePhone(phone);
+    const validEmail = isValidEmail(email) ? email.trim().toLowerCase() : '';
+
+    // Check if already in community_members
+    let exists = null;
+    if (cleanPhone) exists = await dbGet(`SELECT * FROM community_members WHERE phone = ?`, [cleanPhone]);
+    if (!exists && validEmail) exists = await dbGet(`SELECT * FROM community_members WHERE LOWER(TRIM(email)) = ?`, [validEmail]);
+    if (!exists && cleanName.length >= 4) exists = await dbGet(`SELECT * FROM community_members WHERE LOWER(TRIM(full_name)) = LOWER(TRIM(?))`, [cleanName]);
+
+    if (exists) {
+      return res.status(400).json({
+        success: false,
+        message: `هذا الشخص مسجل مسبقاً في أعضاء المجتمع بالمعرف: ${exists.member_id} باسم (${exists.full_name})`
+      });
+    }
+
+    const promotedMember = await enrichOrRegisterMember({
+      name: cleanName,
+      nameTr: nameTr || '',
+      phone: cleanPhone || phone || '',
+      email: validEmail,
+      membershipType: membershipType || 'عضو مجتمع مجرّة',
+      notes: notes ? `ترقية من الأرشيف: ${notes}` : 'تمت الترقية والإضافة من سجل غير الأعضاء بالأرشيف',
+      source: 'admin_archive_promotion'
+    }, {
+      createIfNotFound: true,
+      incrementAttendance: false
+    });
+
+    res.json({
+      success: true,
+      message: `تمت ترقية (${cleanName}) وإضافته رسمياً إلى أعضاء المجتمع بالمعرف: ${promotedMember?.member_id}`,
+      member: promotedMember
+    });
   } catch (err) {
     next(err);
   }

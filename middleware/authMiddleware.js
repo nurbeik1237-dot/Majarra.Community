@@ -9,20 +9,23 @@ const jwt = require('jsonwebtoken');
 
 function getJwtSecret() {
   const secret = (process.env.JWT_SECRET || '').trim();
-  if (!secret || (process.env.NODE_ENV === 'production' && secret === 'majarra-secure-secret-key-production-jwt-2026-development-fallback')) {
-    if (process.env.NODE_ENV === 'production') {
-      console.error('❌ [CONFIG ERROR] Environment variable JWT_SECRET is missing or using insecure default. Please configure a strong JWT_SECRET in your production environment.');
-      process.exit(1);
-    }
-    return 'majarra-secure-secret-key-production-jwt-2026-development-fallback';
+  const isWeak = !secret || secret.length < 32 || 
+    secret === 'majarra-secure-secret-key-production-jwt-2026-development-fallback' ||
+    secret === 'majarra_super_secret_jwt_key_2026' ||
+    secret.includes('fallback') || secret.includes('default');
+
+  if (process.env.NODE_ENV === 'production' && isWeak) {
+    console.error('❌ [CONFIG ERROR] In production, JWT_SECRET must be configured with a strong secret of at least 32 characters and cannot use default/fallback strings.');
+    process.exit(1);
   }
-  return secret;
+  return secret || 'majarra-secure-secret-key-production-jwt-2026-development-fallback';
 }
 
 const JWT_SECRET = getJwtSecret();
 
 // Hardcoded owner email — immune from deletion/deactivation
 const OWNER_EMAIL = 'nur.beik1237@gmail.com';
+const OWNER_EMAILS = ['nur.beik1237@gmail.com', 'nour@majarra.center'];
 
 // Role hierarchy weights
 const ROLE_WEIGHTS = {
@@ -121,6 +124,15 @@ function authenticateToken(req, res, next) {
       });
     }
 
+    // Enforce forced password change on default credentials
+    if (decoded.must_change_password && !req.path.endsWith('/change-password') && !req.path.endsWith('/logout')) {
+      return res.status(403).json({
+        success: false,
+        code: 'MUST_CHANGE_PASSWORD',
+        message: 'يجب تغيير كلمة المرور الافتراضية قبل المتابعة.'
+      });
+    }
+
     // Hardcoded Absolute Master Access for System Creator (nur.beik1237@gmail.com)
     if (isOwnerEmail(decoded.email)) {
       decoded.is_owner = true;
@@ -157,7 +169,7 @@ function authenticateToken(req, res, next) {
     // Real-time DB verification for standard users (Instant Suspend & Temporary Expiry)
     try {
       const dbUser = await dbGet(
-        `SELECT id, is_active, expires_at, session_version, permissions, role FROM admin_users WHERE id = ?`,
+        `SELECT id, is_active, expires_at, session_version, permissions, role, must_change_password FROM admin_users WHERE id = ?`,
         [decoded.id]
       );
       if (!dbUser || Number(dbUser.is_active) === 0) {
@@ -165,6 +177,14 @@ function authenticateToken(req, res, next) {
           success: false,
           code: 'ACCOUNT_SUSPENDED',
           message: 'تم تجميد هذا الحساب من قبل إدارة النظام، وتم إنهاء الجلسة فوراً.'
+        });
+      }
+
+      if (dbUser.must_change_password === 1 && !req.path.endsWith('/change-password') && !req.path.endsWith('/logout')) {
+        return res.status(403).json({
+          success: false,
+          code: 'MUST_CHANGE_PASSWORD',
+          message: 'يجب تغيير كلمة المرور الافتراضية قبل المتابعة.'
         });
       }
 
@@ -369,7 +389,9 @@ function requireAnyAuth(req, res, next) {
    isOwnerEmail — Helper to check owner immunity
 ------------------------------------------------------------------ */
 function isOwnerEmail(email) {
-  return Boolean(email && String(email).toLowerCase().trim() === OWNER_EMAIL.toLowerCase().trim());
+  if (!email) return false;
+  const normalized = String(email).toLowerCase().trim();
+  return OWNER_EMAILS.some((e) => e.toLowerCase().trim() === normalized);
 }
 
 module.exports = {
@@ -385,6 +407,7 @@ module.exports = {
   normalizePermissions,
   CANONICAL_MODULES,
   OWNER_EMAIL,
+  OWNER_EMAILS,
   JWT_SECRET,
   getJwtSecret
 };

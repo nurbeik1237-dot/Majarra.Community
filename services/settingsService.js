@@ -378,7 +378,12 @@ async function updateSettingGroup(groupKey, partialData) {
 async function getPublicSettingsPayload() {
   const all = await getAllSettings();
 
-  // Strip sensitive pins & private keys
+  // Strip sensitive pins, internal emails & private keys
+  const safeForms = JSON.parse(JSON.stringify(all.forms_config || {}));
+  if (safeForms.shareIdea) {
+    delete safeForms.shareIdea.notificationEmail;
+  }
+
   const safe = {
     success: true,
     version: settingsVersion,
@@ -391,7 +396,7 @@ async function getPublicSettingsPayload() {
     pricingMatrix: all.pricing_matrix,
     pcConfig: all.pc_workstations_config,
     packages: all.packages_config,
-    forms: all.forms_config,
+    forms: safeForms,
     recurringCoordination: all.recurring_coordination,
     bookingFields: all.booking_fields,
     // Backward-compatible flat aliases:

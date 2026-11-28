@@ -10,6 +10,7 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
+const { AsyncLocalStorage } = require('async_hooks');
 const { DB_PATH } = require('./storage');
 
 const dbPath = DB_PATH;
@@ -60,13 +61,22 @@ const dbAll = (sql, params = []) => {
   });
 };
 
-// Atomic Transaction Wrapper for multi-step operations
+// Atomic Transaction Wrapper for multi-step operations (re-entrant via AsyncLocalStorage)
+const txStorage = new AsyncLocalStorage();
 let transactionLock = Promise.resolve();
+
 const dbTransaction = (fn) => {
+  const currentStore = txStorage.getStore();
+  if (currentStore) {
+    // Already executing inside an active transaction context
+    return fn(currentStore);
+  }
+
   const runTx = async () => {
     await dbRun('BEGIN IMMEDIATE TRANSACTION');
     try {
-      const result = await fn({ dbRun, dbGet, dbAll });
+      const txContext = { dbRun, dbGet, dbAll };
+      const result = await txStorage.run(txContext, () => fn(txContext));
       await dbRun('COMMIT');
       return result;
     } catch (err) {
@@ -133,11 +143,27 @@ async function initDatabase() {
     try { await dbRun(`ALTER TABLE bookings ADD COLUMN sessionType TEXT DEFAULT 'single'`); } catch(e){}
     try { await dbRun(`ALTER TABLE bookings ADD COLUMN customFields TEXT`); } catch(e){}
     try { await dbRun(`ALTER TABLE bookings ADD COLUMN coordinatorContacted INTEGER DEFAULT 0`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN receipt_token TEXT`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN feeBase REAL DEFAULT 0`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN taxRate REAL DEFAULT 20`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN taxAmount REAL DEFAULT 0`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN feeTotal REAL DEFAULT 0`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bookings ADD COLUMN taxMode TEXT DEFAULT 'additive'`); } catch(e){}
+
+    // Backfill empty receipt tokens for existing bookings
+    try {
+      await dbRun(`
+        UPDATE bookings 
+        SET receipt_token = lower(hex(randomblob(16))) 
+        WHERE receipt_token IS NULL OR receipt_token = ''
+      `);
+    } catch(e){}
 
     // Create Indexes for Super Fast Calendar & Filter Performance
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(startDate)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_bookings_hall ON bookings(hallName)`);
+    await dbRun(`CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_receipt_token ON bookings(receipt_token)`);
 
     // 2. Admin Users Table (Extended with RBAC & Owner Immunity fields)
     await dbRun(`
@@ -153,6 +179,7 @@ async function initDatabase() {
         last_login DATETIME,
         reset_token TEXT,
         reset_token_expiry TEXT,
+        must_change_password INTEGER DEFAULT 0,
         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `);
@@ -165,6 +192,7 @@ async function initDatabase() {
     try { await dbRun(`ALTER TABLE admin_users ADD COLUMN permissions TEXT DEFAULT NULL`); } catch(e){}
     try { await dbRun(`ALTER TABLE admin_users ADD COLUMN expires_at TEXT DEFAULT NULL`); } catch(e){}
     try { await dbRun(`ALTER TABLE admin_users ADD COLUMN session_version INTEGER DEFAULT 1`); } catch(e){}
+    try { await dbRun(`ALTER TABLE admin_users ADD COLUMN must_change_password INTEGER DEFAULT 0`); } catch(e){}
     // Security Migration: Zero plain_password storage - purge reversible passwords
     try { await dbRun(`UPDATE admin_users SET plain_password = NULL WHERE plain_password IS NOT NULL`); } catch(e){}
 
@@ -185,36 +213,70 @@ async function initDatabase() {
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at)`);
 
-    // Ensure System Owner (nur.beik1237@gmail.com) — HARDCODED IMMUNITY
-    const OWNER_EMAIL = 'nur.beik1237@gmail.com';
-    const ownerRow = await dbGet(`SELECT id, role, is_owner FROM admin_users WHERE LOWER(email) = ?`, [OWNER_EMAIL]);
-    if (!ownerRow && process.env.OWNER_INITIAL_PASSWORD) {
-      const hashedPassword = bcrypt.hashSync(process.env.OWNER_INITIAL_PASSWORD, 10);
-      await dbRun(
-        `INSERT INTO admin_users (name, email, password, role, is_active, is_owner, ui_hidden) VALUES (?, ?, ?, 'superadmin', 1, 1, 0)`,
-        ['منشئ النظام (System Creator / Owner)', OWNER_EMAIL, hashedPassword]
-      );
-      console.log('👑 System Owner initialized: nur.beik1237@gmail.com');
-    } else if (ownerRow) {
-      // Ensure owner always has superadmin role and is_owner=1 regardless of any manual DB change
-      await dbRun(`UPDATE admin_users SET role = 'superadmin', is_active = 1, is_owner = 1 WHERE LOWER(email) = ?`, [OWNER_EMAIL]);
+    // Ensure System Owners (nur.beik1237@gmail.com & nour@majarra.center) — HARDCODED IMMUNITY
+    const OWNER_EMAILS_INIT = ['nur.beik1237@gmail.com', 'nour@majarra.center'];
+    for (const oEmail of OWNER_EMAILS_INIT) {
+      const ownerRow = await dbGet(`SELECT id, role, is_owner, password FROM admin_users WHERE LOWER(email) = ?`, [oEmail]);
+      if (!ownerRow && process.env.OWNER_INITIAL_PASSWORD) {
+        const hashedPassword = bcrypt.hashSync(process.env.OWNER_INITIAL_PASSWORD, 10);
+        await dbRun(
+          `INSERT INTO admin_users (name, email, password, role, is_active, is_owner, ui_hidden) VALUES (?, ?, ?, 'superadmin', 1, 1, 0)`,
+          ['محمد نور غشيم (Nur Beik)', oEmail, hashedPassword]
+        );
+        console.log(`👑 System Owner initialized: ${oEmail}`);
+      } else if (ownerRow) {
+        // Ensure owner always has superadmin role and is_owner=1 regardless of any manual DB change
+        await dbRun(`UPDATE admin_users SET role = 'superadmin', is_active = 1, is_owner = 1 WHERE LOWER(email) = ?`, [oEmail]);
+      }
     }
 
     // 3. Settings Table
     await dbRun(`
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
+        value TEXT NOT NULL,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_by TEXT DEFAULT 'system',
+        version INTEGER DEFAULT 1
+      )
+    `);
+
+    try { await dbRun(`ALTER TABLE settings ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP`); } catch(e){}
+    try { await dbRun(`ALTER TABLE settings ADD COLUMN updated_by TEXT DEFAULT 'system'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE settings ADD COLUMN version INTEGER DEFAULT 1`); } catch(e){}
+
+    // Settings History Table (audit & rollback of settings changes)
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS settings_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        setting_key TEXT NOT NULL,
+        old_value TEXT,
+        new_value TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        changed_by TEXT NOT NULL,
+        changed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_settings_history_key ON settings_history(setting_key)`);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_settings_history_ver ON settings_history(version)`);
+
+    // Booking Sequences Table for Sequential MJR-YYYY-#### IDs
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS booking_sequences (
+        prefix TEXT NOT NULL,
+        year INTEGER NOT NULL,
+        last_seq INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (prefix, year)
       )
     `);
 
     // Seed Default Phone if Not Exists
-    if (process.env.INITIAL_STAFF_PIN) {
+    if (process.env.INITIAL_STAFF_PIN && process.env.INITIAL_STAFF_PIN.length >= 6 && process.env.INITIAL_STAFF_PIN !== '1234') {
       const staffPinHash = bcrypt.hashSync(process.env.INITIAL_STAFF_PIN, 10);
       await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('staff_pin', ?)`, [staffPinHash]);
       await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('master_pin', ?)`, [staffPinHash]);
     }
-    await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_phone', '+90 538 506 29 89')`);
+    await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_phone', '+90 501 647 72 28')`);
 
     // Bio Hub Profile & Links Tables
     await dbRun(`
@@ -222,24 +284,24 @@ async function initDatabase() {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT DEFAULT 'مركز مجرّة المجتمعي',
         subtitle TEXT DEFAULT 'Majarra Community Center',
-        bioDesc TEXT DEFAULT 'مساحتك الملهِمة في إسطنبول لإقامة ورش العمل، المبادرات الشبابية، الاجتماعات، والفعاليات الثقافية والتعليمية 🚀',
+        bioDesc TEXT DEFAULT 'مساحتك الملهِمة في غازي عنتاب لإقامة ورش العمل، المبادرات الشبابية، الاجتماعات، والفعاليات الثقافية والتعليمية 🚀',
         locationTitle TEXT DEFAULT 'موقع مركز مجرة المجتمعي',
-        locationDesc TEXT DEFAULT '__ osmanlı iş merkez __ غازي مختار باشا أمام محطة الترام',
+        locationDesc TEXT DEFAULT 'غازي عنتاب - تركيا، غازي مختار باشا، مقابل محطة الترام، مبنى عثمانلي إش مركزي',
         videoTitle TEXT DEFAULT 'From Idea to Reality | رحلة تحضير مركز مجرّة',
         videoUrl TEXT DEFAULT 'https://www.youtube.com/embed/t0th_3N5yIw',
         instagramUrl TEXT DEFAULT 'https://www.instagram.com/majarracommunity/',
-        whatsappUrl TEXT DEFAULT 'https://wa.me/905000000000',
-        emailUrl TEXT DEFAULT 'mailto:contact@majarra.org'
+        whatsappUrl TEXT DEFAULT 'https://wa.me/905016477228',
+        emailUrl TEXT DEFAULT 'mailto:majarracommunity@gmail.com'
       )
     `);
 
     try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN instagramUrl TEXT DEFAULT 'https://www.instagram.com/majarracommunity/'`); } catch(e){}
-    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN whatsappUrl TEXT DEFAULT 'https://wa.me/905000000000'`); } catch(e){}
-    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN emailUrl TEXT DEFAULT 'mailto:contact@majarra.org'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN whatsappUrl TEXT DEFAULT 'https://wa.me/905016477228'`); } catch(e){}
+    try { await dbRun(`ALTER TABLE bio_profile ADD COLUMN emailUrl TEXT DEFAULT 'mailto:majarracommunity@gmail.com'`); } catch(e){}
 
     const bioProfileCount = await dbGet(`SELECT COUNT(*) as count FROM bio_profile`);
     if (!bioProfileCount || bioProfileCount.count === 0) {
-      await dbRun(`INSERT INTO bio_profile (title, subtitle, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl) VALUES ('مركز مجرّة المجتمعي', 'Majarra Community Center', 'موقع مركز مجرة المجتمعي', '__ osmanlı iş merkez __ غازي مختار باشا أمام محطة الترام', 'From Idea to Reality | رحلة تحضير مركز مجرّة', 'https://www.youtube.com/embed/t0th_3N5yIw', 'https://www.instagram.com/majarracommunity/', 'https://wa.me/905000000000', 'mailto:contact@majarra.org')`);
+      await dbRun(`INSERT INTO bio_profile (title, subtitle, locationTitle, locationDesc, videoTitle, videoUrl, instagramUrl, whatsappUrl, emailUrl) VALUES ('مركز مجرّة المجتمعي', 'Majarra Community Center', 'موقع مركز مجرة المجتمعي', 'غازي عنتاب - تركيا، غازي مختار باشا، مقابل محطة الترام، مبنى عثمانلي إش مركزي', 'From Idea to Reality | رحلة تحضير مركز مجرّة', 'https://www.youtube.com/embed/t0th_3N5yIw', 'https://www.instagram.com/majarracommunity/', 'https://wa.me/905016477228', 'mailto:majarracommunity@gmail.com')`);
     }
 
     await dbRun(`
@@ -599,9 +661,10 @@ async function initDatabase() {
 
     // Seed Hall Configs in Database ONLY if not already present (preserve custom modifications across restarts)
     const defaultHalls = {
-      ofoq: { name: 'قاعة أفــُـق', cap: 25, hourlyRate: 150, status: 'active', desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.', image: 'assets/workshop.jpg' },
-      diwan: { name: 'قاعة ديـــوان', cap: 30, hourlyRate: 250, status: 'active', desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.', image: 'assets/grand.jpg' },
-      sadeem: { name: 'قاعة ســديم', cap: 18, hourlyRate: 150, status: 'active', desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.', image: 'assets/meeting.jpg' }
+      ofoq: { name: 'قاعة أفــُـق', cap: 25, hourlyRate: 2500, status: 'active', desc: 'مساحة مريحة ومجهزة بالكامل مناسبة للورش التدريبية والجلسات التفاعلية والأنشطة الشبابية.', image: 'assets/workshop.jpg' },
+      diwan: { name: 'قاعة ديـــوان', cap: 30, hourlyRate: 3000, status: 'active', desc: 'قاعة واسعة وأنيقة مخصصة للندوات، المحاضرات، والأنشطة الثقافية والمجتمعية الكبرى.', image: 'assets/grand.jpg' },
+      sadeem: { name: 'قاعة ســديم', cap: 18, hourlyRate: 2000, status: 'active', desc: 'قاعة اجتماعات مغلقة وهادئة مخصصة لاجتماعات فرق العمل والجلسات الاستشارية وتصوير المحتوى.', image: 'assets/meeting.jpg' },
+      center: { name: 'حجز المركز كلياً', cap: 75, hourlyRate: 6500, status: 'active', desc: 'حجز شامل لكافة قاعات ومرافق مركز مجرّة للمؤتمرات والفعاليات الكبرى.', image: 'assets/full_center.jpg' }
     };
     await dbRun(`INSERT OR IGNORE INTO settings (key, value) VALUES ('halls_config', ?)`, [JSON.stringify(defaultHalls)]);
 

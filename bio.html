@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
   <title>مركز مجرّة المجتمعي | Majarra Community Bio</title>
   <meta name="description" content="الصفحة الرسمية لشجرة روابط وخدمات وفعاليات مركز مجرّة المجتمعي.">
 
@@ -600,9 +604,9 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       z-index: 1000;
       display: none;
       align-items: center;
@@ -621,8 +625,8 @@
     }
 
     .modal-box {
-      background: #111827;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #131624 !important;
+      border: 1px solid rgba(163, 103, 220, 0.45) !important;
       border-radius: 22px;
       padding: 22px 20px;
       max-width: 480px;
@@ -630,7 +634,7 @@
       max-height: 85vh;
       overflow-y: auto;
       position: relative;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
     }
 
     .modal-close-btn {
@@ -1637,7 +1641,7 @@
       const input = document.getElementById('self-checkin-input');
       const val = input ? input.value.trim() : '';
       if (!val) {
-        alert('يرجى إدخال رقم هاتفك أو كود الحضور');
+        showToast('يرجى إدخال رقم هاتفك أو كود الحضور');
         return;
       }
 
@@ -1655,12 +1659,17 @@
           document.getElementById('self-checkin-res-name').textContent = data.attendee ? data.attendee.name : 'مرحباً بك!';
           document.getElementById('self-checkin-res-msg').textContent = data.message || 'تم تأكيد حضورك بنجاح!';
         } else {
-          alert(data.message || 'تعذر العثور على تسجيل مطابق. يرجى مراجعة مسؤول الاستقبال بالمركز.');
+          showToast(data.message || 'تعذر العثور على تسجيل مطابق. يرجى مراجعة مسؤول الاستقبال بالمركز.');
         }
       } catch (err) {
-        alert('حدث خطأ في الاتصال، يرجى المحاولة لاحقاً');
+        showToast('حدث خطأ في الاتصال، يرجى المحاولة لاحقاً');
       }
     }
+
+    // Intercept native alerts
+    window.alert = function(msg) {
+      showToast(String(msg));
+    };
   </script>
 </body>
 </html>

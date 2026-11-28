@@ -21,6 +21,10 @@ router.delete('/attendance-log/:id', requireModulePermission('archive', 'edit'),
 router.get('/monthly-dashboard', requireModulePermission('archive', 'view'), controller.getMonthlyDashboard);
 router.get('/:id/history', requireModulePermission('archive', 'view'), controller.getMemberHistory);
 
+// Non-Members Archive & Promotion (Archive Module)
+router.get('/non-members', requireModulePermission('archive', 'view'), controller.getNonMembersArchive);
+router.post('/promote', requireModulePermission('archive', 'edit'), controller.promoteToCommunityMember);
+
 // Manual or triggerable auto-sync & enrichment (Archive Module: Edit)
 router.post('/sync', requireModulePermission('archive', 'edit'), async (req, res, next) => {
   try {

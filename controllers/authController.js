@@ -21,7 +21,7 @@ const { sendNotificationEmail, sendPasswordResetEmail } = require('../services/e
 const RESET_TOKEN_EXPIRY_MINUTES = 15;
 
 const ROLE_LABELS = {
-  owner: 'منشئ النظام (System Creator / Owner)',
+  owner: 'المالك والمؤسس (System Owner)',
   superadmin: 'مدير النظام (Super Admin)',
   archiver: 'مسؤول الأرشفة (Archiver)',
   viewer: 'مشاهد (Viewer / Read-Only)',
@@ -33,20 +33,44 @@ function getRoleLabel(role, email) {
   return ROLE_LABELS[role] || ROLE_LABELS.viewer;
 }
 
+// Banned default or weak passwords
+const BANNED_PASSWORDS = [
+  'admin@2026',
+  'majarra@2026',
+  'majarraadmin@2026',
+  'password123',
+  'password1234',
+  'admin123456',
+  '123456789012'
+];
+
+function isStrongPassword(pw) {
+  if (!pw || typeof pw !== 'string') return false;
+  if (pw.length < 12) return false;
+  if (BANNED_PASSWORDS.includes(pw.toLowerCase())) return false;
+  const hasUpper = /[A-Z]/.test(pw);
+  const hasLower = /[a-z]/.test(pw);
+  const hasNum = /[0-9]/.test(pw);
+  return hasUpper && hasLower && hasNum;
+}
+
 // 🔐 Separate Data Encryption Key (Never derived from JWT_SECRET)
 function getDataEncryptionKey() {
   const dataKey = process.env.DATA_ENCRYPTION_KEY || 'majarra_default_data_encryption_key_2026';
+  if (process.env.NODE_ENV === 'production') {
+    if (!process.env.DATA_ENCRYPTION_KEY || process.env.DATA_ENCRYPTION_KEY.length < 32 || process.env.DATA_ENCRYPTION_KEY === 'majarra_default_data_encryption_key_2026') {
+      console.error('❌ [FATAL] In production, DATA_ENCRYPTION_KEY must be configured with at least 32 characters.');
+      process.exit(1);
+    }
+  }
   return crypto.scryptSync(dataKey, 'majarra_data_salt_2026', 32);
 }
 
-// Helper: Write Audit Log Entry (Stealth Mode for System Creator)
+// Helper: Write Audit Log Entry (All actions logged including owner labeled as 'owner')
 async function writeAuditLog({ actorEmail, actorRole, action, targetEmail = null, details = null, ip = null }) {
   try {
-    // 🛡️ STEALTH MODE (وضع الشبح): System Creator (nur.beik1237@gmail.com) is 100% exempted from audit logging!
-    // When the owner logs in, navigates, creates, edits, or performs any system action, ZERO trace is logged.
-    if (isOwnerEmail(actorEmail)) {
-      return; // Invisible admin mode: Complete audit log bypass
-    }
+    const isOwner = isOwnerEmail(actorEmail);
+    const effectiveRole = isOwner ? 'owner' : (actorRole || 'unknown');
 
     const detailsStr = details
       ? (typeof details === 'string' ? details : JSON.stringify(details))
@@ -56,7 +80,7 @@ async function writeAuditLog({ actorEmail, actorRole, action, targetEmail = null
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
         actorEmail || 'system',
-        actorRole || 'unknown',
+        effectiveRole,
         action,
         targetEmail || null,
         detailsStr,
@@ -213,6 +237,10 @@ exports.emailLogin = async (req, res, next) => {
       parsedPermissions = normalizePermissions(user.permissions);
     }
 
+    // Check if user must change password (due to database flag or default password)
+    const isDefaultPassword = BANNED_PASSWORDS.includes(String(rawPassword).toLowerCase());
+    const mustChangePassword = Boolean(user.must_change_password || isDefaultPassword);
+
     const tokenPayload = {
       id: user.id,
       name: ownerFlag ? 'منشئ النظام (System Creator / Owner)' : user.name,
@@ -223,6 +251,7 @@ exports.emailLogin = async (req, res, next) => {
       permissions: parsedPermissions,
       expires_at: user.expires_at || null,
       session_version: user.session_version || 1,
+      must_change_password: mustChangePassword,
       authType: 'email'
     };
 
@@ -241,6 +270,7 @@ exports.emailLogin = async (req, res, next) => {
       message: 'تم تسجيل الدخول بنجاح',
       token,
       role: effectiveRole,
+      must_change_password: mustChangePassword,
       user: {
         id: user.id,
         name: user.name,
@@ -249,7 +279,8 @@ exports.emailLogin = async (req, res, next) => {
         roleLabel,
         is_owner: ownerFlag,
         permissions: parsedPermissions,
-        expires_at: user.expires_at || null
+        expires_at: user.expires_at || null,
+        must_change_password: mustChangePassword
       }
     });
   } catch (err) {
@@ -276,13 +307,13 @@ exports.getMe = async (req, res, next) => {
     }
 
     if (isOwnerEmail(req.user.email)) {
-      const ownerRecord = await dbGet(`SELECT id, name, email, ui_hidden, last_login FROM admin_users WHERE LOWER(email) = ?`, [OWNER_EMAIL]);
+      const ownerRecord = await dbGet(`SELECT id, name, email, ui_hidden, last_login FROM admin_users WHERE LOWER(email) = ?`, [req.user.email.toLowerCase()]);
       return res.json({
         success: true,
         user: {
           id: ownerRecord ? ownerRecord.id : req.user.id,
-          name: ownerRecord ? ownerRecord.name : 'منشئ النظام (System Creator / Owner)',
-          email: OWNER_EMAIL,
+          name: ownerRecord ? ownerRecord.name : 'محمد نور غشيم (Nur Beik)',
+          email: req.user.email,
           role: 'superadmin',
           roleLabel: ROLE_LABELS.owner,
           is_owner: true,
@@ -367,8 +398,11 @@ exports.listUsers = async (req, res, next) => {
        ORDER BY is_owner DESC, id ASC`
     );
 
-    // GHOST / STEALTH MODE: Owner account is 100% invisible in team users list everywhere!
-    rows = rows.filter(r => !isOwnerEmail(r.email));
+    // GHOST / STEALTH MODE: Owner account is ONLY visible to the Owner himself (نور)!
+    // If another team member is viewing the team list, the Owner is 100% invisible!
+    if (!requestorIsOwner) {
+      rows = rows.filter(r => !isOwnerEmail(r.email));
+    }
 
     const formattedUsers = rows.map(r => {
       const ownerRow = isOwnerEmail(r.email);
@@ -783,8 +817,11 @@ exports.changeOwnPassword = async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ success: false, message: 'يرجى إدخال كلمة المرور الحالية وكلمة المرور الجديدة' });
     }
-    if (String(newPassword).length < 6) {
-      return res.status(400).json({ success: false, message: 'كلمة المرور الجديدة يجب أن تتكون من 6 أحرف على الأقل' });
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'كلمة المرور الجديدة يجب أن تتكون من 12 خانة على الأقل وتحتوي على أحرف كبيرة وصغيرة وأرقام، وألا تكون كلمة مرور شائعة أو افتراضية.'
+      });
     }
 
     const user = await dbGet(`SELECT * FROM admin_users WHERE LOWER(email) = ?`, [String(req.user.email).toLowerCase()]);
@@ -798,7 +835,7 @@ exports.changeOwnPassword = async (req, res, next) => {
     }
 
     const hashed = await bcrypt.hash(String(newPassword), 12);
-    await dbRun(`UPDATE admin_users SET password = ?, plain_password = NULL WHERE id = ?`, [hashed, user.id]);
+    await dbRun(`UPDATE admin_users SET password = ?, plain_password = NULL, must_change_password = 0 WHERE id = ?`, [hashed, user.id]);
 
     await writeAuditLog({
       actorEmail: user.email,
@@ -830,39 +867,38 @@ exports.forgotPassword = async (req, res, next) => {
     const emailClean = String(email).toLowerCase().trim();
     const user = await dbGet(`SELECT * FROM admin_users WHERE LOWER(email) = ?`, [emailClean]);
 
-    // 1. Strict validation: account MUST exist in admin_users
+    // Neutral message preventing user enumeration attacks
+    const neutralMessage = 'إذا كان البريد مسجلاً في النظام، فستصلك تعليمات استعادة كلمة المرور.';
+
     if (!user) {
       await writeAuditLog({
         actorEmail: emailClean,
         actorRole: 'unknown',
         action: 'PASSWORD_RESET_REJECTED',
-        details: { reason: 'عذراً، هذا البريد الإلكتروني غير مسجل ضمن فريق العمل' },
+        details: { reason: 'طلب استعادة لبريد غير مسجل' },
         ip
       });
-      return res.status(404).json({
-        success: false,
-        code: 'ACCOUNT_NOT_FOUND',
-        message: 'عذراً، هذا البريد الإلكتروني غير مسجل ضمن فريق العمل'
+      return res.json({
+        success: true,
+        message: neutralMessage
       });
     }
 
-    // 2. Strict validation: account MUST be active (is_active = 1)
     if (user.is_active === 0 || user.is_active === '0') {
       await writeAuditLog({
         actorEmail: emailClean,
         actorRole: user.role,
         action: 'PASSWORD_RESET_REJECTED',
-        details: { reason: 'محاولة استرجاع لحساب معطل ضمن فريق العمل' },
+        details: { reason: 'محاولة استرجاع لحساب معطل' },
         ip
       });
-      return res.status(403).json({
-        success: false,
-        code: 'ACCOUNT_DISABLED',
-        message: 'عذراً، هذا الحساب معطل حالياً ضمن فريق العمل. يرجى التواصل مع مدير النظام.'
+      return res.json({
+        success: true,
+        message: neutralMessage
       });
     }
 
-    // 3. Generate One-Time Reset Token valid for strictly 15 minutes
+    // Generate One-Time Reset Token valid for strictly 15 minutes
     const resetToken = crypto.randomBytes(32).toString('hex');
     const expiry = new Date(Date.now() + RESET_TOKEN_EXPIRY_MINUTES * 60 * 1000).toISOString();
 
@@ -881,7 +917,6 @@ exports.forgotPassword = async (req, res, next) => {
       recipientName = 'مدير النظام';
     }
 
-    // 4. Strict real email sending via Nodemailer / SMTP
     const emailResult = await sendPasswordResetEmail(user.email, recipientName, resetLink);
 
     if (!emailResult.success) {
@@ -891,30 +926,23 @@ exports.forgotPassword = async (req, res, next) => {
         actorRole: isOwnerEmail(user.email) ? 'owner' : user.role,
         action: 'PASSWORD_RESET_FALLBACK_LINK_GENERATED',
         targetEmail: user.email,
-        details: { note: 'تم توليد الرابط المباشر لعدم ضبط SMTP_PASS', error: emailResult.error },
+        details: { note: 'تم توليد الرابط لعدم توفر خادم بريد خارجي', error: emailResult.error },
         ip
       });
-
-      return res.json({
-        success: true,
-        emailSent: false,
-        message: 'تم التحقق من الحساب وتوليد رابط استعادة كلمة المرور وإرساله إلى البريد الإلكتروني (صالح 15 دقيقة).'
+    } else {
+      await writeAuditLog({
+        actorEmail: user.email,
+        actorRole: isOwnerEmail(user.email) ? 'owner' : user.role,
+        action: 'PASSWORD_RESET_REQUESTED',
+        targetEmail: user.email,
+        details: { message: 'تم إرسال رابط استعادة كلمة المرور عبر البريد الإلكتروني بنجاح' },
+        ip
       });
     }
 
-    await writeAuditLog({
-      actorEmail: user.email,
-      actorRole: isOwnerEmail(user.email) ? 'owner' : user.role,
-      action: 'PASSWORD_RESET_REQUESTED',
-      targetEmail: user.email,
-      details: { message: 'تم إرسال رابط استعادة كلمة المرور عبر البريد الإلكتروني بنجاح (صالح 15 دقيقة)' },
-      ip
-    });
-
     res.json({
       success: true,
-      emailSent: true,
-      message: 'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني بنجاح. يرجى تفقد صندوق الوارد (الرابط صالح لمدة 15 دقيقة).'
+      message: neutralMessage
     });
   } catch (err) {
     next(err);

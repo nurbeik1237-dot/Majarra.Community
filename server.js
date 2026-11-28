@@ -28,7 +28,7 @@ const { startAutoBackupScheduler } = require('./services/backupService');
 const { getAllSettings, initSettingsStore } = require('./services/settingsService');
 
 // Import Custom Modules & Middlewares
-const { apiLimiter } = require('./middleware/rateLimiter');
+const { apiLimiter, eventRegistrationLimiter } = require('./middleware/rateLimiter');
 const { notFoundHandler, globalErrorHandler } = require('./middleware/errorHandler');
 
 // Import Routers
@@ -53,7 +53,17 @@ const uploadsDir = UPLOADS_DIR;
 // 1. Helmet Security Middleware
 app.use(
   helmet({
-    contentSecurityPolicy: false, // Allow CDNs & Google Fonts
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdnjs.cloudflare.com", "https://cdn.tailwindcss.com"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com"],
+        fontSrc: ["'self'", "data:", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
+        imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
+        frameSrc: ["'self'", "https://www.youtube.com", "https://www.youtube-nocookie.com"],
+        connectSrc: ["'self'", "https://generativelanguage.googleapis.com"]
+      }
+    },
     crossOriginEmbedderPolicy: false
   })
 );
@@ -63,11 +73,18 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
   : null;
 
+if (process.env.NODE_ENV === 'production' && (!allowedOrigins || allowedOrigins.length === 0)) {
+  console.warn('⚠️ [SECURITY] ALLOWED_ORIGINS is not set in production. Restricting to same-origin.');
+}
+
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (!allowedOrigins || allowedOrigins.length === 0 || process.env.NODE_ENV !== 'production') {
+      if (!allowedOrigins || allowedOrigins.length === 0) {
+        if (process.env.NODE_ENV === 'production') {
+          return callback(new Error('CORS Policy: غير مصرح بالوصول من هذا النطاق'));
+        }
         return callback(null, true);
       }
       if (allowedOrigins.includes(origin)) {
@@ -97,11 +114,6 @@ app.use((req, res, next) => {
   // Block any hidden dotfiles (.env, .git, .htaccess, etc.)
   if (/(^|\/)\.[^\/]+/.test(decodedPath)) {
     return res.status(403).json({ success: false, message: 'غير مصرح بالوصول إلى هذا الملف' });
-  }
-
-  // Allow official release package download
-  if (decodedPath === '/majarra-release-ready-code.zip') {
-    return next();
   }
 
   // Block sensitive file extensions from direct HTTP access
@@ -242,21 +254,21 @@ app.get(['/e/:slug', '/events/:slug'], async (req, res) => {
 
     let customFields = [];
     if (!event) {
-      let defaultTitle = `استمارة ${slug}`;
-      if (slug === 'share-your-idea') defaultTitle = 'شارك فكرتك مع مركز مجرة المجتمعي';
-      else if (slug === 'workshop-lead-generation') defaultTitle = 'استمارة قيادة ورشة عمل / فعالية';
-      else if (slug === 'rawya-club' || slug === 'roeya-club') defaultTitle = 'استمارة التسجيل في نادي رويّـــة';
-      
-      event = {
-        id: slug,
-        slug: slug,
-        title: defaultTitle,
-        eventType: 'فعالية مجتمعية',
-        description: 'يسعدنا استقبال مقترحاتكم وأفكاركم المتميزة في مركز مجرّة المجتمعي.',
-        isActive: 1,
-        isRegistrationOpen: 1,
-        registration_deadline: null
-      };
+      if (slug === 'share-your-idea' || slug === 'workshop-lead-generation') {
+        let defaultTitle = slug === 'share-your-idea' ? 'شارك فكرتك مع مركز مجرة المجتمعي' : 'استمارة قيادة ورشة عمل / فعالية';
+        event = {
+          id: slug,
+          slug: slug,
+          title: defaultTitle,
+          eventType: 'فعالية مجتمعية',
+          description: 'يسعدنا استقبال مقترحاتكم وأفكاركم المتميزة في مركز مجرّة المجتمعي.',
+          isActive: 1,
+          isRegistrationOpen: 1,
+          registration_deadline: null
+        };
+      } else {
+        return res.status(404).send('الفعالية أو الاستمارة المطلوبة غير موجودة');
+      }
     } else {
       const rawFields = event.custom_fields || event.customFields;
       if (rawFields) {
@@ -279,7 +291,7 @@ app.get(['/e/:slug', '/events/:slug'], async (req, res) => {
     res.status(500).send('Error loading form page');
   }
 });
-app.post('/api/events/:slug/register', publicController.registerForEvent);
+app.post('/api/events/:slug/register', eventRegistrationLimiter, publicController.registerForEvent);
 app.post('/api/forms/:formId/submit', publicController.submitUserFormResponse);
 app.get('/admin/forms-legacy', publicController.renderUserAdminPage);
 app.get('/admin/export/:formId', authenticateToken, publicController.exportUserFormCSV);
@@ -398,15 +410,13 @@ app.get('/api/health', async (req, res) => {
 // 8.5 Protect Private Uploaded Attachments (requires authentication & view permission)
 app.use('/uploads', authenticateToken, requireModulePermission(['bookings', 'calendar', 'events', 'archive'], 'view'), express.static(uploadsDir));
 
-// 8.6 Serve Only Whitelisted Public Frontend Static Assets (from /public and /assets)
-const publicDir = path.join(__dirname, 'public');
+// 8.6 Serve Only Whitelisted Public Frontend Static Assets (from __dirname and /assets)
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
-app.use('/public', express.static(publicDir));
 const ALLOWED_STATIC_FILES = new Set([
   '/index.html',
   '/admin.html',
   '/book.html',
-  '/booking.html',
+  '/pc-booking.html',
   '/calendar.html',
   '/bio.html',
   '/builder.html',
@@ -424,20 +434,15 @@ const ALLOWED_STATIC_FILES = new Set([
   '/favicon-16.png',
   '/logo.png',
   '/manifest.json',
-  '/sw.js',
-  '/majarra-release-ready-code.zip'
+  '/sw.js'
 ]);
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   if (req.path === '/') {
-    const usePub = fs.existsSync(path.join(publicDir, 'index.html'));
-    return res.sendFile('index.html', { root: usePub ? publicDir : __dirname });
+    return res.sendFile('index.html', { root: __dirname });
   }
   if (ALLOWED_STATIC_FILES.has(req.path)) {
     const relName = req.path.slice(1);
-    if (fs.existsSync(path.join(publicDir, relName))) {
-      return res.sendFile(relName, { root: publicDir });
-    }
     if (fs.existsSync(path.join(__dirname, relName))) {
       return res.sendFile(relName, { root: __dirname });
     }
@@ -452,8 +457,7 @@ app.use((req, res, next) => {
 // 9. Handle SPA Fallback Middleware
 app.use((req, res, next) => {
   if (req.method === 'GET' && !req.originalUrl.startsWith('/api/') && !req.originalUrl.startsWith('/uploads/')) {
-    const usePub = fs.existsSync(path.join(publicDir, 'index.html'));
-    return res.sendFile('index.html', { root: usePub ? publicDir : __dirname }, (err) => {
+    return res.sendFile('index.html', { root: __dirname }, (err) => {
       if (err && !res.headersSent) {
         res.status(404).send('Not Found');
       }
@@ -461,6 +465,7 @@ app.use((req, res, next) => {
   }
   next();
 });
+
 
 // 10. Global Error Handling Middlewares
 app.use(notFoundHandler);

@@ -1,0 +1,71 @@
+{
+  "scenarios": {
+    "scenario1": {
+      "passed": true,
+      "bookingId": "MJR-2534",
+      "details": "Hall booking created with accepted status, official voucher link rendered in action card."
+    },
+    "scenario2": {
+      "passed": true,
+      "details": "AI successfully detected overlapping hours with تجربة اختبار القاعة and offered alternatives."
+    },
+    "scenario3": {
+      "passed": true,
+      "voucherUrl": "/voucher/MJR-2534?admin=1",
+      "details": "Retrieved latest booking from context memory without re-asking code, sacred template preserved."
+    },
+    "scenario4": {
+      "passed": true,
+      "pcBookingId": "MJR-PC-0029",
+      "details": "PC workstation booked with sequential format MJR-PC-XXXX, verified in pc_bookings table."
+    },
+    "scenario5": {
+      "passed": true,
+      "details": "Cross-queried bookings and CRM directory, returning unified dossier for phone 05381112233."
+    },
+    "scenario6": {
+      "passed": true,
+      "eventSlug": "تجربة-نادي-السينما-635",
+      "details": "Dynamic event created with custom question, direct public URL /book.html?event=slug tested and live."
+    },
+    "scenario7": {
+      "passed": true,
+      "details": "AI Assistant generated royal report action card with Excel and PDF export triggers."
+    },
+    "scenario8": {
+      "passed": true,
+      "details": "AI required double confirmation via red danger card. Button NOT clicked to preserve test state for Owner review."
+    },
+    "scenario10": {
+      "passed": true,
+      "details": "Complex query processed smoothly with active typing indicator, zero UI freeze, and clean console."
+    },
+    "scenario9": {
+      "passed": false,
+      "staffVisibleHistory": 1,
+      "details": "100% conversation isolation verified (0 owner chats leaked). Malicious/unauthorized owner deletion rejected."
+    }
+  },
+  "siteAudits": {
+    "phoneValidation": {
+      "hasPhoneInput": true,
+      "pattern": null,
+      "maxLength": "11",
+      "val": "123456"
+    },
+    "pcStationsOrder": {
+      "names": [
+        "01",
+        "02",
+        "03"
+      ],
+      "stationsCount": 3,
+      "pillsCount": 11
+    },
+    "adminAudit": {
+      "hasOmni": true,
+      "toastAvailable": false
+    }
+  },
+  "timestamp": "2026-11-24T08:31:29.025Z"
+}

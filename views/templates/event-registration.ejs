@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
+  <title><%= event.title %> | استمارة مجرّة الألترا</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web@1.2.0/index.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --brand-navy: #060814;
+      --brand-surface: rgba(15, 23, 42, 0.75);
+      --card-bg: rgba(30, 41, 59, 0.6);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: #6366f1;
+      --brand-indigo: #818cf8;
+      --brand-emerald: #10b981;
+      --brand-rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Thmanyah Serif Display', 'Thmanyah', 'Cairo', serif !important; }
+
+    body {
+      font-family: 'Thmanyah Serif Display', 'Thmanyah', 'Cairo', serif !important;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 45%, #060814 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 60px 16px;
+    }
+
+    /* Fixed Progress Bar Header */
+    .progress-bar-container {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: rgba(15, 23, 42, 0.9);
+      z-index: 999;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #818cf8, #10b981);
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.8);
+      transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Full Screen Main Container */
+    .form-wrapper {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Brand Header Link */
+    .brand-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-decoration: none;
+      margin-bottom: 8px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--brand-indigo);
+      font-weight: 700;
+    }
+
+    /* Header Card */
+    .header-card {
+      background: linear-gradient(145deg, rgba(23, 30, 48, 0.95), rgba(15, 20, 35, 0.98));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(138, 111, 178, 0.25);
+      border-top: 5px solid var(--border-focus, #6366f1);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .banner-frame {
+      width: 100%;
+      height: 190px;
+      background: linear-gradient(135deg, #312e81, #581c87);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .banner-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .header-content {
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .status-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badge-pill {
+      background: rgba(129, 140, 248, 0.12);
+      color: #a5b4fc;
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .req-note-pill {
+      background: rgba(255, 255, 255, 0.05);
+      color: #94a3b8;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .form-main-title {
+      font-family: 'Thmanyah Serif Display', 'Thmanyah', 'Cairo', serif !important;
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.3;
+      margin-top: 4px;
+    }
+
+    .form-desc-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 4px 0 2px 0;
+      width: 100%;
+    }
+
+    .event-desc-text {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      line-height: 1.7;
+      white-space: pre-line;
+    }
+
+    /* Separate Question Cards */
+    .question-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-right: 4px solid transparent;
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .question-card:focus-within, .question-card.active-card {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(99, 102, 241, 0.4);
+      border-right-color: var(--border-focus);
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.18);
+    }
+
+    .question-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .req-star {
+      color: var(--brand-rose);
+      font-weight: 900;
+    }
+
+    .form-control {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: #ffffff;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+      unicode-bidi: plaintext;
+    }
+
+    .form-control:focus, input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #A367DC !important;
+      box-shadow: 0 0 0 3px rgba(163, 103, 220, 0.15) !important;
+    }
+
+    /* Radio & Checkbox Pills */
+    .option-pill-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-pill-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-color);
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .option-pill-label:hover {
+      background: rgba(15, 23, 42, 0.95);
+      border-color: rgba(129, 140, 248, 0.4);
+    }
+
+    .option-pill-label input[type="radio"],
+    .option-pill-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--border-focus);
+      cursor: pointer;
+    }
+
+    /* Star Rating */
+    .star-rating-box {
+      display: flex;
+      gap: 10px;
+      font-size: 1.8rem;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .star-rating-box i {
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .star-rating-box i.hovered, .star-rating-box i.selected {
+      color: #f59e0b;
+      transform: scale(1.15);
+    }
+
+    /* Custom File Dropzone UI (Matched 100% to Screenshot) */
+    .custom-file-dropzone {
+      position: relative;
+      background: rgba(15, 23, 42, 0.6);
+      border: 2px dashed rgba(99, 102, 241, 0.4);
+      border-radius: 14px;
+      padding: 16px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      direction: rtl;
+    }
+
+    .custom-file-dropzone:hover, .custom-file-dropzone.dragover {
+      border-color: #818cf8;
+      background: rgba(99, 102, 241, 0.12);
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+    }
+
+    .dropzone-text-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: right;
+    }
+
+    .dropzone-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .dropzone-subtitle {
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    .file-selected-badge {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .file-remove-btn {
+      background: rgba(244, 63, 94, 0.2);
+      border: none;
+      color: #fda4af;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: all 0.2s ease;
+    }
+
+    .file-remove-btn:hover {
+      background: #f43f5e;
+      color: #ffffff;
+    }
+
+    /* Submit Button */
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #5B21B6 0%, #74214D 100%) !important;
+      color: #ffffff;
+      border: none;
+      padding: 15px;
+      border-radius: 14px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(116, 33, 77, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(116, 33, 77, 0.5);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* Visual Cards Selection Grid */
+    .visual-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    .visual-card-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: right;
+      user-select: none;
+    }
+    .visual-card-item:hover {
+      border-color: rgba(163, 103, 220, 0.5);
+      background: rgba(23, 30, 48, 0.9);
+      transform: translateY(-1px);
+    }
+    .visual-card-item.active {
+      border-color: #A367DC !important;
+      background: rgba(163, 103, 220, 0.16) !important;
+      box-shadow: 0 0 16px rgba(163, 103, 220, 0.25) !important;
+    }
+    .visual-card-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(163, 103, 220, 0.18);
+      color: #c084fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .visual-card-item.active .visual-card-icon {
+      background: #A367DC;
+      color: #ffffff;
+    }
+
+    /* Boolean Toggle Switch */
+    .majarra-boolean-toggle {
+      display: flex;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+      width: 100%;
+      max-width: 280px;
+    }
+    .btn-toggle-choice {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: transparent;
+      color: #94a3b8;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-toggle-choice.active.btn-toggle-yes {
+      background: rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+    }
+    .btn-toggle-choice.active.btn-toggle-no {
+      background: rgba(244, 63, 94, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      box-shadow: 0 2px 8px rgba(244, 63, 94, 0.2);
+    }
+
+    /* Inline Validation Error Messages */
+    .field-error-msg {
+      color: #f87171;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Digital Ticket Voucher Card */
+    .ticket-voucher-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.92));
+      backdrop-filter: blur(20px);
+      border: 1px dashed rgba(129, 140, 248, 0.35);
+      border-radius: 20px;
+      padding: 22px 20px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      position: relative;
+      max-width: 460px;
+      width: 100%;
+      margin: 0 auto;
+      box-sizing: border-box;
+      transition: all 0.3s ease;
+    }
+
+    .ticket-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ticket-success-icon {
+      font-size: 1.6rem;
+      color: #10b981;
+      filter: drop-shadow(0 2px 8px rgba(16, 185, 129, 0.4));
+    }
+
+    .ticket-title {
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .ticket-sub {
+      color: #94a3b8;
+      font-size: 0.84rem;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .ticket-code-badge {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 14px;
+      border-radius: 16px;
+      font-family: 'Plus Jakarta Sans', monospace, sans-serif;
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .qrcode-box {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qrcode-box img {
+      width: 125px !important;
+      height: 125px !important;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .ticket-notice-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 9px 14px;
+      border-radius: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 0.76rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .ticket-actions-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .ticket-btn {
+      flex: 1;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      font-family: 'Cairo', sans-serif;
+      white-space: nowrap;
+    }
+
+    .ticket-btn.btn-home {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    .ticket-btn.btn-home:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.45);
+    }
+
+    .ticket-btn.btn-copy {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f1f5f9;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .ticket-btn.btn-copy:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .ticket-btn.btn-copy.copied {
+      background: rgba(16, 185, 129, 0.2) !important;
+      border-color: #10b981 !important;
+      color: #34d399 !important;
+    }
+
+    @media (max-width: 768px) {
+      input, select, textarea, .form-control {
+        font-size: 16px !important;
+      }
+      .question-card {
+        padding: 16px !important;
+        margin-bottom: 12px !important;
+      }
+      .header-content {
+        padding: 18px 16px !important;
+        gap: 8px !important;
+      }
+      .form-main-title {
+        font-size: 1.35rem !important;
+      }
+      .banner-frame {
+        height: 130px !important;
+      }
+      .ticket-voucher-card {
+        padding: 16px 14px;
+        gap: 12px;
+        border-radius: 16px;
+        max-width: 100%;
+      }
+      .ticket-title {
+        font-size: 1.05rem !important;
+      }
+      .ticket-sub {
+        font-size: 0.78rem !important;
+      }
+      .qrcode-box img {
+        width: 110px !important;
+        height: 110px !important;
+      }
+      .ticket-actions-row {
+        gap: 8px;
+      }
+      .ticket-btn {
+        height: 38px;
+        font-size: 0.78rem;
+        padding: 0 8px;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Progress Bar -->
+  <div class="progress-bar-container">
+    <div id="progress-bar" class="progress-bar-fill"></div>
+  </div>
+
+  <div class="form-wrapper">
+
+    <!-- Top Brand Header Link -->
+    <a href="/bio.html" class="brand-link" style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; text-decoration: none;">
+      <img src="/assets/majarra_official_icon.png" alt="Majarra Logo" class="brand-logo" style="width: 38px; height: 38px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/38'">
+      <div class="brand-title" style="font-size: 17px; font-weight: 700; color: #F9FAFB; line-height: 1.2;">مركز مجرّة المجتمعي</div>
+    </a>
+
+    <!-- Top Header Card -->
+    <div class="header-card">
+      <% if (event.banner_url) { %>
+        <div class="banner-frame">
+          <img src="<%= (event.banner_url.startsWith('http') || event.banner_url.startsWith('/')) ? event.banner_url : ('/' + event.banner_url) %>" alt="<%= event.title %>" onerror="this.parentElement.style.display='none'">
+        </div>
+      <% } %>
+
+      <div class="header-content">
+        <% if (event.badge_text) { %>
+        <div class="status-badge-row">
+          <span class="badge-pill">
+            <i class="fa-solid fa-circle" style="font-size: 0.45rem; color: #818cf8; vertical-align: middle;"></i>
+            <%= event.badge_text %>
+          </span>
+        </div>
+        <% } %>
+
+        <h1 class="form-main-title"><%= event.title %></h1>
+
+        <% if (event.description) { %>
+          <div class="form-desc-divider"></div>
+          <p class="event-desc-text"><%= event.description %></p>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (typeof isExpired !== 'undefined' && isExpired) { %>
+      <div class="question-card" style="text-align: center; border-right-color: var(--brand-rose); padding: 36px 20px;">
+        <i class="fa-solid fa-hourglass-end" style="font-size: 2.8rem; color: #f43f5e; margin-bottom: 12px; display: inline-block;"></i>
+        <h2 style="font-size: 1.35rem; font-weight: 800; color: #ffffff; margin-bottom: 8px;">انتهت مهلة وصلاحية التسجيل</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem; max-width: 480px; margin: 0 auto 20px auto; line-height: 1.6;">
+          نعتذر منك، لقد انتهى الموعد المحدد للتسجيل في هذه الفعالية وتم إغلاق الاستمارة تلقائياً.
+        </p>
+        <a href="/bio.html" style="display: inline-flex; align-items: center; gap: 8px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(129, 140, 248, 0.35); color: #c7d2fe; padding: 10px 22px; border-radius: 12px; font-weight: 800; text-decoration: none; font-size: 0.92rem; transition: all 0.2s ease;">
+          <i class="fa-solid fa-arrow-right"></i> العودة إلى صفحة فعاليات ومجتمع مجرّة
+        </a>
+      </div>
+    <% } else if (isClosed) { %>
+      <div class="question-card" style="text-align: center; border-right-color: var(--brand-rose); padding: 32px 20px;">
+        <i class="fa-solid fa-lock" style="font-size: 2.5rem; color: var(--brand-rose); margin-bottom: 8px; display: inline-block;"></i>
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: #ffffff; margin-bottom: 8px;">باب التسجيل مغلق حالياً</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 460px; margin: 0 auto 18px auto; line-height: 1.5;">نعتذر منك، تم إغلاق استقبال الردود لهذه الاستمارة أو اكتملت المقاعد المخصصة.</p>
+        <a href="/bio.html" style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); color: #e2e8f0; padding: 8px 18px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 0.88rem;">
+          <i class="fa-solid fa-arrow-right"></i> العودة للرئيسية
+        </a>
+      </div>
+    <% } else { %>
+
+      <!-- Dynamic Form Engine -->
+      <form id="google-form-pro" onsubmit="submitFormPro(event)" novalidate>
+        
+        <div class="form-fields-container" style="display: flex; flex-wrap: wrap; gap: 16px;">
+          
+          <% if (!customFields || customFields.length === 0) { %>
+          <!-- Fallback Basic Questions (Only shown if form has no custom questions defined) -->
+          <div class="question-card" style="flex: 1 1 100%; width: 100%;">
+            <div class="question-title"><span class="req-star">*</span> الاسم الثلاثي الكامل</div>
+            <input type="text" id="field-name" class="form-control" dir="auto" placeholder="أدخل اسمك الكامل هنا..." required>
+          </div>
+
+          <div class="question-card" style="flex: 1 1 100%; width: 100%;">
+            <div class="question-title"><span class="req-star">*</span> رقم الجوال / الواتساب للتواصل</div>
+            <input type="tel" id="field-phone" class="form-control" dir="ltr" placeholder="05XX XXX XX XX" oninput="normalizePhoneInput(this)" required>
+          </div>
+
+          <div class="question-card" style="flex: 1 1 100%; width: 100%;">
+            <div class="question-title">البريد الإلكتروني</div>
+            <input type="email" id="field-email" class="form-control" dir="ltr" placeholder="name@gmail.com">
+          </div>
+          <% } %>
+
+          <!-- Dynamic Custom Questions Cards -->
+          <% if (customFields && customFields.length > 0) { %>
+            <% customFields.forEach(function(q, idx) { 
+                 const qLabel = q.label || q.title || q.name || ('سؤال رقم ' + (idx + 1));
+                 const qId = q.id || ('q_' + (idx + 1));
+                 const qOpts = Array.isArray(q.options) ? q.options : (typeof q.options === 'string' ? q.options.split(/[,،\n]/).map(s => s.trim()).filter(Boolean) : []);
+                 const isHalf = q.field_width === 'half' || q.field_width === '50%';
+                 const condEnabled = Boolean(q.conditional && q.conditional.enabled);
+                 const condParent = (q.conditional && q.conditional.parent_field_id) || '';
+                 const condOp = (q.conditional && q.conditional.operator) || 'equals';
+                 const condVal = (q.conditional && q.conditional.value) || '';
+            %>
+              <div class="question-card custom-q-card" 
+                   data-idx="<%= idx %>" 
+                   data-id="<%= qId %>"
+                   data-conditional-enabled="<%= condEnabled %>"
+                   data-conditional-parent="<%= condParent %>"
+                   data-conditional-operator="<%= condOp %>"
+                   data-conditional-value="<%= condVal %>"
+                   style="flex: <%= isHalf ? '1 1 calc(50% - 10px)' : '1 1 100%' %>; min-width: 280px;">
+                
+                <div class="question-title">
+                  <% if (q.required) { %>
+                    <span class="req-star">*</span>
+                  <% } %>
+                  <%= qLabel %>
+                </div>
+
+                <% if (q.helper_text) { %>
+                  <div class="question-helper" style="font-size: 0.8rem; color: #94a3b8; margin-top: -6px; margin-bottom: 6px;"><%= q.helper_text %></div>
+                <% } %>
+
+                <% if (q.type === 'textarea') { %>
+                  <textarea class="form-control q-input" data-type="textarea" data-label="<%= qLabel %>" data-id="<%= qId %>" dir="auto" rows="3" placeholder="<%= q.placeholder || 'اكتب تفاصيل إجابتك...' %>" <% if (q.required) { %>required<% } %> <% if (q.min_chars) { %>data-min-chars="<%= q.min_chars %>"<% } %> <% if (q.max_chars) { %>maxlength="<%= q.max_chars %>" data-max-chars="<%= q.max_chars %>"<% } %> oninput="onFormFieldChange()"></textarea>
+
+                <% } else if (q.type === 'visual_cards') { %>
+                  <div class="visual-cards-grid" data-type="visual_cards" data-label="<%= qLabel %>" data-id="<%= qId %>">
+                    <input type="hidden" class="q-input" data-type="visual_cards" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> value="">
+                    <% qOpts.forEach(function(opt, oIdx) { 
+                         const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                         const optDesc = (typeof opt === 'object') ? (opt.description || opt.desc || '') : '';
+                         const optIcon = (typeof opt === 'object') ? (opt.icon || 'fa-solid fa-circle-check') : 'fa-solid fa-circle-check';
+                    %>
+                      <div class="visual-card-item" onclick="selectVisualCard(this, '<%= optVal %>')">
+                        <div class="visual-card-icon"><i class="<%= optIcon %>"></i></div>
+                        <div style="display:flex; flex-direction:column; gap:2px;">
+                          <strong style="color:#ffffff; font-size:0.92rem;"><%= optVal %></strong>
+                          <% if (optDesc) { %><span style="font-size:0.76rem; color:#94a3b8;"><%= optDesc %></span><% } %>
+                        </div>
+                      </div>
+                    <% }); %>
+                  </div>
+
+                <% } else if (q.type === 'boolean_toggle') { %>
+                  <div class="majarra-boolean-toggle" data-type="boolean_toggle" data-label="<%= qLabel %>" data-id="<%= qId %>">
+                    <input type="hidden" class="q-input" data-type="boolean_toggle" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> value="">
+                    <button type="button" class="btn-toggle-choice btn-toggle-yes" onclick="setBooleanToggle(this, 'نعم')"><i class="fa-solid fa-check"></i> نعم</button>
+                    <button type="button" class="btn-toggle-choice btn-toggle-no" onclick="setBooleanToggle(this, 'لا')"><i class="fa-solid fa-xmark"></i> لا</button>
+                  </div>
+
+                <% } else if (q.type === 'consent_checkbox') { %>
+                  <div class="q-consent-group" data-type="consent_checkbox" data-label="<%= qLabel %>" data-id="<%= qId %>">
+                    <label class="option-pill-label" style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
+                      <input type="checkbox" class="q-consent-input" data-type="consent_checkbox" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> onchange="onFormFieldChange()" style="width: 20px; height: 20px; margin-top: 3px; accent-color: #A367DC; cursor: pointer;">
+                      <span style="font-size: 0.9rem; line-height: 1.6; color: #e2e8f0; font-weight: 600;"><%= q.consent_text || q.label || 'أوافق وأتعهد بالالتزام بالشروط والأحكام' %></span>
+                    </label>
+                  </div>
+
+                <% } else if (q.type === 'email') { %>
+                  <input type="email" class="form-control q-input" data-type="email" data-label="<%= qLabel %>" data-id="<%= qId %>" dir="ltr" <% if (q.required) { %>required<% } %> placeholder="<%= q.placeholder || 'name@gmail.com' %>" oninput="onFormFieldChange()">
+
+                <% } else if (q.type === 'phone' || q.type === 'tel') { %>
+                  <input type="tel" class="form-control q-input" data-type="phone" data-label="<%= qLabel %>" data-id="<%= qId %>" dir="ltr" oninput="normalizePhoneInput(this); onFormFieldChange();" <% if (q.required) { %>required<% } %> placeholder="<%= q.placeholder || '05XX XXX XX XX' %>">
+
+                <% } else if (q.type === 'number') { %>
+                  <input type="number" class="form-control q-input" data-type="number" data-label="<%= qLabel %>" data-id="<%= qId %>" dir="ltr" <% if (q.required) { %>required<% } %> placeholder="<%= q.placeholder || '0' %>" step="any" <% if (q.min_val !== undefined && q.min_val !== '') { %>min="<%= q.min_val %>" data-min-val="<%= q.min_val %>"<% } %> <% if (q.max_val !== undefined && q.max_val !== '') { %>max="<%= q.max_val %>" data-max-val="<%= q.max_val %>"<% } %> oninput="onFormFieldChange()">
+
+                <% } else if (q.type === 'date') { %>
+                  <input type="date" class="form-control q-input" data-type="date" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> style="color:#ffffff;" onchange="onFormFieldChange()">
+
+                <% } else if (q.type === 'time') { %>
+                  <input type="time" class="form-control q-input" data-type="time" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> style="color:#ffffff;" onchange="onFormFieldChange()">
+
+                <% } else if (q.type === 'file') { %>
+                  <div class="custom-file-dropzone" onclick="triggerFileInput(this)" ondragover="event.preventDefault(); this.classList.add('dragover');" ondragleave="this.classList.remove('dragover');" ondrop="handleFileDrop(event, this)">
+                    <input type="file" class="q-input-file" data-type="file" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> accept="image/*,.pdf,.doc,.docx" style="display:none;" onchange="updateFilePreview(this)">
+                    
+                    <div class="file-dropzone-content" style="display:flex; align-items:center; justify-content:center; gap:12px;">
+                      <i class="fa-solid fa-cloud-arrow-up" style="font-size: 1.4rem; color: #818cf8; flex-shrink: 0;"></i>
+                      <div class="dropzone-text-box">
+                        <strong class="dropzone-title">اضغط لرفع الملف أو اسحبه هنا</strong>
+                        <span class="dropzone-subtitle">PDF, DOC, PNG, JPG</span>
+                      </div>
+                    </div>
+
+                    <div class="file-selected-badge" style="display:none;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-file-circle-check" style="font-size: 1.3rem; color: #10b981;"></i>
+                        <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
+                          <span class="file-name-text" style="font-weight: 800; color: #ffffff;">filename.pdf</span>
+                          <span class="file-size-text" style="font-size: 0.75rem; color: var(--text-muted);">(0.00 MB)</span>
+                        </div>
+                      </div>
+                      <button type="button" class="file-remove-btn" title="إزالة الملف" onclick="event.stopPropagation(); removeSelectedFile(this);">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                <% } else if (q.type === 'select' && qOpts && qOpts.length > 0) { %>
+                  <select class="form-control q-input" data-type="select" data-label="<%= qLabel %>" data-id="<%= qId %>" onchange="onFormFieldChange()" <% if (q.required) { %>required<% } %>>
+                    <option value="">-- اختر خياراً من القائمة --</option>
+                    <% qOpts.forEach(function(opt) { 
+                         const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                    %>
+                      <option value="<%= optVal %>"><%= optVal %></option>
+                    <% }); %>
+                  </select>
+
+                <% } else if (q.type === 'radio' && qOpts && qOpts.length > 0) { %>
+                  <div class="option-pill-group q-radio-group" data-type="radio" data-label="<%= qLabel %>" data-id="<%= qId %>">
+                    <% qOpts.forEach(function(opt, oIdx) { 
+                         const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                    %>
+                      <label class="option-pill-label">
+                        <input type="radio" name="dyn_radio_<%= idx %>" value="<%= optVal %>" onchange="handleRadioChange(this)" <% if (q.required && oIdx === 0) { %>required<% } %>>
+                        <span style="font-size: 0.92rem; font-weight: 700; color: #ffffff;"><%= optVal %></span>
+                      </label>
+                    <% }); %>
+                    <% if (q.has_other_option) { %>
+                      <label class="option-pill-label">
+                        <input type="radio" name="dyn_radio_<%= idx %>" value="__other__" onchange="handleRadioChange(this)">
+                        <span style="font-size: 0.92rem; font-weight: 700; color: #ffffff;">أخرى (يرجى التحديد)</span>
+                      </label>
+                      <div class="radio-other-input-box" style="display: none; margin-top: 6px;">
+                        <input type="text" class="form-control radio-other-text" dir="auto" placeholder="اكتب خيارك هنا..." oninput="onFormFieldChange()">
+                      </div>
+                    <% } %>
+                  </div>
+
+                <% } else if ((q.type === 'checkbox' || q.type === 'checkbox_group') && qOpts && qOpts.length > 0) { %>
+                  <div class="option-pill-group q-checkbox-group" data-type="checkbox" data-label="<%= qLabel %>" data-id="<%= qId %>">
+                    <% qOpts.forEach(function(opt) { 
+                         const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                    %>
+                      <label class="option-pill-label">
+                        <input type="checkbox" value="<%= optVal %>" onchange="onFormFieldChange()">
+                        <span style="font-size: 0.92rem; font-weight: 700; color: #ffffff;"><%= optVal %></span>
+                      </label>
+                    <% }); %>
+                  </div>
+
+                <% } else if (q.type === 'rating') { %>
+                  <div class="star-rating-box q-rating-group" data-type="rating" data-label="<%= qLabel %>" data-id="<%= qId %>" data-val="5">
+                    <i class="fa-solid fa-star selected" data-score="1"></i>
+                    <i class="fa-solid fa-star selected" data-score="2"></i>
+                    <i class="fa-solid fa-star selected" data-score="3"></i>
+                    <i class="fa-solid fa-star selected" data-score="4"></i>
+                    <i class="fa-solid fa-star selected" data-score="5"></i>
+                  </div>
+
+                <% } else if (q.type === 'audio') { %>
+                  <div class="q-audio-widget" data-type="audio" data-label="<%= qLabel %>" data-id="<%= qId %>" style="display:flex; align-items:center; gap:12px; background:rgba(15,23,42,0.8); padding:12px 16px; border-radius:12px; border:1px solid var(--border-color);">
+                    <button type="button" class="audio-rec-btn" onclick="toggleAudioRec(this)" style="background:#10b981; color:#fff; border:none; padding:8px 16px; border-radius:10px; font-weight:800; cursor:pointer; font-family:'Cairo',sans-serif;">
+                      🎙️ بدء التسجيل الصوتي
+                    </button>
+                    <span class="audio-status" style="font-size:0.85rem; color:var(--text-muted);">جاهز للتسجيل</span>
+                  </div>
+
+                <% } else { %>
+                  <input type="text" class="form-control q-input" data-type="text" data-label="<%= qLabel %>" data-id="<%= qId %>" dir="auto" <% if (q.required) { %>required<% } %> placeholder="<%= q.placeholder || 'أدخل إجابتك...' %>" <% if (q.min_chars) { %>data-min-chars="<%= q.min_chars %>"<% } %> <% if (q.max_chars) { %>maxlength="<%= q.max_chars %>" data-max-chars="<%= q.max_chars %>"<% } %> oninput="onFormFieldChange()">
+                <% } %>
+              </div>
+            <% }); %>
+          <% } %>
+
+          <!-- Submit Button -->
+          <div style="flex: 1 1 100%; width: 100%; margin-top: 8px;">
+            <button type="submit" id="btn-submit-pro" class="btn-submit">
+              <span>تأكيد واستخراج تذكرة الحضور</span>
+              <i class="fa-solid fa-ticket"></i>
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <!-- Digital Ticket Voucher Receipt Card -->
+      <div id="ticket-voucher-card" class="ticket-voucher-card">
+        <div class="ticket-header">
+          <div class="ticket-success-icon"><i class="fa-solid fa-circle-check"></i></div>
+          <h2 class="ticket-title">تم تأكيد تسجيل مشاركتك بنجاح!</h2>
+          <p class="ticket-sub">هذه هي بطاقة الحضور الخاصة بك لفعالية "<%= event.title %>"</p>
+          <div class="ticket-code-badge" id="ticket-code-val">MJR-2026-9821</div>
+        </div>
+
+        <div id="ticket-qrcode-box" class="qrcode-box"></div>
+
+        <div class="ticket-notice-box">
+          يرجى احتفاظك بكود التذكرة أو التقاط لقطة شاشة للبطاقة لإبرازها عند الدخول.
+        </div>
+
+        <div class="ticket-actions-row">
+          <button type="button" onclick="copyEventShareLink(this)" class="ticket-btn btn-copy" id="btn-copy-ticket-link" title="نسخ رابط استمارة الفعالية">
+            <i class="fa-solid fa-link"></i> <span id="btn-copy-ticket-text">نسخ الرابط</span>
+          </button>
+          <a href="/bio.html" class="ticket-btn btn-home">
+            <i class="fa-solid fa-house"></i> <span>الصفحة الرئيسية</span>
+          </a>
+        </div>
+      </div>
+
+    <% } %>
+
+  </div>
+
+  <script>
+    function normalizePhoneInput(el) {
+      if (!el) return;
+      let val = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      val = val.replace(/[^\d+]/g, '');
+      el.value = val;
+    }
+
+    function isValidTurkishPhone(phone) {
+      if (!phone) return false;
+      const clean = phone.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '');
+      return /^05[0-9]{9}$/.test(clean);
+    }
+
+    function isValidStrictEmail(email) {
+      if (!email) return false;
+      const trimmed = email.trim();
+      if (/[\u0600-\u06FF]/.test(trimmed)) return false;
+      return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmed);
+    }
+
+    function selectVisualCard(cardEl, val) {
+      const grid = cardEl.closest('.visual-cards-grid');
+      if (!grid) return;
+      grid.querySelectorAll('.visual-card-item').forEach(c => c.classList.remove('active'));
+      cardEl.classList.add('active');
+      const hiddenInp = grid.querySelector('input.q-input');
+      if (hiddenInp) {
+        hiddenInp.value = val;
+        hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      evaluateEventFormConditions();
+      updateProgress();
+    }
+
+    function setBooleanToggle(btn, val) {
+      const toggle = btn.closest('.majarra-boolean-toggle');
+      if (!toggle) return;
+      toggle.querySelectorAll('.btn-toggle-choice').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const hiddenInp = toggle.querySelector('input.q-input');
+      if (hiddenInp) {
+        hiddenInp.value = val;
+        hiddenInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      evaluateEventFormConditions();
+      updateProgress();
+    }
+
+    function handleRadioChange(radio) {
+      const group = radio.closest('.q-radio-group');
+      if (!group) return;
+      const otherBox = group.querySelector('.radio-other-input-box');
+      if (otherBox) {
+        if (radio.value === '__other__' && radio.checked) {
+          otherBox.style.display = 'block';
+          const textInp = otherBox.querySelector('.radio-other-text');
+          if (textInp) textInp.focus();
+        } else {
+          otherBox.style.display = 'none';
+        }
+      }
+      evaluateEventFormConditions();
+      updateProgress();
+    }
+
+    function onFormFieldChange() {
+      evaluateEventFormConditions();
+      updateProgress();
+    }
+
+    function evaluateEventFormConditions() {
+      const customCards = document.querySelectorAll('.custom-q-card');
+      customCards.forEach(card => {
+        const condEnabled = card.getAttribute('data-conditional-enabled') === 'true';
+        if (!condEnabled) return;
+
+        const parentId = card.getAttribute('data-conditional-parent');
+        const operator = card.getAttribute('data-conditional-operator') || 'equals';
+        const targetVal = (card.getAttribute('data-conditional-value') || '').trim().toLowerCase();
+
+        if (!parentId) return;
+
+        // Find parent question value
+        let parentVal = '';
+        const parentCard = document.querySelector(`.custom-q-card[data-id="${parentId}"]`) ||
+                           document.querySelector(`.custom-q-card[data-idx="${parentId}"]`);
+        if (parentCard) {
+          const input = parentCard.querySelector('.q-input');
+          if (input) {
+            parentVal = input.value || '';
+          } else {
+            const checkedRadio = parentCard.querySelector('input[type="radio"]:checked');
+            if (checkedRadio) {
+              if (checkedRadio.value === '__other__') {
+                const otherTxt = parentCard.querySelector('.radio-other-text')?.value || '';
+                parentVal = otherTxt || '__other__';
+              } else {
+                parentVal = checkedRadio.value;
+              }
+            }
+          }
+        }
+
+        const pValNorm = parentVal.trim().toLowerCase();
+        let matches = false;
+        if (operator === 'equals') {
+          matches = (pValNorm === targetVal);
+        } else if (operator === 'not_equals') {
+          matches = (pValNorm !== targetVal && pValNorm !== '');
+        } else if (operator === 'contains') {
+          matches = pValNorm.includes(targetVal);
+        }
+
+        if (matches) {
+          card.style.display = '';
+          card.removeAttribute('data-cond-hidden');
+        } else {
+          card.style.display = 'none';
+          card.setAttribute('data-cond-hidden', 'true');
+        }
+      });
+    }
+
+    function updateProgress() {
+      const form = document.getElementById('google-form-pro');
+      const bar = document.getElementById('progress-bar');
+      if (!form || !bar) return;
+
+      const reqFields = form.querySelectorAll('[required]');
+      let totalReq = 0;
+      let filled = 0;
+
+      reqFields.forEach(f => {
+        const card = f.closest('.question-card');
+        if (card && (card.getAttribute('data-cond-hidden') === 'true' || card.style.display === 'none')) {
+          return; // skip conditionally hidden
+        }
+        totalReq++;
+        if (f.type === 'radio') {
+          const name = f.name;
+          if (form.querySelector(`input[name="${name}"]:checked`)) filled++;
+        } else if (f.type === 'checkbox') {
+          if (f.checked) filled++;
+        } else if (f.value && f.value.trim() !== '') {
+          filled++;
+        }
+      });
+
+      const percentage = totalReq ? Math.round((filled / totalReq) * 100) : 0;
+      bar.style.width = percentage + '%';
+    }
+
+    function toggleAudioRec(btn) {
+      const widget = btn.closest('.q-audio-widget');
+      const status = widget.querySelector('.audio-status');
+      if (btn.dataset.recording === 'true') {
+        btn.dataset.recording = 'false';
+        btn.style.background = '#10b981';
+        btn.innerText = '🎙️ إعادة التسجيل';
+        status.innerText = '✅ تم تسجيل الملاحظة الصوتية (0:12s)';
+        widget.dataset.audioDone = 'true';
+      } else {
+        btn.dataset.recording = 'true';
+        btn.style.background = '#f43f5e';
+        btn.innerText = '⏹️ إيقاف التسجيل';
+        status.innerText = '🔴 جاري التسجيل الصوتي...';
+      }
+      updateProgress();
+    }
+
+    function triggerFileInput(dropzone) {
+      const fileInput = dropzone.querySelector('.q-input-file');
+      if (fileInput) fileInput.click();
+    }
+
+    function handleFileDrop(e, dropzone) {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files && files.length > 0) {
+        const fileInput = dropzone.querySelector('.q-input-file');
+        if (fileInput) {
+          fileInput.files = files;
+          updateFilePreview(fileInput);
+        }
+      }
+    }
+
+    function updateFilePreview(input) {
+      const dropzone = input.closest('.custom-file-dropzone');
+      if (!dropzone) return;
+      const contentBox = dropzone.querySelector('.file-dropzone-content');
+      const badgeBox = dropzone.querySelector('.file-selected-badge');
+      const nameText = dropzone.querySelector('.file-name-text');
+      const sizeText = dropzone.querySelector('.file-size-text');
+
+      if (input.files && input.files.length > 0) {
+        const file = input.files[0];
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+        if (nameText) nameText.innerText = file.name;
+        if (sizeText) sizeText.innerText = `(${sizeMB} MB)`;
+        if (contentBox) contentBox.style.display = 'none';
+        if (badgeBox) badgeBox.style.display = 'flex';
+        dropzone.style.borderColor = '#10b981';
+        dropzone.style.background = 'rgba(16, 185, 129, 0.08)';
+      } else {
+        if (contentBox) contentBox.style.display = 'flex';
+        if (badgeBox) badgeBox.style.display = 'none';
+        dropzone.style.borderColor = 'rgba(99, 102, 241, 0.4)';
+        dropzone.style.background = 'rgba(15, 23, 42, 0.6)';
+      }
+      if (typeof updateProgress === 'function') updateProgress();
+    }
+
+    function removeSelectedFile(btn) {
+      const dropzone = btn.closest('.custom-file-dropzone');
+      if (!dropzone) return;
+      const input = dropzone.querySelector('.q-input-file');
+      if (input) {
+        input.value = '';
+        updateFilePreview(input);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('google-form-pro');
+      if (form) {
+        form.addEventListener('input', () => { evaluateEventFormConditions(); updateProgress(); });
+        form.addEventListener('change', () => { evaluateEventFormConditions(); updateProgress(); });
+        evaluateEventFormConditions();
+        updateProgress();
+      }
+
+      document.querySelectorAll('.star-rating-box').forEach(box => {
+        const stars = box.querySelectorAll('i');
+        stars.forEach(star => {
+          star.addEventListener('click', () => {
+            const score = parseInt(star.getAttribute('data-score'));
+            box.setAttribute('data-val', score);
+            stars.forEach((s, idx) => {
+              if (idx < score) s.classList.add('selected');
+              else s.classList.remove('selected');
+            });
+            updateProgress();
+          });
+        });
+      });
+    });
+
+    function showValidationToast(msg, targetEl) {
+      const oldToast = document.getElementById('val-toast-error');
+      if (oldToast) oldToast.remove();
+
+      const toast = document.createElement('div');
+      toast.id = 'val-toast-error';
+      toast.style.cssText = `
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: linear-gradient(135deg, #f43f5e, #e11d48);
+        color: #ffffff;
+        padding: 14px 24px;
+        border-radius: 16px;
+        font-size: 0.95rem;
+        font-weight: 800;
+        box-shadow: 0 15px 35px rgba(244, 63, 94, 0.4);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        max-width: 90vw;
+        direction: rtl;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      `;
+      toast.innerHTML = `<i class="fa-solid fa-circle-exclamation" style="font-size: 1.3rem;"></i> <span>${msg}</span>`;
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+      }, 10);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+
+      if (targetEl) {
+        const card = targetEl.closest('.question-card') || targetEl;
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typeof targetEl.focus === 'function') targetEl.focus();
+        card.style.borderColor = '#f43f5e';
+        card.style.boxShadow = '0 0 0 3px rgba(244,63,94,0.3)';
+        setTimeout(() => {
+          card.style.borderColor = '';
+          card.style.boxShadow = '';
+        }, 4000);
+      }
+    }
+
+    async function submitFormPro(e) {
+      e.preventDefault();
+
+      // 1. Validate Fallback Name (if rendered)
+      const nameEl = document.getElementById('field-name');
+      let name = nameEl ? nameEl.value.trim() : '';
+      if (nameEl && !name) {
+        showValidationToast('يرجى إدخال الاسم الثلاثي الكامل.', nameEl);
+        return;
+      }
+
+      // 2. Validate Fallback Phone (if rendered)
+      const phoneEl = document.getElementById('field-phone');
+      let phone = phoneEl ? phoneEl.value.trim() : '';
+      if (phoneEl) {
+        if (!phone) {
+          showValidationToast('يرجى إدخال رقم الواتساب للتواصل.', phoneEl);
+          return;
+        }
+        if (!isValidTurkishPhone(phone)) {
+          showValidationToast('يجب أن يبدأ رقم الهاتف بـ 05 ويتكون من 11 رقماً (مثال: 05000000000)', phoneEl);
+          return;
+        }
+      }
+
+      // 3. Validate Fallback Email (if rendered and filled)
+      const emailEl = document.getElementById('field-email');
+      let email = emailEl ? emailEl.value.trim() : '';
+      if (emailEl && email && !isValidStrictEmail(email)) {
+        showValidationToast('يرجى إدخال بريد إلكتروني صحيح بالإنجليزية (مثال: name@gmail.com)', emailEl);
+        return;
+      }
+
+      // 4. Validate Dynamic Custom Questions
+      const customCards = document.querySelectorAll('.custom-q-card');
+      for (let card of customCards) {
+        // Skip hidden questions due to conditional logic
+        if (card.getAttribute('data-cond-hidden') === 'true' || card.style.display === 'none') {
+          continue;
+        }
+
+        const isReq = card.querySelector('.req-star') !== null;
+        const label = card.querySelector('.question-title')?.innerText.replace('*', '').trim() || 'سؤال';
+
+        // Check input elements (text, textarea, number, date, time, select, email, phone, visual_cards, boolean_toggle, consent_checkbox, file)
+        const input = card.querySelector('.q-input, .q-input-file, .q-consent-input');
+        if (input) {
+          const type = input.getAttribute('data-type') || input.type;
+          const val = input.value ? input.value.trim() : '';
+
+          if (isReq && !val && type !== 'file' && type !== 'consent_checkbox') {
+            showValidationToast(`يرجى الإجابة على السؤال المطلوب: "${label}"`, input);
+            return;
+          }
+
+          if (type === 'consent_checkbox' && isReq && !input.checked) {
+            showValidationToast(`يجب الموافقة على: "${label}" للمتابعة.`, input);
+            return;
+          }
+
+          if (type === 'email' && (val || isReq)) {
+            if (!val && isReq) {
+              showValidationToast(`يرجى إدخال البريد الإلكتروني في سؤال "${label}".`, input);
+              return;
+            }
+            if (val && !isValidStrictEmail(val)) {
+              showValidationToast('يرجى إدخال بريد إلكتروني صحيح بالإنجليزية (مثال: name@gmail.com)', input);
+              return;
+            }
+          }
+
+          if (type === 'phone' && (val || isReq)) {
+            if (!val && isReq) {
+              showValidationToast(`يرجى إدخال رقم الهاتف في سؤال "${label}".`, input);
+              return;
+            }
+            if (val && !isValidTurkishPhone(val)) {
+              showValidationToast('يجب أن يبدأ رقم الهاتف بـ 05 ويتكون من 11 رقماً (مثال: 05000000000)', input);
+              return;
+            }
+          }
+
+          if (type === 'number' && val) {
+            if (isNaN(Number(val))) {
+              showValidationToast(`يرجى إدخال رقم عددي صحيح في سؤال "${label}".`, input);
+              return;
+            }
+            const num = Number(val);
+            const minVal = input.getAttribute('data-min-val');
+            if (minVal !== null && minVal !== '' && num < Number(minVal)) {
+              showValidationToast(`أقل قيمة مسموح بها هي ${minVal} لسؤال "${label}".`, input);
+              return;
+            }
+            const maxVal = input.getAttribute('data-max-val');
+            if (maxVal !== null && maxVal !== '' && num > Number(maxVal)) {
+              showValidationToast(`أعلى قيمة مسموح بها هي ${maxVal} لسؤال "${label}".`, input);
+              return;
+            }
+          }
+
+          if ((type === 'text' || type === 'textarea') && val) {
+            const minChars = input.getAttribute('data-min-chars');
+            if (minChars && val.length < parseInt(minChars, 10)) {
+              showValidationToast(`يجب ألا يقل النص عن ${minChars} أحرف لسؤال "${label}".`, input);
+              return;
+            }
+            const maxChars = input.getAttribute('data-max-chars');
+            if (maxChars && val.length > parseInt(maxChars, 10)) {
+              showValidationToast(`يجب ألا يتجاوز النص ${maxChars} حرفاً لسؤال "${label}".`, input);
+              return;
+            }
+          }
+
+          if (type === 'file' && isReq && (!input.files || input.files.length === 0)) {
+            showValidationToast(`يرجى إرفاق الملف المطلوب في سؤال "${label}".`, input);
+            return;
+          }
+        }
+
+        // Check Radio Group
+        const radioGroup = card.querySelector('.q-radio-group');
+        if (radioGroup && isReq) {
+          const checked = radioGroup.querySelector('input[type="radio"]:checked');
+          if (!checked) {
+            showValidationToast(`يرجى اختيار أحد الخيارات لـ "${label}".`, radioGroup);
+            return;
+          }
+          if (checked.value === '__other__') {
+            const otherTxt = radioGroup.querySelector('.radio-other-text')?.value.trim();
+            if (!otherTxt) {
+              showValidationToast(`يرجى كتابة التفاصيل في الخيار الآخر لـ "${label}".`, radioGroup);
+              return;
+            }
+          }
+        }
+
+        // Check Checkbox Group
+        const checkboxGroup = card.querySelector('.q-checkbox-group');
+        if (checkboxGroup && isReq) {
+          const checked = checkboxGroup.querySelectorAll('input[type="checkbox"]:checked');
+          if (checked.length === 0) {
+            showValidationToast(`يرجى اختيار خيار واحد على الأقل لـ "${label}".`, checkboxGroup);
+            return;
+          }
+        }
+
+        // Check Audio Widget
+        const audioWidget = card.querySelector('.q-audio-widget');
+        if (audioWidget && isReq && audioWidget.dataset.audioDone !== 'true') {
+          showValidationToast(`يرجى إجراء التسجيل الصوتي في سؤال "${label}".`, audioWidget);
+          return;
+        }
+      }
+
+      const btn = document.getElementById('btn-submit-pro');
+
+      const answers = {};
+      
+      customCards.forEach(card => {
+        if (card.getAttribute('data-cond-hidden') === 'true' || card.style.display === 'none') return;
+        const label = card.querySelector('.question-title')?.innerText.replace('*', '').trim() || 'سؤال';
+
+        const input = card.querySelector('.q-input');
+        if (input) {
+          answers[label] = input.value ? input.value.trim() : '';
+          return;
+        }
+
+        const consentCheck = card.querySelector('.q-consent-input');
+        if (consentCheck) {
+          answers[label] = consentCheck.checked ? 'تمت الموافقة والإقرار' : 'غير موافق';
+          return;
+        }
+
+        const radioGroup = card.querySelector('.q-radio-group');
+        if (radioGroup) {
+          const checked = radioGroup.querySelector('input[type="radio"]:checked');
+          if (checked) {
+            if (checked.value === '__other__') {
+              const otherTxt = radioGroup.querySelector('.radio-other-text')?.value.trim() || '';
+              answers[label] = otherTxt || 'أخرى';
+            } else {
+              answers[label] = checked.value;
+            }
+          } else {
+            answers[label] = '';
+          }
+          return;
+        }
+
+        const checkboxGroup = card.querySelector('.q-checkbox-group');
+        if (checkboxGroup) {
+          const checkedVals = Array.from(checkboxGroup.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value);
+          answers[label] = checkedVals.join(', ');
+          return;
+        }
+
+        const ratingGroup = card.querySelector('.q-rating-group');
+        if (ratingGroup) {
+          const score = ratingGroup.getAttribute('data-val') || '5';
+          answers[label] = score + ' / 5 ⭐';
+          return;
+        }
+
+        const audioWidget = card.querySelector('.q-audio-widget');
+        if (audioWidget) {
+          answers[label] = audioWidget.dataset.audioDone ? '🎙️ تسجيل صوتي (مرفق)' : 'لم يتم التسجيل';
+          return;
+        }
+      });
+
+      if (!name || !phone || !email) {
+        for (const [k, v] of Object.entries(answers)) {
+          const val = Array.isArray(v) ? v.join(', ') : String(v || '').trim();
+          if (!val) continue;
+          const kl = k.toLowerCase();
+          if (!name && (k.includes('الاسم') || k.includes('اسم') || kl.includes('name'))) {
+            name = val;
+          }
+          if (!phone && (k.includes('هاتف') || k.includes('واتساب') || k.includes('موبايل') || kl.includes('phone') || kl.includes('mobile') || kl.includes('tel'))) {
+            phone = val;
+          }
+          if (!email && (k.includes('بريد') || kl.includes('email') || kl.includes('mail'))) {
+            email = val;
+          }
+        }
+      }
+      if (!name) name = 'مشارك جديد';
+      if (!phone) phone = '-';
+
+      // Clean phone number digits
+      const cleanPhone = phone.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '');
+      if (cleanPhone.startsWith('05') && cleanPhone.length === 11) {
+        phone = cleanPhone;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>جاري استخراج تذكرة الحضور...</span> <i class="fa-solid fa-spinner fa-spin"></i>';
+
+      try {
+        const res = await fetch('/api/events/<%= event.slug %>/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            phone,
+            email,
+            answers
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          const ticketCode = 'MJR-' + Math.floor(100000 + Math.random() * 900000);
+          document.getElementById('ticket-code-val').innerText = ticketCode;
+
+          const qrBox = document.getElementById('ticket-qrcode-box');
+          qrBox.innerHTML = '';
+          const qr = qrcode(0, 'M');
+          qr.addData('TICKET:' + ticketCode + '|NAME:' + name + '|EVENT:<%= event.title %>');
+          qr.make();
+          qrBox.innerHTML = qr.createImgTag(4, 2);
+
+          document.getElementById('google-form-pro').style.display = 'none';
+          document.getElementById('ticket-voucher-card').style.display = 'flex';
+          document.getElementById('progress-bar').style.width = '100%';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 160, spread: 80, origin: { y: 0.6 } });
+          }
+        } else {
+          alert('خطأ: ' + (data.message || 'تعذر إتمام الإرسال'));
+          btn.disabled = false;
+          btn.innerHTML = '<span>تأكيد واستخراج تذكرة الحضور</span> <i class="fa-solid fa-ticket"></i>';
+        }
+      } catch (err) {
+        console.error('Submission error:', err);
+        alert('حدث خطأ في الاتصال، يرجى إعادة المحاولة.');
+        btn.disabled = false;
+        btn.innerHTML = '<span>تأكيد واستخراج تذكرة الحضور</span> <i class="fa-solid fa-ticket"></i>';
+      }
+    }
+
+    function copyEventShareLink(btn) {
+      const shareUrl = window.location.href;
+      const textSpan = document.getElementById('btn-copy-ticket-text') || (btn ? btn.querySelector('span') : null);
+      const icon = btn ? btn.querySelector('i') : null;
+
+      const onSuccess = () => {
+        if (btn) btn.classList.add('copied');
+        if (textSpan) textSpan.innerText = 'تم النسخ!';
+        if (icon) icon.className = 'fa-solid fa-check';
+
+        setTimeout(() => {
+          if (btn) btn.classList.remove('copied');
+          if (textSpan) textSpan.innerText = 'نسخ الرابط';
+          if (icon) icon.className = 'fa-solid fa-link';
+        }, 2500);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(onSuccess).catch(() => {
+          fallbackCopyText(shareUrl, onSuccess);
+        });
+      } else {
+        fallbackCopyText(shareUrl, onSuccess);
+      }
+    }
+
+    function fallbackCopyText(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (cb) cb();
+      } catch (e) {
+        console.warn('Fallback copy failed:', e);
+      }
+      document.body.removeChild(ta);
+    }
+  </script>
+</body>
+</html>

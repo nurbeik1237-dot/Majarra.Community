@@ -424,6 +424,21 @@ exports.createPublicBooking = async (req, res, next) => {
       created_at: new Date().toISOString()
     };
 
+    // Auto-enrich community member and cascading archives
+    try {
+      const { enrichOrRegisterMember } = require('./communityMembersController');
+      if (typeof enrichOrRegisterMember === 'function') {
+        enrichOrRegisterMember({
+          name: cleanName,
+          phone: cleanPhone,
+          email: cleanEmail,
+          membershipType: 'مستخدم محطة PC',
+          notes: `حجز محطة عمل PC (${assignedStation}) بتاريخ ${booking_date} (${start_time} - ${endTime})`,
+          source: 'pc_booking'
+        }).catch(e => console.warn('PC booking enrich warning:', e.message));
+      }
+    } catch (e) {}
+
     res.json({
       success: true,
       message: 'تم إرسال طلب الحجز بنجاح، وهو قيد المراجعة بانتظار موافقة الإدارة',
@@ -830,7 +845,7 @@ exports.getPcSettings = async (req, res, next) => {
 exports.updatePcSettings = async (req, res, next) => {
   try {
     const config = await getPcConfig();
-    const { workingHours, allowedDays, sharedSpecs, maxDurationHours, questions } = req.body;
+    const { workingHours, allowedDays, sharedSpecs, maxDurationHours, questions, stations, autoAssignmentAllowed, auto_assignment_allowed } = req.body;
 
     if (workingHours && typeof workingHours === 'object') {
       config.workingHours = {
@@ -839,16 +854,36 @@ exports.updatePcSettings = async (req, res, next) => {
       };
     }
     if (Array.isArray(allowedDays)) {
-      config.allowedDays = allowedDays;
+      config.allowedDays = allowedDays.map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n >= 0 && n <= 6);
     }
     if (typeof sharedSpecs === 'string') {
       config.sharedSpecs = sharedSpecs.trim();
+    } else if (sharedSpecs && typeof sharedSpecs === 'object') {
+      config.sharedSpecsObj = sharedSpecs;
+      const specsParts = [];
+      if (sharedSpecs.processor || sharedSpecs.cpu) specsParts.push(`المعالج: ${sharedSpecs.processor || sharedSpecs.cpu}`);
+      if (sharedSpecs.graphics || sharedSpecs.gpu) specsParts.push(`كرت الشاشة: ${sharedSpecs.graphics || sharedSpecs.gpu}`);
+      if (sharedSpecs.ram) specsParts.push(`الذاكرة العشوائية: ${sharedSpecs.ram}`);
+      if (sharedSpecs.display) specsParts.push(`الشاشة: ${sharedSpecs.display}`);
+      if (sharedSpecs.storage) specsParts.push(`التخزين: ${sharedSpecs.storage}`);
+      if (sharedSpecs.network) specsParts.push(`الاتصال: ${sharedSpecs.network}`);
+      if (specsParts.length > 0) {
+        config.sharedSpecs = specsParts.join('\n');
+      }
     }
     if (maxDurationHours) {
       config.maxDurationHours = parseInt(maxDurationHours, 10) || 3;
     }
     if (Array.isArray(questions)) {
       config.questions = questions;
+    }
+    if (Array.isArray(stations)) {
+      config.stations = stations;
+    }
+    if (typeof autoAssignmentAllowed === 'boolean') {
+      config.autoAssignmentAllowed = autoAssignmentAllowed;
+    } else if (typeof auto_assignment_allowed === 'boolean') {
+      config.autoAssignmentAllowed = auto_assignment_allowed;
     }
 
     await dbRun(`UPDATE settings SET value = ? WHERE key = 'pc_workstations_config'`, [JSON.stringify(config)]);

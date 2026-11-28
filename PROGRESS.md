@@ -1,0 +1,75 @@
+# PROGRESS TRACKER - ENTERPRISE SETTINGS & SECURITY OVERHAUL v4
+
+## Current Phase: PHASE 1 - SETTINGS BACKBONE
+- Status: IN PROGRESS
+- Branch: `feature/enterprise-settings-overhaul-v4`
+
+---
+
+## Detailed Task Checklist
+
+### Phase 0: Security Blockers
+- [x] A. Default credentials & `must_change_password` flag + PIN overhaul
+- [x] B. Secrets hardening (JWT_SECRET, DATA_ENCRYPTION_KEY validation, eliminate fallbacks)
+- [x] C. Release packaging & pre-publish scanner (remove public zip, add sanitizer check)
+- [x] D. Sanitize seed database (`storage/seeds/majarra_initial_seed.db` schema only)
+- [x] E. Eliminate file duplicates & drifting copies (unify front-end serving directory, clean `.bak`)
+- [x] F. Booking & API integrity:
+  - [x] Enforce sequential booking IDs
+  - [x] Server-side capacity enforcement
+  - [x] Server-side price & tax calculation (ignore client fees)
+  - [x] Status transition validation & conflict check on all approval paths
+  - [x] Return 404 on unknown event slug registration
+  - [x] Neutral forgot-password response
+  - [x] Secure receipt access token & accepted-only visibility
+  - [x] Include owner in audit logs
+  - [x] Production CORS requirement & Strict Content Security Policy
+  - [x] Strip private keys from public settings API
+  - [x] Rate limit public check-in and registration
+
+### Phase 1: Settings Backbone
+- [ ] 1. Settings store table & global integer `settings_version`
+- [ ] 2. Settings history table (last 50 per key) & rollback endpoint
+- [ ] 3. Typed Zod schema for every key (types, defaults, validation, visibility)
+- [ ] 4. Additive idempotent seeding (restart 3x verification)
+- [ ] 5. Central `settingsService` with in-memory cached read-at-use
+- [ ] 6. Public API `GET /api/public/settings` with ETag & no-cache headers
+- [ ] 7. Admin save transaction with audit logging & version increment
+
+### Phase 2: Live Propagation Engine
+- [ ] Real-time SSE stream at `/api/public/settings-stream`
+- [ ] Auto-reconnect & 30s polling fallback + tab focus refetch
+- [ ] Client dynamic bindings across all views (`book.html`, `pc-booking.html`, `index.html`, `calendar.html`, `bio.html`)
+- [ ] Removal of stale `localStorage` setting copies
+- [ ] Server-side consumers update (emails, reminders, PDF receipts, Excel export, notifications)
+- [ ] Repo-wide search and elimination of hardcoded literals
+
+### Phase 3: New Controls Specification
+- [ ] Identity (multi-lang name, taglines, logos, SEO, maintenance mode)
+- [ ] Contact & Social (single phone/WA generator, emails, address, maps)
+- [ ] Operating Hours (weekday schedules, holidays, automatic status)
+- [ ] Booking rules & scheduling policies (advance window, notice lead time, buffer, blackout)
+- [ ] Halls & PC Workstations management (CRUD, rates, capacities, hardware, statuses)
+- [ ] Pricing, KDV & Packages (currency, tax mode, volunteer exemptions)
+- [ ] Official receipts & signatures (prefix, numbering, signatories, footer notes)
+- [ ] Notification channels & templates (email vars, telegram, ntfy, whatsapp)
+- [ ] Feature toggles & announcement bar
+- [ ] Encrypted Gemini AI Assistant API key storage
+
+### Phase 4: Stripe/Linear Grade Arabic RTL Design
+- [ ] Canonical 9 horizontal tabs navigation with responsive scroll-snap and edge fades
+- [ ] Deep navy & brand purple design tokens without harsh glow or nested boxes
+- [ ] Form layout capped at 720px with 1280px+ sticky live preview
+- [ ] Clean typographic hierarchy with `<bdi dir="ltr">` for numbers and technical inputs
+- [ ] Real sync status pill showing version and connection health
+- [ ] Accessible keyboard navigation and drawer modals for teams and backups
+
+### Phase 5: Verification & Proof Matrix
+- [ ] `SYNC_MATRIX.md` completed with zero failing rows
+- [ ] Playwright E2E test suite passing
+- [ ] 3x restart idempotency test passing
+- [ ] Static guard script checking for banned literals
+- [ ] Security test suite verifying all Phase 0 fixes
+- [ ] Multi-viewport screenshots (320, 375, 768, 1024, 1440, 1920px)
+- [ ] Viewport overflow detection script (zero overflow)
+- [ ] `DECISIONS.md` and `FINAL_REPORT.md` written

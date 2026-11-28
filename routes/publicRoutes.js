@@ -13,7 +13,7 @@ const fs = require('fs');
 
 const publicController = require('../controllers/publicController');
 const bookingController = require('../controllers/bookingController');
-const { bookingSubmitLimiter } = require('../middleware/rateLimiter');
+const { bookingSubmitLimiter, selfCheckinLimiter, eventRegistrationLimiter } = require('../middleware/rateLimiter');
 const { validateBookingInput } = require('../middleware/bookingValidation');
 
 const { UPLOADS_DIR } = require('../config/storage');
@@ -116,7 +116,8 @@ router.post('/bookings', bookingSubmitLimiter, handleUpload, validateBookingInpu
 router.post('/bookings/submit', bookingSubmitLimiter, handleUpload, validateBookingInput, publicController.submitBooking);
 
 // Public Room Self-Checkin Routes
-router.post('/events/self-checkin', publicController.selfCheckinEvent);
-router.post('/checkin', publicController.selfCheckinEvent);
+router.post('/events/self-checkin', selfCheckinLimiter, publicController.selfCheckinEvent);
+router.post('/checkin', selfCheckinLimiter, publicController.selfCheckinEvent);
+router.post('/events/:slug/register', eventRegistrationLimiter, publicController.registerForEvent);
 
 module.exports = router;

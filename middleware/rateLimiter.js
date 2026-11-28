@@ -26,12 +26,18 @@ const apiLimiter = rateLimit({
 // Strict Login Rate Limiter (Brute Force Protection)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 30, // Max 30 login attempts per 15 mins
-  skip: isLocalhost,
+  max: 10, // Max 10 login attempts per 15 mins
+  skipSuccessfulRequests: true, // Successful logins never count against the limit
+  skip: (req) => {
+    // Only skip in explicit automated unit tests, enforce in production and development
+    return process.env.NODE_ENV === 'test';
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
   message: {
     success: false,
     code: 'LOGIN_LIMIT_EXCEEDED',
-    message: 'تم تجاوز محاولات الدخول الخاطئة. يرجى الانتظار 15 دقيقة وإعادة المحاولة.'
+    message: 'تم تجاوز محاولات الدخول الخاطئة (الحد الأقصى 10 محاولات). يرجى الانتظار 15 دقيقة وإعادة المحاولة لحماية النظام.'
   }
 });
 
@@ -59,9 +65,39 @@ const passwordResetLimiter = rateLimit({
   }
 });
 
+// Event Registration Limiter
+const eventRegistrationLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  max: 15,
+  skip: (req) => process.env.NODE_ENV === 'test',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    code: 'TOO_MANY_REGISTRATIONS',
+    message: 'تم تسجيل عدة استمارات خلال وقت قصير. يرجى الانتظار بضع دقائق.'
+  }
+});
+
+// Self Check-in Limiter (QR / kiosk self check-in)
+const selfCheckinLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 30,
+  skip: (req) => process.env.NODE_ENV === 'test',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    code: 'TOO_MANY_CHECKINS',
+    message: 'تم تسجيل الحضور عدة مرات مؤخراً. يرجى الانتظار قليلاً.'
+  }
+});
+
 module.exports = {
   apiLimiter,
   authLimiter,
   bookingSubmitLimiter,
-  passwordResetLimiter
+  passwordResetLimiter,
+  eventRegistrationLimiter,
+  selfCheckinLimiter
 };

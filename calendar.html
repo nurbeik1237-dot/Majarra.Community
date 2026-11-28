@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <!-- Favicon / App Icons (Pure Majarra Icon Mark) -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
   <title>تقويم توفر القاعات | مركز مجرّة المجتمعي</title>
 
   <!-- Fonts -->
@@ -459,9 +463,9 @@
     .day-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(6, 10, 18, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       z-index: 100;
       display: flex;
       align-items: center;
@@ -480,13 +484,13 @@
     .day-modal-sheet {
       width: 100%;
       max-width: 500px;
-      background: rgba(17, 24, 39, 0.94);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #131624 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid rgba(163, 103, 220, 0.45) !important;
       border-radius: 22px;
       padding: 24px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
       display: flex;
       flex-direction: column;
       gap: 16px;

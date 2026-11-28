@@ -9,11 +9,14 @@
 
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const { dbAll, dbGet, dbRun, dbTransaction } = require('../config/database');
 const { sendNotificationEmail } = require('../services/emailService');
 const { sendInstantPushAlerts } = require('../services/telegramService');
 const { fetchBookingsFromDrive, appendBookingToDrive } = require('../services/googleSheetsService');
 const { findBookingConflict } = require('../services/bookingConflictService');
+const { JWT_SECRET } = require('../middleware/authMiddleware');
 const {
   getPublicSettingsPayload,
   getNextBookingId,
@@ -256,8 +259,54 @@ exports.submitBooking = async (req, res, next) => {
     }
     b.whatsappNumber = cleanPhone;
 
+    // 1. Capacity Enforcement via Settings
+    const allSettings = await getAllSettings();
+    const hallsConfig = allSettings.halls_config || {};
+    const financeConfig = allSettings.finance_config || {};
+
+    let hallKey = 'ofoq';
+    const hLower = String(b.hallName || '').toLowerCase();
+    if (hLower.includes('أفق') || hLower.includes('ofoq')) hallKey = 'ofoq';
+    else if (hLower.includes('ديوان') || hLower.includes('diwan')) hallKey = 'diwan';
+    else if (hLower.includes('سديم') || hLower.includes('sadeem')) hallKey = 'sadeem';
+    else if (hLower.includes('كامل') || hLower.includes('center') || hLower.includes('full')) hallKey = 'center';
+
+    const selectedHall = hallsConfig[hallKey] || { capacity: 50, hourlyRate: 350 };
+    const maxCapacity = Number(selectedHall.capacity) || 50;
+    const attendees = parseInt(b.attendeesCount, 10) || 1;
+
+    if (attendees > maxCapacity) {
+      return res.status(400).json({
+        success: false,
+        message: `عدد الحضور المطلوب (${attendees}) يتجاوز السعة القصوى المحددة للقاعة (${maxCapacity} شخص).`
+      });
+    }
+
+    // 2. Server-Side Pricing & Tax Calculation (ignore client fees)
+    const [startH, startM] = (b.startTime || '09:00').split(':').map(Number);
+    const [endH, endM] = (b.endTime || '10:00').split(':').map(Number);
+    let durationMinutes = (endH * 60 + (endM || 0)) - (startH * 60 + (startM || 0));
+    if (durationMinutes <= 0) durationMinutes = 60;
+    const durationHours = Math.max(1, durationMinutes / 60);
+
+    const hourlyRate = Number(selectedHall.hourlyRate) || 0;
+    const taxRate = Number(financeConfig.kdvRate) || 20;
+    const isPaid = b.isPaidEvent === 'نعم' || b.isPaidEvent === true || b.isPaidEvent === 'yes';
+
+    let feeBase = 0;
+    let taxAmount = 0;
+    let feeTotal = 0;
+    let feeText = '0 TL (نشاط مجاني)';
+
+    if (isPaid && hourlyRate > 0) {
+      feeBase = Math.round(durationHours * hourlyRate);
+      taxAmount = Math.round((feeBase * taxRate) / 100);
+      feeTotal = feeBase + taxAmount;
+      feeText = `${feeTotal} TL`;
+    }
+
+    const receiptToken = crypto.randomBytes(24).toString('hex');
     let bookingId;
-    let feeText;
     let createdBooking;
 
     try {
@@ -277,8 +326,6 @@ exports.submitBooking = async (req, res, next) => {
         }
 
         bookingId = await getNextBookingId();
-        const isPaid = b.isPaidEvent === 'نعم' || b.isPaidEvent === true;
-        feeText = b.feeAmount || (isPaid ? 'تحدد لاحقاً بالليرة التركية (TL)' : '0 TL (نشاط مجاني)');
 
         const equipmentStr = typeof b.equipment === 'string' ? b.equipment : (Array.isArray(b.equipmentNeeded) ? b.equipmentNeeded.join(' - ') : (b.equipmentNeeded || JSON.stringify(b.equipment || [])));
 
@@ -288,8 +335,9 @@ exports.submitBooking = async (req, res, next) => {
             eventType, hallName, eventTitle, eventDescription, attendeesCount,
             startDate, endDate, startTime, endTime, instagramLink, facebookLink,
             linkedinLink, equipment, extraEquipmentNeeds, isSponsored, isPaidEvent,
-            packageType, additionalService, feeAmount, attachmentUrl, sessionType, customFields, coordinatorContacted, status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+            packageType, additionalService, feeAmount, attachmentUrl, sessionType, customFields, coordinatorContacted,
+            receipt_token, feeBase, taxRate, taxAmount, feeTotal, taxMode, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'additive', 'pending')
         `;
 
         const customFieldsStr = typeof b.customFields === 'object' ? JSON.stringify(b.customFields) : (b.customFields || '');
@@ -306,7 +354,7 @@ exports.submitBooking = async (req, res, next) => {
           b.hallName,
           b.eventTitle,
           b.eventDescription || '',
-          parseInt(b.attendeesCount, 10) || 1,
+          attendees,
           b.startDate,
           b.endDate || b.startDate,
           b.startTime,
@@ -324,7 +372,12 @@ exports.submitBooking = async (req, res, next) => {
           attachmentUrl,
           b.sessionType || 'single',
           customFieldsStr,
-          isContacted
+          isContacted,
+          receiptToken,
+          feeBase,
+          taxRate,
+          taxAmount,
+          feeTotal
         ];
 
         await txRun(sql, params);
@@ -434,6 +487,8 @@ exports.submitBooking = async (req, res, next) => {
       success: true,
       message: 'تم إرسال طلب الحجز بنجاح، وسيقوم فريق الإدارة بمراجعته والتواصل معكم.',
       bookingId,
+      receiptToken,
+      receiptUrl: `/voucher/${bookingId}?token=${receiptToken}`,
       bookingData: createdBooking
     });
   } catch (err) {
@@ -618,10 +673,30 @@ exports.renderVoucherHTML = async (req, res, next) => {
     const row = await dbGet(`SELECT * FROM bookings WHERE UPPER(REPLACE(id, '#', '')) = ? OR UPPER(id) = ?`, [cleanId, cleanId]);
     if (!row) return res.status(404).send('الحجز غير موجود');
 
-    // As instructed by user:
-    // "يلي مالهم توقيع هدول بشوفوهم يلي حجزو و يلي الهم توقيع هدول ل صفحة الادمن"
-    // When opened from admin, admin=1 or signed=1 is passed
-    const hasSignature = (req.query.admin === '1' || req.query.signed === '1');
+    // Verify admin access or require accepted status and matching receipt_token
+    let isAdmin = false;
+    const authHeader = req.headers['authorization'];
+    const token = (authHeader && authHeader.split(' ')[1]) || (req.cookies && req.cookies.token);
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded && (decoded.role === 'superadmin' || decoded.role === 'admin' || decoded.is_owner || decoded.role === 'archiver' || decoded.role === 'viewer')) {
+          isAdmin = true;
+        }
+      } catch (e) {}
+    }
+
+    if (!isAdmin) {
+      if (row.status !== 'accepted') {
+        return res.status(403).send('عذراً، سند الحجز متاح فقط للحجوزات المقبولة والمعتمدة من قبل إدارة المركز.');
+      }
+      const providedToken = (req.query.token || req.query.receipt_token || '').trim();
+      if (!providedToken || (row.receipt_token && providedToken !== row.receipt_token)) {
+        return res.status(403).send('عذراً، رمز الوصول إلى سند الحجز غير صحيح أو غير متوفر.');
+      }
+    }
+
+    const hasSignature = isAdmin && (req.query.admin === '1' || req.query.signed === '1');
     const forceType = req.query.type || '';
     const fromParam = (req.query.from || req.query.ref || (hasSignature ? 'admin' : 'public')).toLowerCase();
 
@@ -1342,6 +1417,13 @@ exports.registerForEvent = async (req, res, next) => {
               message: 'عذراً، لقد انتهت مهلة وصلاحية التسجيل في هذه الفعالية وتم إغلاق الاستمارة تلقائياً.'
             });
           }
+        }
+      } else {
+        if (slug !== 'share-your-idea' && slug !== 'workshop-lead-generation') {
+          return res.status(404).json({
+            success: false,
+            message: 'الفعالية أو الاستمارة المطلوبة غير موجودة'
+          });
         }
       }
     }
