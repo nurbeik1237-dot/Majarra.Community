@@ -421,6 +421,7 @@ const ALLOWED_STATIC_FILES = new Set([
   '/bio.html',
   '/builder.html',
   '/app.js',
+  '/settings-client-sync.js',
   '/styles.css',
   '/html2pdf.bundle.min.js',
   '/xlsx.full.min.js',

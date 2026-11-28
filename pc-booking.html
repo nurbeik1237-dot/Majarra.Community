@@ -2020,13 +2020,19 @@
     }
 
     function initPcSSE() {
+      if (window.MajarraSettingsSync) {
+        window.MajarraSettingsSync.onUpdate(() => {
+          loadPcPublicSettings();
+        });
+        return;
+      }
       if (!('EventSource' in window)) return;
       try {
         const es = new EventSource('/api/public/settings-stream');
         es.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
-            if (data && (data.event === 'init' || data.event === 'settings_updated')) {
+            if (data && (data.event === 'init' || data.event === 'settings_updated' || data.type === 'settings_updated')) {
               loadPcPublicSettings();
             }
           } catch (e) {}
@@ -2899,6 +2905,7 @@
       return timeToMinutes(s1) < timeToMinutes(e2) && timeToMinutes(e1) > timeToMinutes(s2);
     }
   </script>
+  <!-- Majarra Real-Time Settings Sync Engine -->
+  <script src="/settings-client-sync.js?v=4.0"></script>
 </body>
 </html>
-\

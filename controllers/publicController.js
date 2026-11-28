@@ -129,11 +129,11 @@ exports.streamSettingsSSE = (req, res) => {
     'Connection': 'keep-alive',
     'X-Accel-Buffering': 'no'
   });
-  res.write(`data: ${JSON.stringify({ type: 'connected', version: getVersion() })}\n\n`);
+  res.write(`data: ${JSON.stringify({ type: 'connected', event: 'init', version: getVersion() })}\n\n`);
 
   const onUpdate = (data) => {
     try {
-      res.write(`data: ${JSON.stringify({ type: 'settings_updated', version: data.version })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: 'settings_updated', event: 'settings_updated', version: data.version })}\n\n`);
     } catch (e) {}
   };
 

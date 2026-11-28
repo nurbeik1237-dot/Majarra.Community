@@ -536,6 +536,20 @@ async function getPublicSettingsPayload() {
     forms: safeForms,
     recurringCoordination: all.recurring_coordination,
     bookingFields: all.booking_fields,
+    settings: {
+      site_config: all.site_config,
+      contact_config: all.contact_config,
+      operating_hours: all.operating_hours,
+      booking_policy: all.booking_policy,
+      finance_config: all.finance_config,
+      halls_config: all.halls_config,
+      pricing_matrix: all.pricing_matrix,
+      pc_workstations_config: all.pc_workstations_config,
+      packages_config: all.packages_config,
+      forms_config: safeForms,
+      recurring_coordination: all.recurring_coordination,
+      booking_fields: all.booking_fields
+    },
     // Backward-compatible flat aliases:
     siteName: all.site_config.siteName,
     siteSubtitle: all.site_config.siteSubtitle,
@@ -630,11 +644,22 @@ function calculateCenterStatus(operatingHours) {
   };
 }
 
+function getAllSettingsSync() {
+  return cachedSettings || SETTINGS_DEFAULTS;
+}
+
+function getSettingGroupSync(groupKey) {
+  const all = getAllSettingsSync();
+  return all[groupKey] || SETTINGS_DEFAULTS[groupKey] || null;
+}
+
 module.exports = {
   SETTINGS_DEFAULTS,
   initSettingsStore,
   getAllSettings,
+  getAllSettingsSync,
   getSettingGroup,
+  getSettingGroupSync,
   updateSettingGroup,
   rollbackSetting,
   getSettingHistory,

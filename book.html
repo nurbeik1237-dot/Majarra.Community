@@ -3004,13 +3004,19 @@
     }
 
     function initSettingsSSE() {
+      if (window.MajarraSettingsSync) {
+        window.MajarraSettingsSync.onUpdate(() => {
+          syncPublicSiteSettings();
+        });
+        return;
+      }
       if (!('EventSource' in window)) return;
       try {
         const es = new EventSource('/api/public/settings-stream');
         es.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
-            if (data && (data.event === 'init' || data.event === 'settings_updated')) {
+            if (data && (data.event === 'init' || data.event === 'settings_updated' || data.type === 'settings_updated')) {
               syncPublicSiteSettings();
             }
           } catch (e) {}
@@ -4130,5 +4136,7 @@
       document.body.removeChild(ta);
     }
   </script>
+  <!-- Majarra Real-Time Settings Sync Engine -->
+  <script src="/settings-client-sync.js?v=4.0"></script>
 </body>
 </html>

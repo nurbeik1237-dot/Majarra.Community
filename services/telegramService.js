@@ -9,7 +9,14 @@ const https = require('https');
 
 // 1. Send 100% Free Zero-Config Mobile Push Alert via ntfy.sh
 async function sendNtfyBookingAlert(booking) {
-  const topic = (process.env.NTFY_TOPIC || '').trim();
+  let topic = (process.env.NTFY_TOPIC || '').trim();
+  try {
+    const { getAllSettings } = require('./settingsService');
+    const all = await getAllSettings();
+    if (all.notifications_config && all.notifications_config.ntfyTopic) {
+      topic = all.notifications_config.ntfyTopic.trim() || topic;
+    }
+  } catch (e) {}
   if (!topic) return false;
   
   const cleanPhone = (booking.whatsappNumber || '').replace(/[^\d+]/g, '');
@@ -58,8 +65,17 @@ async function sendNtfyBookingAlert(booking) {
 
 // 2. Send Telegram Bot Alert
 async function sendTelegramBookingAlert(booking) {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  let botToken = process.env.TELEGRAM_BOT_TOKEN;
+  let chatId = process.env.TELEGRAM_CHAT_ID;
+
+  try {
+    const { getAllSettings } = require('./settingsService');
+    const all = await getAllSettings();
+    if (all.notifications_config) {
+      if (all.notifications_config.telegramBotToken) botToken = all.notifications_config.telegramBotToken.trim();
+      if (all.notifications_config.telegramChatId) chatId = all.notifications_config.telegramChatId.trim();
+    }
+  } catch (e) {}
 
   if (!botToken || !chatId) {
     return;

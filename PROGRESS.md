@@ -1,6 +1,6 @@
 # PROGRESS TRACKER - ENTERPRISE SETTINGS & SECURITY OVERHAUL v4
 
-## Current Phase: PHASE 2 - LIVE PROPAGATION ENGINE
+## Current Phase: PHASE 3 - NEW CONTROLS SPECIFICATION
 - Status: IN PROGRESS
 - Branch: `feature/enterprise-settings-overhaul-v4`
 
@@ -37,12 +37,13 @@
 - [x] 7. Admin save transaction with audit logging & version increment
 
 ### Phase 2: Live Propagation Engine
-- [ ] Real-time SSE stream at `/api/public/settings-stream`
-- [ ] Auto-reconnect & 30s polling fallback + tab focus refetch
-- [ ] Client dynamic bindings across all views (`book.html`, `pc-booking.html`, `index.html`, `calendar.html`, `bio.html`)
-- [ ] Removal of stale `localStorage` setting copies
-- [ ] Server-side consumers update (emails, reminders, PDF receipts, Excel export, notifications)
-- [ ] Repo-wide search and elimination of hardcoded literals
+- [x] Real-time SSE stream at `/api/public/settings-stream`
+- [x] Auto-reconnect & 30s polling fallback + tab focus refetch
+- [x] Client dynamic bindings across all views (`book.html`, `pc-booking.html`, `index.html`, `calendar.html`, `bio.html`)
+- [x] Removal of stale `localStorage` setting copies
+- [x] Server-side consumers update (emails, reminders, PDF receipts, Excel export, notifications)
+- [x] Repo-wide search and elimination of hardcoded literals
+- [x] Phase 2 comprehensive test suite (6/6 tests passing)
 
 ### Phase 3: New Controls Specification
 - [ ] Identity (multi-lang name, taglines, logos, SEO, maintenance mode)

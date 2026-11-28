@@ -6,16 +6,26 @@
    ========================================================================== */
 
 const nodemailer = require('nodemailer');
+const { getSettingGroupSync } = require('./settingsService');
+const { decryptSecret, isEncrypted } = require('./encryptionService');
 
 function getSmtpCredentials() {
-  const user = (process.env.SMTP_USER || process.env.EMAIL_USER || 'nur.beik1237@gmail.com').trim();
-  const pass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || '').trim();
-  const host = (process.env.SMTP_HOST || '').trim();
-  const port = Number(process.env.SMTP_PORT) || 465;
-  const secure = process.env.SMTP_SECURE !== 'false';
-  const from = `"مركز مجرّة المجتمعي" <${user}>`;
+  const notifCfg = getSettingGroupSync('notifications_config') || {};
+  const siteCfg = getSettingGroupSync('site_config') || {};
+  const contactCfg = getSettingGroupSync('contact_config') || {};
 
-  return { user, pass, host, port, secure, from, isConfigured: Boolean(user && pass) };
+  const user = (process.env.SMTP_USER || process.env.EMAIL_USER || notifCfg.smtpUser || contactCfg.adminEmail || 'nur.beik1237@gmail.com').trim();
+  let pass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || notifCfg.smtpPass || '').trim();
+  if (isEncrypted(pass)) {
+    pass = decryptSecret(pass);
+  }
+  const host = (process.env.SMTP_HOST || notifCfg.smtpHost || '').trim();
+  const port = Number(process.env.SMTP_PORT || notifCfg.smtpPort) || 465;
+  const secure = (process.env.SMTP_SECURE !== 'false') && (notifCfg.smtpSecure !== false);
+  const siteName = siteCfg.siteName || 'مركز مجرّة المجتمعي';
+  const from = `"${siteName}" <${user}>`;
+
+  return { user, pass, host, port, secure, from, siteName, isConfigured: Boolean(user && pass) };
 }
 
 function createTransporter() {
@@ -94,7 +104,7 @@ async function sendPasswordResetEmail(toEmail, recipientName, resetLink) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>استعادة كلمة المرور | مركز مجرّة المجتمعي</title>
+  <title>استعادة كلمة المرور | ${creds.siteName}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #060911; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #F8FAFC; direction: rtl; text-align: right;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #060911; padding: 32px 12px;">
@@ -107,7 +117,7 @@ async function sendPasswordResetEmail(toEmail, recipientName, resetLink) {
           <tr>
             <td style="background: linear-gradient(135deg, #74214D 0%, #4A1331 100%); padding: 32px 28px; text-align: center; border-bottom: 2px solid #D4AF37;">
               <div style="font-size: 32px; margin-bottom: 8px;">🌌</div>
-              <h1 style="margin: 0; color: #FFFFFF; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">مركز مجرّة المجتمعي</h1>
+              <h1 style="margin: 0; color: #FFFFFF; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">${creds.siteName}</h1>
               <p style="margin: 6px 0 0; color: #E8C677; font-size: 13px; font-weight: 600;">منصة إدارة الحجوزات وفعاليات المجتمع</p>
             </td>
           </tr>
@@ -164,9 +174,9 @@ async function sendPasswordResetEmail(toEmail, recipientName, resetLink) {
           <tr>
             <td style="background: #080B12; padding: 20px 28px; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.06);">
               <p style="margin: 0; color: #64748B; font-size: 11.5px; line-height: 1.6;">
-                مركز مجرّة المجتمعي © ${new Date().getFullYear()} — نظام الحجوزات والإدارة
+                ${creds.siteName} © ${new Date().getFullYear()} — نظام الحجوزات والإدارة
                 <br>
-                البريد الرسمي: <a href="mailto:nur.beik1237@gmail.com" style="color: #94A3B8; text-decoration: none;">nur.beik1237@gmail.com</a>
+                البريد الرسمي: <a href="mailto:${creds.user}" style="color: #94A3B8; text-decoration: none;">${creds.user}</a>
               </p>
             </td>
           </tr>
@@ -191,7 +201,7 @@ async function sendPasswordResetEmail(toEmail, recipientName, resetLink) {
     const info = await transporter.sendMail({
       from: creds.from,
       to: cleanEmail,
-      subject: '🔐 رابط استعادة كلمة المرور | مركز مجرّة المجتمعي',
+      subject: `🔐 رابط استعادة كلمة المرور | ${creds.siteName}`,
       html
     });
 

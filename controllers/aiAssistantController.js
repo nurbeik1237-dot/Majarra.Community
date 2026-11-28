@@ -10,14 +10,16 @@
 const { dbGet, dbRun, dbAll, dbTransaction } = require('../config/database');
 const { writeAuditLog } = require('./authController');
 const { isOwnerEmail } = require('../middleware/authMiddleware');
-const { getNextBookingId } = require('../services/settingsService');
+const { getNextBookingId, getAllSettings } = require('../services/settingsService');
+const { encryptSecret, decryptSecret, isEncrypted } = require('../services/encryptionService');
 
-// 1. Helper: Retrieve Gemini API Key from settings table or process.env
+// 1. Helper: Retrieve Gemini API Key from settings table or process.env (decrypted if encrypted)
 async function getGeminiApiKey() {
   try {
     const row = await dbGet(`SELECT value FROM settings WHERE key = 'gemini_api_key'`);
     if (row && row.value && row.value.trim().length > 10) {
-      return row.value.trim();
+      const val = row.value.trim();
+      return isEncrypted(val) ? decryptSecret(val) : val;
     }
   } catch (e) {}
   return (process.env.GEMINI_API_KEY || '').trim();
@@ -90,41 +92,25 @@ async function callGeminiApi(payload) {
 // 2.5 Helper: Build live Majarra database context to ground Gemini in real-time center data
 async function buildLiveMajarraContext() {
   try {
+    const allSettings = await getAllSettings();
+    const hallsConf = allSettings.halls_config || {};
+    const pcConf = allSettings.pc_workstations_config || {};
+    const siteConf = allSettings.site_config || {};
+    const hoursConf = allSettings.operating_hours || {};
+
     // 1. Halls config & pricing
-    let hallsText = 'قاعات المركز: قاعة أفــُـق (سعة 25)، قاعة ديـــوان (سعة 30)، قاعة ســديم (سعة 18)';
-    const hallsRow = await dbGet(`SELECT value FROM settings WHERE key = 'halls_config'`);
-    if (hallsRow && hallsRow.value) {
-      try {
-        const hc = JSON.parse(hallsRow.value);
-        hallsText = Object.entries(hc).map(([k, v]) => `• ${v.name || k}: سعة ${v.cap || 20} شخصاً، تسعيرة الساعة ${v.hourlyRate || 150} ل.ت (${v.desc || ''})`).join('\n');
-      } catch (e) {}
-    }
+    let hallsText = Object.entries(hallsConf).map(([k, v]) => `• ${v.name || k}: سعة ${v.cap || v.capacity || 20} شخصاً، تسعيرة الساعة ${v.hourlyRate || 0} ل.ت (${v.desc || ''})`).join('\n') || 'قاعات ومساحات المركز متاحة';
 
     // 2. PC Workstations config
-    let pcText = '3 محطات عمل (PC-01, PC-02, PC-03) مجهزة لبرامج التصميم والألعاب والبرمجة (i7/i9, RTX, 165Hz/240Hz)، تسعيرة الساعة 50 ل.ت.';
-    const pcRow = await dbGet(`SELECT value FROM settings WHERE key = 'pc_workstations_config'`);
-    if (pcRow && pcRow.value) {
-      try {
-        const pcConf = JSON.parse(pcRow.value);
-        if (pcConf.stations && Array.isArray(pcConf.stations)) {
-          pcText = pcConf.stations.map(s => `• ${s.id} (${s.name}): ${s.specs?.cpu || ''} ${s.specs?.gpu || ''} ${s.specs?.screen || ''} - ${s.specs?.rate || 50} ل.ت/ساعة`).join('\n');
-        }
-      } catch (e) {}
+    let pcText = 'محطات العمل في المركز متاحة للحجز';
+    if (pcConf.stations && Array.isArray(pcConf.stations)) {
+      pcText = pcConf.stations.map(s => `• ${s.id} (${s.name}): تسعيرة الساعة ${pcConf.hourlyRate || 0} ل.ت`).join('\n');
     }
 
     // 3. Site settings & working hours
-    let hoursText = 'يومياً من الساعة 09:00 صباحاً حتى 10:00 مساءً';
-    let centerName = 'مركز مجرّة المجتمعي';
-    let bannerText = '';
-    const siteRow = await dbGet(`SELECT value FROM settings WHERE key = 'site_config'`);
-    if (siteRow && siteRow.value) {
-      try {
-        const sc = JSON.parse(siteRow.value);
-        if (sc.siteHours) hoursText = sc.siteHours;
-        if (sc.siteName) centerName = sc.siteName;
-        if (sc.siteBanner) bannerText = sc.siteBanner;
-      } catch (e) {}
-    }
+    let hoursText = hoursConf.workingHoursTextAr || `${hoursConf.openTime || '11:00'} - ${hoursConf.closeTime || '19:00'}`;
+    let centerName = siteConf.siteName || 'مركز مجرّة المجتمعي';
+    let bannerText = siteConf.announcementEnabled ? siteConf.announcementBanner : '';
 
     // 4. Live Stats from Database
     const todayStr = new Date().toISOString().split('T')[0];
@@ -158,28 +144,33 @@ ${pcText}
 // Helper: Smart local fallback engine when Gemini API key is missing or offline
 async function handleLocalAiFallback(userText, req, conversationId, userMsgId) {
   const clean = (userText || '').trim().toLowerCase();
+  const allSettings = await getAllSettings();
+  const hallsConf = allSettings.halls_config || {};
+  const pcConf = allSettings.pc_workstations_config || {};
+  const siteConf = allSettings.site_config || {};
+  const hoursConf = allSettings.operating_hours || {};
+  const contactConf = allSettings.contact_config || {};
   
   // 1. Hall prices and spaces
   if (clean.includes('قاع') || clean.includes('سعر') || clean.includes('أسعار') || clean.includes('اسعار') || clean.includes('تكلفة') || clean.includes('أفق') || clean.includes('ديوان') || clean.includes('سديم')) {
-    const hallsRow = await dbGet(`SELECT value FROM settings WHERE key = 'halls_config'`);
-    let details = '• قاعة أفــُـق: سعة 25 شخصاً، مجهزة بالكامل للورش التفاعلية (150 ل.ت/ساعة)\n• قاعة ديـــوان: سعة 30 شخصاً، مخصصة للمحاضرات والندوات الكبرى (250 ل.ت/ساعة)\n• قاعة ســديم: سعة 18 شخصاً، مخصصة للاجتماعات والبودكاست وصناعة المحتوى (150 ل.ت/ساعة)';
-    if (hallsRow && hallsRow.value) {
-      try {
-        const hc = JSON.parse(hallsRow.value);
-        details = Object.entries(hc).map(([k, v]) => `• **${v.name || k}**: سعة ${v.cap || 20} شخصاً، بتسعيرة ${v.hourlyRate || 150} ليرة تركية للساعة (${v.desc || 'مجهزة بكافة الوسائل'}).`).join('\n');
-      } catch (e) {}
-    }
-    return `أهلاً بك! إليك تفاصيل قاعات ومساحات **مركز مجرّة المجتمعي** وأسعارها المعتمدة حالياً:\n\n${details}\n\n💡 تشمل الحجوزات الإنترنت فائق السرعة، الشاشات التفاعلية، الضيافة، وأنظمة الصوت. يمكنك تقديم طلب حجز لأي قاعة مباشرة عبر صفحة الحجز الرسمية.`;
+    const details = Object.entries(hallsConf).map(([k, v]) => `• **${v.name || k}**: سعة ${v.cap || v.capacity || 20} شخصاً، بتسعيرة ${v.hourlyRate || 0} ليرة تركية للساعة (${v.desc || 'مجهزة بكافة الوسائل'}).`).join('\n');
+    return `أهلاً بك! إليك تفاصيل قاعات ومساحات **${siteConf.siteName || 'مركز مجرّة المجتمعي'}** وأسعارها المعتمدة حالياً:\n\n${details}\n\n💡 تشمل الحجوزات الإنترنت فائق السرعة، الشاشات التفاعلية، الضيافة، وأنظمة الصوت. يمكنك تقديم طلب حجز لأي قاعة مباشرة عبر صفحة الحجز الرسمية.`;
   }
 
   // 2. PC Workstations
   if (clean.includes('pc') || clean.includes('كمبيوتر') || clean.includes('حاسوب') || clean.includes('بي سي') || clean.includes('جهاز') || clean.includes('محطة')) {
-    return `يسعدني إفادتك! يضم **استوديو الـ PC في مركز مجرّة** 3 محطات عمل احترافية فائقة الأداء:\n\n• **محطة PC-01 (التصميم والمونتاج)**: معالج Core i9، كرت شاشة RTX 4080، شاشة 240Hz، مخصصة لبرامج أدوبي والرندر.\n• **محطة PC-02 (تطوير البرمجيات والذكاء الاصطناعي)**: معالج Core i7، كرت شاشة RTX 4070، شاشة مزدوجة فائقة الدقة.\n• **محطة PC-03 (الألعاب والإنتاج الرقمي)**: عتاد فائق وسرعة استجابة مخصصة للعمل التنافسي والإبداعي.\n\n💰 **التسعيرة**: 50 ليرة تركية للساعة الواحدة لكافة المحطات.\n⏰ **أوقات الحجز**: يومياً من 09:00 ص حتى 10:00 م عبر صفحة حجز الـ PC.`;
+    const stationList = (pcConf.stations && Array.isArray(pcConf.stations))
+      ? pcConf.stations.map(s => `• **${s.name || s.id}**: ${s.isMaintenance ? 'قيد الصيانة حالياً' : 'متاحة للحجز والعمل'}`).join('\n')
+      : '• محطات العمل متاحة';
+    return `يسعدني إفادتك! يضم **استوديو الـ PC في ${siteConf.siteName || 'مركز مجرّة'}** عدة محطات عمل احترافية:\n\n${stationList}\n\n💰 **التسعيرة**: ${pcConf.hourlyRate || 0} ليرة تركية للساعة الواحدة لكافة المحطات.\n⏰ **أوقات الحجز**: ${hoursConf.workingHoursTextAr || `${hoursConf.openTime || '11:00'} حتى ${hoursConf.closeTime || '19:00'}`} عبر صفحة حجز الـ PC.`;
   }
 
   // 3. Working Hours & Location
   if (clean.includes('دوام') || clean.includes('ساعات') || clean.includes('وقت') || clean.includes('متى') || clean.includes('موقع') || clean.includes('عنوان') || clean.includes('وين') || clean.includes('مكان')) {
-    return `أهلاً وسهلاً بك في **مركز مجرّة المجتمعي**!\n\n📍 **العنوان والمقر**: غازي عنتاب، غازي مختار باشا، عمارة العثمانلي (Osmanlı İş Merkezi)، مباشرة أمام محطة الترامواي.\n⏰ **أوقات الدوام الرسمية**: يومياً من الساعة **09:00 صباحاً وحتى 10:00 مساءً** طيلة أيام الأسبوع.\n📞 **للتواصل والاستفسار**: واتساب المركز الرسمي: +90 501 647 72 28.\n🗺️ يمكنك فتح موقع المركز على خرائط Google عبر الرابط في أسفل الموقع.`;
+    const phone = contactConf.adminPhone || contactConf.whatsappNumber || '+90 501 647 72 28';
+    const addr = siteConf.addressText || 'غازي عنتاب - تركيا، غازي مختار باشا';
+    const hours = hoursConf.workingHoursTextAr || `${hoursConf.openTime || '11:00'} حتى ${hoursConf.closeTime || '19:00'}`;
+    return `أهلاً وسهلاً بك في **${siteConf.siteName || 'مركز مجرّة المجتمعي'}**!\n\n📍 **العنوان والمقر**: ${addr}.\n⏰ **أوقات الدوام الرسمية**: ${hours}.\n📞 **للتواصل والاستفسار**: واتساب المركز الرسمي: ${phone}.\n🗺️ يمكنك فتح موقع المركز على خرائط Google عبر الرابط في أسفل الموقع.`;
   }
 
   // 4. Community Members count & info
@@ -2248,10 +2239,11 @@ exports.saveApiKey = async (req, res, next) => {
       });
     }
 
-    // Save to settings table
-    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('gemini_api_key', ?)`, [cleanKey]);
+    // Save to settings table encrypted with DATA_ENCRYPTION_KEY
+    const encryptedKey = encryptSecret(cleanKey);
+    await dbRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('gemini_api_key', ?)`, [encryptedKey]);
 
-    // Also update process.env in memory
+    // Also update process.env in memory with plaintext
     process.env.GEMINI_API_KEY = cleanKey;
 
     await writeAuditLog({
