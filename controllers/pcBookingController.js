@@ -70,7 +70,7 @@ async function getPcConfig() {
       { id: 'PC-02', name: 'محطة العمل 02', isMaintenance: false },
       { id: 'PC-03', name: 'محطة العمل 03', isMaintenance: false }
     ],
-    workingHours: { start: '09:00', end: '20:00' },
+    workingHours: { start: '11:00', end: '19:00' },
     allowedDays: [1, 2, 3, 4, 5], // Monday=1 to Friday=5
     sharedSpecs: 'المعالج: Intel Core i7 14th Gen\nكرت الشاشة: NVIDIA GeForce RTX 4070 12GB\nالذاكرة العشوائية: 32GB DDR5 5600MHz High-Speed\nسعة التخزين: 1TB NVMe M.2 SSD فائقة السرعة\nالشاشة: 27 بوصة IPS QHD 165Hz احترافية للتصميم والمونتاج\nالاتصال: خط ألياف ضوئية فائق السرعة مخصص للأبحاث والأعمال',
     maxDurationHours: 11,
@@ -78,20 +78,38 @@ async function getPcConfig() {
   };
 
   try {
+    // 1. Fetch master operating hours dynamically from settingsService or DB
+    let masterStart = '11:00';
+    let masterEnd = '19:00';
+    try {
+      const allSettings = await settingsService.getAllSettings();
+      if (allSettings?.operating_hours) {
+        masterStart = allSettings.operating_hours.openTime || masterStart;
+        masterEnd = allSettings.operating_hours.closeTime || masterEnd;
+      }
+    } catch (e) {
+      const opRow = await dbGet(`SELECT value FROM settings WHERE key = 'operating_hours'`);
+      if (opRow && opRow.value) {
+        const parsedOp = JSON.parse(opRow.value);
+        if (parsedOp.openTime) masterStart = parsedOp.openTime;
+        if (parsedOp.closeTime) masterEnd = parsedOp.closeTime;
+      }
+    }
+
     const row = await dbGet(`SELECT value FROM settings WHERE key = 'pc_workstations_config'`);
     if (row && row.value) {
       const parsed = JSON.parse(row.value);
       const merged = { ...defaultCfg, ...parsed };
-      if (!merged.workingHours || !merged.workingHours.start || !merged.workingHours.end) {
-        merged.workingHours = { start: '09:00', end: '20:00' };
-      }
+      // Always enforce master center operating hours as workingHours
+      merged.workingHours = { start: masterStart, end: masterEnd };
       return merged;
     }
+    defaultCfg.workingHours = { start: masterStart, end: masterEnd };
   } catch (e) {}
   return defaultCfg;
 }
 
-// 6. Helper: Generate Unique Sequential ID (MJR-PC-0001, MJR-PC-0002, ...)
+// 6. Helper: Generate Unique Sequential ID (PC-0001, PC-0002, ...)
 async function generateUniquePcBookingId() {
   try {
     const rows = await dbAll(`SELECT id FROM pc_bookings`);
@@ -109,17 +127,17 @@ async function generateUniquePcBookingId() {
       });
     }
     let nextSeq = maxSeq + 1;
-    let nextId = `MJR-PC-${String(nextSeq).padStart(4, '0')}`;
+    let nextId = `PC-${String(nextSeq).padStart(4, '0')}`;
     let exists = await dbGet(`SELECT id FROM pc_bookings WHERE id = ?`, [nextId]);
     while (exists) {
       nextSeq++;
-      nextId = `MJR-PC-${String(nextSeq).padStart(4, '0')}`;
+      nextId = `PC-${String(nextSeq).padStart(4, '0')}`;
       exists = await dbGet(`SELECT id FROM pc_bookings WHERE id = ?`, [nextId]);
     }
     return nextId;
   } catch (err) {
     console.error('Error generating sequential PC booking ID:', err);
-    return `MJR-PC-${String(Date.now()).slice(-4)}`;
+    return `PC-${String(Date.now()).slice(-4)}`;
   }
 }
 
@@ -277,7 +295,7 @@ exports.createPublicBooking = async (req, res, next) => {
     const cleanPhone = phoneCheck.phone;
 
     // Optional email validation
-    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanEmail = (email || '').replace(/[\u200B-\u200F\uFEFF\u00A0\s]/g, '').trim().toLowerCase();
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ success: false, message: 'صيغة البريد الإلكتروني غير صحيحة' });
     }
@@ -512,6 +530,36 @@ exports.getAdminPcBookings = async (req, res, next) => {
 
     query += ` ORDER BY booking_date DESC, start_time DESC`;
     const bookings = await dbAll(query, params);
+
+    // Enrich with Majarra Community Member Code (matched by phone last 10 digits or email)
+    try {
+      const members = await dbAll(`SELECT member_id, full_name, phone, email, status FROM community_members`);
+      const phoneMap = new Map();
+      const emailMap = new Map();
+      const normPhone10 = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+
+      (members || []).forEach(m => {
+        const p10 = normPhone10(m.phone);
+        if (p10.length >= 9) phoneMap.set(p10, m);
+        const em = String(m.email || '').trim().toLowerCase();
+        if (em) emailMap.set(em, m);
+      });
+
+      bookings.forEach(b => {
+        const p10 = normPhone10(b.whatsapp_number);
+        const em = String(b.email || '').trim().toLowerCase();
+        const matched = (p10.length >= 9 && phoneMap.get(p10)) || (em && emailMap.get(em)) || null;
+        if (matched) {
+          b.member_code = matched.member_id || null;
+          b.member_status = matched.status || null;
+          b.member_full_name = matched.full_name || null;
+        } else {
+          b.member_code = null;
+        }
+      });
+    } catch (memberErr) {
+      console.warn('[PC Bookings] Member lookup skipped:', memberErr.message);
+    }
 
     // Compute Summary Statistics
     const { date: todayDate } = getCurrentIstanbulTime();

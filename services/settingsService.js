@@ -341,6 +341,13 @@ async function getAllSettings() {
     merged.adminInstagram = merged.contact_config.instagramUrl;
     merged.adminFacebook = merged.contact_config.facebookUrl || '';
 
+    // Enforce master operating hours synchronization across PC workstations and site
+    if (merged.operating_hours && merged.pc_workstations_config) {
+      if (!merged.pc_workstations_config.workingHours) merged.pc_workstations_config.workingHours = {};
+      if (merged.operating_hours.openTime) merged.pc_workstations_config.workingHours.start = merged.operating_hours.openTime;
+      if (merged.operating_hours.closeTime) merged.pc_workstations_config.workingHours.end = merged.operating_hours.closeTime;
+    }
+
     // Cache in memory
     cachedSettings = merged;
     return cachedSettings;
@@ -448,8 +455,25 @@ async function updateSettingGroup(groupKey, partialData, actorEmail = 'admin') {
       }
     }
 
-    if (groupKey === 'operating_hours' && cleanData.statusMode) {
-      await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('center_status_mode', ?)`, [cleanData.statusMode]);
+    if (groupKey === 'operating_hours') {
+      if (cleanData.statusMode) {
+        await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('center_status_mode', ?)`, [cleanData.statusMode]);
+      }
+      if (cleanData.openTime || cleanData.closeTime) {
+        try {
+          const pcRow = await txGet(`SELECT value FROM settings WHERE key = 'pc_workstations_config'`);
+          let pcVal = {};
+          if (pcRow && pcRow.value) {
+            try { pcVal = JSON.parse(pcRow.value); } catch (e) {}
+          }
+          if (!pcVal.workingHours) pcVal.workingHours = {};
+          if (cleanData.openTime) pcVal.workingHours.start = cleanData.openTime;
+          if (cleanData.closeTime) pcVal.workingHours.end = cleanData.closeTime;
+          await txRun(`INSERT OR REPLACE INTO settings (key, value) VALUES ('pc_workstations_config', ?)`, [JSON.stringify(pcVal)]);
+        } catch (e) {
+          console.warn('Failed to auto-sync pc_workstations_config on operating_hours update:', e.message);
+        }
+      }
     }
   });
 
@@ -577,33 +601,37 @@ async function getPublicSettingsPayload() {
 
 // ── 6. ATOMIC SEQUENTIAL BOOKING ID GENERATOR (ZERO COLLISION) ──
 async function getNextBookingId(customPrefix) {
-  const currentYear = new Date().getFullYear();
   const all = await getAllSettings();
   const prefix = (customPrefix || (all.booking_policy && all.booking_policy.bookingIdPrefix) || 'MJR').trim().toUpperCase();
 
   return await dbTransaction(async ({ dbGet: txGet, dbRun: txRun }) => {
-    // 1. Ensure sequence record exists for this prefix & year
+    // 1. Ensure sequence record exists for this prefix (year 0 represents non-year-scoped sequences)
     await txRun(`
       INSERT INTO booking_sequences (prefix, year, last_seq)
-      VALUES (?, ?, 0)
+      VALUES (?, 0, 0)
       ON CONFLICT(prefix, year) DO NOTHING
-    `, [prefix, currentYear]);
+    `, [prefix]);
 
-    // 2. Fetch last seq
-    const row = await txGet(`SELECT last_seq FROM booking_sequences WHERE prefix = ? AND year = ?`, [prefix, currentYear]);
-    let nextVal = (row ? row.last_seq : 0) + 1;
+    // 2. Fetch last seq (highest sequence across any existing year or year 0)
+    const row = await txGet(`SELECT MAX(last_seq) as max_seq FROM booking_sequences WHERE prefix = ?`, [prefix]);
+    let nextVal = (row && row.max_seq ? row.max_seq : 0) + 1;
 
     // 3. Guarantee uniqueness against any existing records in bookings table
-    let candidateId = `${prefix}-${currentYear}-${String(nextVal).padStart(4, '0')}`;
-    let exists = await txGet(`SELECT id FROM bookings WHERE id = ?`, [candidateId]);
+    // Generates sleek, compact format: MJR-0001, MJR-0002...
+    let candidateId = `${prefix}-${String(nextVal).padStart(4, '0')}`;
+    let exists = await txGet(`SELECT id FROM bookings WHERE id = ? OR id = ?`, [candidateId, `${prefix}-2026-${String(nextVal).padStart(4, '0')}`]);
     while (exists) {
       nextVal++;
-      candidateId = `${prefix}-${currentYear}-${String(nextVal).padStart(4, '0')}`;
-      exists = await txGet(`SELECT id FROM bookings WHERE id = ?`, [candidateId]);
+      candidateId = `${prefix}-${String(nextVal).padStart(4, '0')}`;
+      exists = await txGet(`SELECT id FROM bookings WHERE id = ? OR id = ?`, [candidateId, `${prefix}-2026-${String(nextVal).padStart(4, '0')}`]);
     }
 
     // 4. Update sequence counter atomically
-    await txRun(`UPDATE booking_sequences SET last_seq = ? WHERE prefix = ? AND year = ?`, [nextVal, prefix, currentYear]);
+    await txRun(`
+      INSERT INTO booking_sequences (prefix, year, last_seq)
+      VALUES (?, 0, ?)
+      ON CONFLICT(prefix, year) DO UPDATE SET last_seq = excluded.last_seq
+    `, [prefix, nextVal]);
 
     return candidateId;
   });

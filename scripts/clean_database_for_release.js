@@ -286,17 +286,6 @@ async function cleanSingleDatabase(targetPath, dbLabel) {
         name = 'محمد نور غشيم (Nur Beik)';
     `, [ownerPasswordHash]);
 
-    // Insert or update nour@majarra.center
-    await runSql(db, `
-      INSERT INTO admin_users (name, email, password, role, is_active, is_owner, ui_hidden)
-      VALUES ('محمد نور غشيم (Nur Beik)', 'nour@majarra.center', ?, 'superadmin', 1, 1, 0)
-      ON CONFLICT(email) DO UPDATE SET 
-        role = 'superadmin',
-        is_owner = 1,
-        is_active = 1,
-        name = 'محمد نور غشيم (Nur Beik)';
-    `, [ownerPasswordHash]);
-
     // 16. Reset sqlite_sequence for purged tables
     await runSql(db, `
       DELETE FROM sqlite_sequence 

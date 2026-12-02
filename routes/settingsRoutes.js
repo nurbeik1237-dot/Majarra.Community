@@ -33,6 +33,7 @@ router.put('/booking-fields', requireModulePermission(['settings', 'halls'], 'ed
 router.put('/recurring-coordination', requireModulePermission(['settings', 'halls'], 'edit'), settingsController.updateRecurringCoordination);
 router.put('/packages', requireModulePermission('halls', 'edit'), settingsController.updatePackagesConfig);
 router.put('/site-info', requireModulePermission('settings', 'edit'), settingsController.updateSiteConfig);
+router.put('/operating-hours', requireModulePermission('settings', 'edit'), settingsController.updateOperatingHours);
 router.put('/policies', requireModulePermission('settings', 'edit'), settingsController.updatePoliciesConfig);
 router.put('/forms', requireModulePermission('events', 'edit'), settingsController.updateFormsConfig);
 router.put('/pins', requireModulePermission('settings', 'edit'), settingsController.updatePins);

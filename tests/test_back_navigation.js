@@ -80,7 +80,7 @@ const puppeteer = require('puppeteer');
       const res = await fetch('/api/public/calendar-events');
       return res.json();
     });
-    const testBookingId = 'MJR-1042'; // Built-in seed booking ID (unified format)
+    const testBookingId = (bookingsRes && bookingsRes.data && bookingsRes.data[0] && bookingsRes.data[0].id) || 'MJR-2026-0001';
 
     await page.goto(`http://localhost:3000/voucher/${testBookingId}?admin=1&from=admin`, { waitUntil: 'networkidle2' });
 
@@ -133,7 +133,12 @@ const puppeteer = require('puppeteer');
       sessionStorage.clear();
     });
 
-    await page.goto(`http://localhost:3000/voucher/${testBookingId}?from=public`, { waitUntil: 'networkidle2' });
+    const trackRes = await page.evaluate(async (bId) => {
+      const res = await fetch(`/api/bookings/track/${bId}`);
+      return res.json();
+    }, testBookingId);
+    const rToken = (trackRes && trackRes.booking && trackRes.booking.receipt_token) ? trackRes.booking.receipt_token : '';
+    await page.goto(`http://localhost:3000/voucher/${testBookingId}?from=public${rToken ? '&token=' + rToken : ''}`, { waitUntil: 'networkidle2' });
     const publicBackBtn = await page.$('#btnVoucherBack');
     const publicBackHref = await page.evaluate(el => el.getAttribute('href'), publicBackBtn);
     console.log(`✓ Public Voucher Back button href: "${publicBackHref}"`);

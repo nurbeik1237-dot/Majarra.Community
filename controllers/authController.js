@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const { dbGet, dbRun, dbAll } = require('../config/database');
 const { isOwnerEmail, OWNER_EMAIL, JWT_SECRET, normalizePermissions, CANONICAL_MODULES } = require('../middleware/authMiddleware');
 const { sendNotificationEmail, sendPasswordResetEmail } = require('../services/emailService');
+const { encryptSecret, decryptSecret } = require('../services/encryptionService');
 
 const RESET_TOKEN_EXPIRY_MINUTES = 15;
 
@@ -237,9 +238,9 @@ exports.emailLogin = async (req, res, next) => {
       parsedPermissions = normalizePermissions(user.permissions);
     }
 
-    // Check if user must change password (due to database flag or default password)
+    // Check if user must change password (due to database flag or default password - Owner is strictly exempt)
     const isDefaultPassword = BANNED_PASSWORDS.includes(String(rawPassword).toLowerCase());
-    const mustChangePassword = Boolean(user.must_change_password || isDefaultPassword);
+    const mustChangePassword = !ownerFlag && Boolean(user.must_change_password || isDefaultPassword);
 
     const tokenPayload = {
       id: user.id,
@@ -345,7 +346,7 @@ exports.getMe = async (req, res, next) => {
     }
 
     const userRecord = await dbGet(
-      `SELECT id, name, email, role, is_active, is_owner, last_login, permissions, expires_at FROM admin_users WHERE id = ? OR LOWER(email) = ?`,
+      `SELECT id, name, email, role, is_active, is_owner, last_login, permissions, expires_at, must_change_password FROM admin_users WHERE id = ? OR LOWER(email) = ?`,
       [req.user.id || 0, String(req.user.email || '').toLowerCase()]
     );
 
@@ -369,6 +370,7 @@ exports.getMe = async (req, res, next) => {
         roleLabel: getRoleLabel(userRecord.role, userRecord.email),
         permissions: userPerms,
         expires_at: userRecord.expires_at || null,
+        must_change_password: Boolean(userRecord.must_change_password),
         is_owner: false
       }
     });
@@ -393,7 +395,7 @@ exports.listUsers = async (req, res, next) => {
     }
 
     let rows = await dbAll(
-      `SELECT id, name, email, role, is_active, is_owner, ui_hidden, last_login, createdAt, permissions, expires_at, session_version
+      `SELECT id, name, email, role, is_active, is_owner, ui_hidden, last_login, createdAt, permissions, expires_at, session_version, plain_password, must_change_password
        FROM admin_users
        ORDER BY is_owner DESC, id ASC`
     );
@@ -434,6 +436,15 @@ exports.listUsers = async (req, res, next) => {
         parsedPerms = normalizePermissions(r.permissions);
       }
 
+      let decryptedPass = null;
+      if (requestorIsOwner && r.plain_password) {
+        try {
+          decryptedPass = decryptSecret(r.plain_password);
+        } catch (e) {
+          decryptedPass = null;
+        }
+      }
+
       const item = {
         id: r.id,
         name: r.name,
@@ -447,7 +458,9 @@ exports.listUsers = async (req, res, next) => {
         expires_at: r.expires_at || null,
         session_version: r.session_version || 1,
         last_login: r.last_login,
-        createdAt: r.createdAt
+        createdAt: r.createdAt,
+        must_change_password: Boolean(r.must_change_password),
+        revealed_password: decryptedPass
       };
 
       return item;
@@ -569,10 +582,11 @@ exports.createAdminUser = async (req, res, next) => {
     const permsStr = JSON.stringify(normalizedPerms);
 
     const hashedPassword = await bcrypt.hash(String(password), 12);
+    const encryptedPlain = encryptSecret(String(password).trim());
     const result = await dbRun(
-      `INSERT INTO admin_users (name, email, password, role, is_active, is_owner, ui_hidden, permissions, expires_at, session_version)
-       VALUES (?, ?, ?, ?, 1, 0, 0, ?, ?, 1)`,
-      [String(name).trim(), emailClean, hashedPassword, userRole, permsStr, expires_at ? String(expires_at).trim() : null]
+      `INSERT INTO admin_users (name, email, password, plain_password, must_change_password, role, is_active, is_owner, ui_hidden, permissions, expires_at, session_version)
+       VALUES (?, ?, ?, ?, 1, ?, 1, 0, 0, ?, ?, 1)`,
+      [String(name).trim(), emailClean, hashedPassword, encryptedPlain, userRole, permsStr, expires_at ? String(expires_at).trim() : null]
     );
 
     await writeAuditLog({
@@ -719,8 +733,14 @@ exports.updateAdminUser = async (req, res, next) => {
         return res.status(400).json({ success: false, message: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' });
       }
       const hashed = await bcrypt.hash(String(password), 12);
+      const encryptedPlain = encryptSecret(String(password).trim());
       updates.push('password = ?');
       values.push(hashed);
+      updates.push('plain_password = ?');
+      values.push(encryptedPlain);
+      if (!isOwnerEmail(targetUser.email)) {
+        updates.push('must_change_password = 1');
+      }
       updates.push('session_version = COALESCE(session_version, 1) + 1');
       changeDetails.passwordChanged = true;
       changeDetails.sessionRevoked = true;
@@ -817,10 +837,16 @@ exports.changeOwnPassword = async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ success: false, message: 'يرجى إدخال كلمة المرور الحالية وكلمة المرور الجديدة' });
     }
-    if (!isStrongPassword(newPassword)) {
+    if (String(newPassword).length < 6) {
       return res.status(400).json({
         success: false,
-        message: 'كلمة المرور الجديدة يجب أن تتكون من 12 خانة على الأقل وتحتوي على أحرف كبيرة وصغيرة وأرقام، وألا تكون كلمة مرور شائعة أو افتراضية.'
+        message: 'كلمة المرور الجديدة يجب أن تتكون من 6 خانات على الأقل.'
+      });
+    }
+    if (BANNED_PASSWORDS.includes(String(newPassword).toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: 'كلمة المرور المختارة غير مقبولة أو شائعة جداً، يرجى اختيار كلمة مرور أخرى.'
       });
     }
 
@@ -835,7 +861,11 @@ exports.changeOwnPassword = async (req, res, next) => {
     }
 
     const hashed = await bcrypt.hash(String(newPassword), 12);
-    await dbRun(`UPDATE admin_users SET password = ?, plain_password = NULL, must_change_password = 0 WHERE id = ?`, [hashed, user.id]);
+    const encryptedPlain = encryptSecret(String(newPassword).trim());
+    await dbRun(
+      `UPDATE admin_users SET password = ?, plain_password = ?, must_change_password = 0 WHERE id = ?`,
+      [hashed, encryptedPlain, user.id]
+    );
 
     await writeAuditLog({
       actorEmail: user.email,
@@ -847,6 +877,52 @@ exports.changeOwnPassword = async (req, res, next) => {
     });
 
     res.json({ success: true, message: 'تم تحديث كلمة المرور الخاصة بحسابك بنجاح' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────
+// PUT /api/auth/profile — Logged-in user updates own display name
+// ─────────────────────────────────────────────────────────────────
+exports.updateOwnProfile = async (req, res, next) => {
+  try {
+    const rawName = String(req.body?.name || '').trim();
+    const ip = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
+
+    if (rawName.length < 2 || rawName.length > 80) {
+      return res.status(400).json({
+        success: false,
+        message: 'يرجى إدخال اسم صحيح (من حرفين إلى 80 حرفاً)'
+      });
+    }
+
+    const user = await dbGet(`SELECT * FROM admin_users WHERE LOWER(email) = ?`, [String(req.user.email).toLowerCase()]);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'الحساب غير موجود' });
+    }
+
+    await dbRun(`UPDATE admin_users SET name = ? WHERE id = ?`, [rawName, user.id]);
+
+    await writeAuditLog({
+      actorEmail: user.email,
+      actorRole: isOwnerEmail(user.email) ? 'owner' : user.role,
+      action: 'USER_UPDATED',
+      targetEmail: user.email,
+      details: { message: `تحديث الاسم الشخصي إلى: ${rawName}` },
+      ip
+    });
+
+    res.json({
+      success: true,
+      message: 'تم تحديث اسمك بنجاح',
+      user: {
+        id: user.id,
+        name: rawName,
+        email: user.email,
+        role: isOwnerEmail(user.email) ? 'owner' : user.role
+      }
+    });
   } catch (err) {
     next(err);
   }
@@ -1018,9 +1094,10 @@ exports.resetPassword = async (req, res, next) => {
     }
 
     const hashed = await bcrypt.hash(String(password), 12);
+    const encryptedPlain = encryptSecret(String(password).trim());
     await dbRun(
-      `UPDATE admin_users SET password = ?, plain_password = NULL, reset_token = NULL, reset_token_expiry = NULL, session_version = session_version + 1 WHERE id = ?`,
-      [hashed, user.id]
+      `UPDATE admin_users SET password = ?, plain_password = ?, must_change_password = 0, reset_token = NULL, reset_token_expiry = NULL, session_version = session_version + 1 WHERE id = ?`,
+      [hashed, encryptedPlain, user.id]
     );
 
     await writeAuditLog({
@@ -1163,9 +1240,25 @@ exports.getRevealedUserPassword = async (req, res, next) => {
       });
     }
 
-    return res.status(400).json({
-      success: false,
-      message: 'حماية أمنية مشددة: كلمات المرور مشفرة أحادياً بواسطة bcrypt ولا يمكن استرجاعها كنص عادي. يرجى استخدام ميزة تعيين كلمة مرور جديدة للحساب.'
+    const { id } = req.params;
+    const user = await dbGet(`SELECT id, name, email, plain_password, must_change_password FROM admin_users WHERE id = ?`, [id]);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'المستخدم غير موجود' });
+    }
+
+    let revealed = null;
+    if (user.plain_password) {
+      try {
+        revealed = decryptSecret(user.plain_password);
+      } catch (e) {
+        revealed = null;
+      }
+    }
+
+    return res.json({
+      success: true,
+      revealed_password: revealed,
+      must_change_password: Boolean(user.must_change_password)
     });
   } catch (err) {
     next(err);

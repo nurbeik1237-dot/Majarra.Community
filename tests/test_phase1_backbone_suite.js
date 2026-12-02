@@ -190,6 +190,15 @@ async function runPhase1Suite() {
       assert.strictEqual(afterRows[i].key, initialRows[i].key);
       assert.strictEqual(afterRows[i].version, initialRows[i].version);
     }
+
+    // Teardown: ensure clean production tagline
+    await makeRequest('PUT', '/api/admin/settings/group/site_config', {
+      'Authorization': `Bearer ${adminToken}`
+    }, {
+      tagline: 'بوابة حجز القاعات والفعاليات والمساحات الإبداعية',
+      announcementBanner: '',
+      announcementEnabled: false
+    });
   });
 
   console.log(`\n🎉 ALL ${passed}/${total} PHASE 1 BACKBONE TESTS PASSED WITH 100% SUCCESS!\n`);

@@ -28,7 +28,7 @@ router.get('/events/:id/details', requireModulePermission('events', 'view'), boo
 router.post('/events', requireModulePermission('events', 'edit'), bookingController.createEventAdmin);
 router.post('/events/create', requireModulePermission('events', 'edit'), bookingController.createEventAdmin);
 router.put('/events/:id', requireModulePermission('events', 'edit'), bookingController.updateEventAdmin);
-router.delete('/events/:id', requireModulePermission('events', 'edit'), bookingController.deleteEventAdmin);
+router.delete('/events/:id', requireModulePermission(['events', 'archive'], 'edit'), bookingController.deleteEventAdmin);
 
 // ── Archive Registrations (Digital Archive Module):
 router.get('/events/:id/export', requireModulePermission('archive', 'view'), bookingController.exportEventRegistrationsCSV);

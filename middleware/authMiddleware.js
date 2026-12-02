@@ -25,7 +25,7 @@ const JWT_SECRET = getJwtSecret();
 
 // Hardcoded owner email — immune from deletion/deactivation
 const OWNER_EMAIL = 'nur.beik1237@gmail.com';
-const OWNER_EMAILS = ['nur.beik1237@gmail.com', 'nour@majarra.center'];
+const OWNER_EMAILS = ['nur.beik1237@gmail.com'];
 
 // Role hierarchy weights
 const ROLE_WEIGHTS = {

@@ -261,6 +261,13 @@ exports.getSettings = async (req, res, next) => {
       }
     });
 
+    const opHoursConfig = await getJsonSetting('operating_hours', {
+      openTime: '11:00',
+      closeTime: '19:00',
+      workingHoursTextAr: 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً',
+      statusMode: 'auto'
+    });
+
     const phoneRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_phone'`);
     const emailRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_email'`);
     const instaRow = await dbGet(`SELECT value FROM settings WHERE key = 'admin_instagram'`);
@@ -281,7 +288,14 @@ exports.getSettings = async (req, res, next) => {
           useDefaultPhone: false,
           whatsappText: 'مرحباً، أود التنسيق لحجز جلسات متعددة/دورية في مركز مجرة.'
         }),
-        site: siteConfig,
+        site: {
+          ...siteConfig,
+          openTime: opHoursConfig.openTime || '11:00',
+          closeTime: opHoursConfig.closeTime || '19:00',
+          workingHours: opHoursConfig.workingHoursTextAr || siteConfig.workingHours || 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً',
+          statusMode: opHoursConfig.statusMode || 'auto'
+        },
+        operatingHours: opHoursConfig,
         policies: policiesConfig,
         forms: formsConfig,
         adminPhone: phoneRow ? phoneRow.value : '+90 501 647 72 28',
@@ -403,22 +417,54 @@ exports.updateSiteConfig = async (req, res, next) => {
     const actorEmail = req.user ? req.user.email : 'admin';
     await settingsService.updateSettingGroup('site_config', site, actorEmail);
     if (site.operatingHours || site.workingHours || site.openTime || site.closeTime || site.statusMode) {
-      await settingsService.updateSettingGroup('operating_hours', {
-        openTime: site.openTime,
-        closeTime: site.closeTime,
-        workingHoursTextAr: site.workingHours || site.workingHoursTextAr,
-        statusMode: site.statusMode
-      }, actorEmail);
+      const opUpdates = {};
+      if (site.openTime) opUpdates.openTime = site.openTime;
+      if (site.closeTime) opUpdates.closeTime = site.closeTime;
+      if (site.workingHours || site.workingHoursTextAr) opUpdates.workingHoursTextAr = site.workingHours || site.workingHoursTextAr;
+      if (site.statusMode) opUpdates.statusMode = site.statusMode;
+      if (Object.keys(opUpdates).length > 0) {
+        await settingsService.updateSettingGroup('operating_hours', opUpdates, actorEmail);
+      }
     }
 
     await writeAuditLog({
       actorEmail,
       actorRole: req.user ? req.user.role : 'superadmin',
       action: 'SETTINGS_UPDATED',
-      details: { section: 'هوية الموقع وشريط الإعلانات' },
+      details: { section: 'هوية الموقع وساعات العمل والتشغيل' },
       ip: req.ip
     });
-    res.json({ success: true, message: 'تم حفظ وتحديث هوية ومعلومات شريط الإعلان في الموقع بنجاح', version: settingsService.getVersion() });
+    res.json({ success: true, message: 'تم حفظ وتحديث هوية وساعات عمل المركز بنجاح', version: settingsService.getVersion() });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
+    next(err);
+  }
+};
+
+// PUT /api/admin/settings/operating-hours - Update operating hours specifically
+exports.updateOperatingHours = async (req, res, next) => {
+  try {
+    const { openTime, closeTime, statusMode, workingHours, workingHoursTextAr } = req.body || {};
+    const actorEmail = req.user ? req.user.email : 'admin';
+    const opUpdates = {};
+    if (openTime) opUpdates.openTime = openTime;
+    if (closeTime) opUpdates.closeTime = closeTime;
+    if (statusMode) opUpdates.statusMode = statusMode;
+    if (workingHours || workingHoursTextAr) opUpdates.workingHoursTextAr = workingHours || workingHoursTextAr;
+
+    if (Object.keys(opUpdates).length > 0) {
+      await settingsService.updateSettingGroup('operating_hours', opUpdates, actorEmail);
+    }
+    await writeAuditLog({
+      actorEmail,
+      actorRole: req.user ? req.user.role : 'superadmin',
+      action: 'SETTINGS_UPDATED',
+      details: { section: 'تحديث ساعات ومواعيد تشغيل المركز' },
+      ip: req.ip
+    });
+    res.json({ success: true, message: 'تم حفظ وتحديث مواعيد وساعات عمل المركز بنجاح', version: settingsService.getVersion() });
   } catch (err) {
     if (err.statusCode) {
       return res.status(err.statusCode).json({ success: false, message: err.message });

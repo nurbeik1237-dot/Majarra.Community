@@ -238,6 +238,154 @@
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
     }
 
+    /* Advanced Question Settings Drawer */
+    .q-advanced-drawer {
+      background: rgba(11, 17, 32, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .q-adv-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .q-adv-meta-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .q-adv-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .q-adv-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #94a3b8;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .q-advanced-drawer .input-field {
+      height: 38px;
+      padding: 0 12px;
+      font-size: 0.83rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      color: #f8fafc;
+      box-sizing: border-box;
+      color-scheme: dark;
+    }
+
+    .q-advanced-drawer .input-field::placeholder {
+      color: #64748b;
+    }
+
+    .q-advanced-drawer select.input-field {
+      padding-right: 12px;
+      padding-left: 28px;
+      cursor: pointer;
+    }
+
+    .q-advanced-drawer textarea.input-field {
+      height: auto;
+      min-height: 68px;
+      padding: 10px 12px;
+      line-height: 1.5;
+    }
+
+    .q-advanced-drawer input[type="number"]::-webkit-outer-spin-button,
+    .q-advanced-drawer input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .q-advanced-drawer input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .q-cond-wrapper {
+      margin-top: 2px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.14);
+    }
+
+    .q-cond-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(99, 102, 241, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.16);
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      cursor: pointer;
+      margin: 0;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .q-cond-toggle-row:hover {
+      background: rgba(99, 102, 241, 0.11);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .q-cond-toggle-row input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(129, 140, 248, 0.55);
+      background: rgba(15, 23, 42, 0.9);
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      transition: all 0.15s ease;
+      margin: 0;
+    }
+
+    .q-cond-toggle-row input[type="checkbox"]:checked {
+      background: #6366f1;
+      border-color: #818cf8;
+    }
+
+    .q-cond-toggle-row input[type="checkbox"]:checked::after {
+      content: "✓";
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    @media (max-width: 640px) {
+      .q-adv-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Question Cards */
     .question-card {
       background: rgba(15, 23, 42, 0.75);
@@ -350,9 +498,9 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: transparent !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
+      background: rgba(11, 15, 25, 0.62) !important;
+      backdrop-filter: blur(5px) !important;
+      -webkit-backdrop-filter: blur(5px) !important;
       z-index: 999;
       display: none;
       align-items: center;
@@ -482,6 +630,68 @@
       margin: 0 4px !important;
       user-select: none !important;
     }
+
+    /* Responsive Mobile Rules (Prevent Horizontal Blowout) */
+    @media (max-width: 900px) {
+      .app-header {
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        gap: 10px;
+      }
+      .brand-section {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .forms-tabs {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start;
+        padding: 4px;
+        scrollbar-width: none;
+      }
+      .forms-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .tab-btn {
+        white-space: nowrap;
+        font-size: 0.78rem;
+        padding: 6px 10px;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .header-actions::-webkit-scrollbar {
+        display: none;
+      }
+      .header-actions .btn {
+        flex: 1;
+        justify-content: center;
+        font-size: 0.78rem;
+        padding: 6px 10px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .workspace-layout {
+        padding: 0 10px;
+      }
+      .panel-card {
+        padding: 16px 14px;
+        border-radius: 16px;
+      }
+      .floating-toolbar {
+        flex-wrap: wrap;
+        gap: 8px;
+        top: 10px;
+      }
+      .brand-name {
+        font-size: 0.88rem;
+      }
+    }
   </style>
 </head>
 <body>
@@ -496,8 +706,8 @@
       <span class="majarra-back-sep">/</span>
       <img src="assets/majarra_official_icon.png" alt="Logo" class="brand-logo" onerror="this.onerror=null; this.src='assets/majarra_logo_icon.png';">
       <div class="brand-title-box">
-        <span class="brand-name">استوديو نماذج مجرّة <span style="background: linear-gradient(135deg,#10b981,#059669); color: #ffffff; padding: 2px 8px; border-radius: 20px; font-size: 0.72rem;">ULTRA PRO</span></span>
-        <span class="brand-subtitle">Next-Gen Dynamic Forms System</span>
+        <span class="brand-name">استوديو النماذج التفاعلية</span>
+        <span class="brand-subtitle" style="color: #94a3b8; font-size: 0.74rem; font-weight: 600;">مركز مجرّة المجتمعي</span>
       </div>
     </div>
 
@@ -535,61 +745,61 @@
       <div id="tab-content-editor" style="display: flex; flex-direction: column; gap: 20px;">
         
         <div class="floating-toolbar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <div style="font-weight: 800; color: var(--brand-purple); font-size: 0.92rem; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> أدوات النمذجة المتقدمة
+          <div style="font-weight: 800; color: #ffffff; font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-list-check" style="color: #a855f7;"></i> حقول وأسئلة الاستمارة
           </div>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-            <button type="button" class="btn btn-secondary" onclick="addQuestionCard()" style="padding: 7px 14px; font-size: 0.82rem; background: rgba(99,102,241,0.2); color: #a5b4fc; border-color: rgba(99,102,241,0.4);">
-              <i class="fa-solid fa-plus-circle"></i> + سؤال جديد
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button type="button" class="btn btn-secondary" onclick="addQuestionCard()" style="padding: 7px 14px; font-size: 0.82rem; background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(79,70,229,0.35)); color: #c7d2fe; border-color: rgba(99,102,241,0.45);">
+              <i class="fa-solid fa-plus"></i> سؤال جديد
             </button>
-            <button type="button" class="btn btn-secondary" onclick="insertStandardPersonalPreset()" style="padding: 7px 14px; font-size: 0.82rem; background: linear-gradient(135deg, rgba(16,185,129,0.25), rgba(5,150,105,0.25)); color: #34d399; border-color: rgba(16,185,129,0.4);" title="إضافة قسم البيانات الشخصية والجنسية المعتمدة">
-              <i class="fa-solid fa-id-card"></i> + قسم البيانات الشخصية والجنسية
+            <button type="button" class="btn btn-secondary" onclick="insertStandardPersonalPreset()" style="padding: 7px 14px; font-size: 0.82rem; background: rgba(16,185,129,0.12); color: #34d399; border-color: rgba(16,185,129,0.3);" title="إضافة قسم البيانات الشخصية والجنسية المعتمدة">
+              <i class="fa-solid fa-id-card"></i> + بيانات شخصية جاهزة
             </button>
-            <button type="button" class="btn btn-secondary" onclick="clearAllQuestions()" style="padding: 7px 14px; font-size: 0.82rem; background: rgba(244,63,94,0.15); color: #fda4af; border-color: rgba(244,63,94,0.3);" title="مسح جميع الحقول من الشاشة">
-              <i class="fa-solid fa-trash-can"></i> مسح الكل
+            <button type="button" class="btn btn-secondary" onclick="clearAllQuestions()" style="padding: 7px 12px; font-size: 0.80rem; background: transparent; color: #f43f5e; border-color: rgba(244,63,94,0.25);" title="مسح جميع الحقول من الشاشة">
+              <i class="fa-regular fa-trash-can"></i> مسح الكل
             </button>
           </div>
         </div>
 
         <!-- Form Title Header Card -->
-        <div style="background: rgba(15,23,42,0.85); border: 1px solid var(--border-color); border-top: 6px solid var(--border-active); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+        <div style="background: rgba(15,23,42,0.85); border: 1px solid var(--border-color); border-top: 4px solid var(--border-active); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
           <input type="hidden" id="form-db-id" value="">
           
           <div>
             <label style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; display: block;">عنوان الاستمارة / الفعالية *</label>
-            <input type="text" id="form-title" class="input-field" placeholder="مثال: ورشة صناعة المحتوى الإبداعي - نادي رويّة" style="font-size: 1.25rem; font-weight: 900; color: #ffffff;" oninput="onFormTitleInput(this.value); updateLivePreview();" required>
+            <input type="text" id="form-title" class="input-field" placeholder="مثال: ورشة صناعة المحتوى الإبداعي - نادي رويّة" style="font-size: 1.2rem; font-weight: 900; color: #ffffff;" oninput="onFormTitleInput(this.value); updateLivePreview();" required>
           </div>
 
           <div>
             <label style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; display: block;">رابط التسجيل المختصر (Slug) *</label>
             <div style="display: flex; align-items: center; background: rgba(15,23,42,0.8); border: 1px solid var(--border-color); border-radius: 12px; padding: 0 14px;">
-              <span style="color: var(--brand-purple); font-weight: 800; font-size: 0.85rem;" dir="ltr">.../e/</span>
-              <input type="text" id="form-slug" class="input-field" style="border: none; background: transparent;" placeholder="rawya-workshop" dir="ltr" oninput="updateLivePreview()" required>
+              <span style="color: #a855f7; font-weight: 700; font-size: 0.85rem; white-space: nowrap; flex-shrink: 0; user-select: none;" dir="ltr">majarra.center/e/</span>
+              <input type="text" id="form-slug" class="input-field" style="border: none; background: transparent; padding-right: 6px;" placeholder="workshop-slug" dir="ltr" oninput="updateLivePreview()" required>
             </div>
           </div>
 
           <div>
             <label style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; display: block;">وصف الاستمارة والمعلومات التوضيحية للزوار</label>
-            <textarea id="form-desc" class="input-field" placeholder="اكتب هنا تفاصيل ومواعيد وملاحظات الفعالية..." style="min-height: 80px; resize: vertical;" oninput="updateLivePreview()"></textarea>
+            <textarea id="form-desc" class="input-field" placeholder="اكتب هنا تفاصيل ومواعيد وملاحظات الفعالية..." style="min-height: 75px; resize: vertical;" oninput="updateLivePreview()"></textarea>
           </div>
         </div>
 
         <!-- Questions Dynamic List Container -->
         <div id="questions-list-container" style="display: flex; flex-direction: column; gap: 16px;"></div>
 
-        <!-- Sticky Questions Bottom Action Bar -->
-        <div id="questions-bottom-bar" style="background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border-color); border-radius: 18px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin-top: 10px; position: sticky; bottom: 15px; z-index: 60; backdrop-filter: blur(14px);">
+        <!-- Questions Bottom Action Bar -->
+        <div id="questions-bottom-bar" style="background: rgba(15, 23, 42, 0.6); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px;">
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <button type="button" class="btn btn-secondary" onclick="addQuestionCard()" style="padding: 10px 20px; font-size: 0.92rem; font-weight: 800; background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(79,70,229,0.35)); color: #c7d2fe; border: 1px solid rgba(99,102,241,0.5); border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
-              <i class="fa-solid fa-plus-circle" style="font-size: 1.1rem; color: #818cf8;"></i> + إضافة سؤال جديد
+            <button type="button" class="btn btn-secondary" onclick="addQuestionCard()" style="padding: 8px 18px; font-size: 0.86rem; font-weight: 800; background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(79,70,229,0.35)); color: #c7d2fe; border: 1px solid rgba(99,102,241,0.5); border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-plus"></i> إضافة سؤال جديد
             </button>
-            <span id="questions-count-badge" style="font-size: 0.82rem; font-weight: 700; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 7px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);">
+            <span id="questions-count-badge" style="font-size: 0.80rem; font-weight: 700; color: #94a3b8; background: rgba(255,255,255,0.06); padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">
               0 أسئلة
             </span>
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px;">
-            <button type="button" onclick="saveFormStudio()" class="btn btn-emerald" id="bottom-save-btn" style="padding: 10px 24px; font-size: 0.95rem; font-weight: 850; border-radius: 12px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 18px rgba(16,185,129,0.45); cursor: pointer;">
+            <button type="button" onclick="saveFormStudio()" class="btn btn-emerald" id="bottom-save-btn" style="padding: 8px 20px; font-size: 0.88rem; font-weight: 800; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
               <i class="fa-solid fa-cloud-arrow-up"></i> حفظ ونشر النموذج
             </button>
           </div>
@@ -777,13 +987,25 @@
     let selectedTheme = 'indigo';
 
     function goBackToPreviousPage() {
+      try {
+        if (window.opener && !window.opener.closed) {
+          try { window.opener.focus(); } catch (e) {}
+          window.close();
+          setTimeout(() => {
+            if (!window.closed) window.location.href = 'admin.html?sub=dynamicEvents';
+          }, 120);
+          return;
+        }
+      } catch (e) {}
+
+      if (window.history.length > 1 && document.referrer && !document.referrer.includes('builder.html')) {
+        window.history.back();
+        return;
+      }
+
       const savedRef = sessionStorage.getItem('builder_referrer');
       if (savedRef && !savedRef.includes('builder.html')) {
         window.location.href = savedRef;
-      } else if (document.referrer && !document.referrer.includes('builder.html')) {
-        window.location.href = document.referrer;
-      } else if (window.history.length > 1) {
-        window.history.back();
       } else {
         window.location.href = 'admin.html?sub=dynamicEvents';
       }
@@ -953,40 +1175,59 @@
       refreshParentQuestionDropdowns();
     }
 
-    function createOptionRowHtml(optData = null) {
+    function createOptionRowHtml(optData = null, isVisualCard = false) {
       const optText = optData ? (optData.text || optData.title || (typeof optData === 'string' ? optData : '')) : '';
       const optDesc = optData ? (optData.description || optData.desc || '') : '';
       const optIcon = optData ? (optData.icon || 'fa-solid fa-circle-check') : 'fa-solid fa-circle-check';
 
-      return `
-        <div class="q-option-row" style="display: flex; align-items: center; gap: 8px; background: rgba(30,41,59,0.5); padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.06);">
-          <div style="width: 30px; height: 30px; border-radius: 8px; background: rgba(163,103,220,0.2); color: #c084fc; display: flex; align-items: center; justify-content: center; flex-shrink: 0;" class="opt-icon-preview">
-            <i class="${optIcon}"></i>
+      if (isVisualCard) {
+        return `
+          <div class="q-option-row" style="display: flex; align-items: center; gap: 8px; background: rgba(30,41,59,0.5); padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.06);">
+            <div style="width: 30px; height: 30px; border-radius: 8px; background: rgba(163,103,220,0.2); color: #c084fc; display: flex; align-items: center; justify-content: center; flex-shrink: 0;" class="opt-icon-preview">
+              <i class="${optIcon}"></i>
+            </div>
+            <select class="opt-icon-select input-field" style="width: auto; padding: 4px 8px; font-size: 0.75rem; flex: 0.9;" onchange="updateOptionIconPreview(this); updateLivePreview();">
+              <option value="fa-solid fa-circle-check" ${optIcon === 'fa-solid fa-circle-check' ? 'selected' : ''}>✓ تأكيد</option>
+              <option value="fa-solid fa-star" ${optIcon === 'fa-solid fa-star' ? 'selected' : ''}>⭐ نجمة</option>
+              <option value="fa-solid fa-heart" ${optIcon === 'fa-solid fa-heart' ? 'selected' : ''}>❤️ قلب</option>
+              <option value="fa-solid fa-users" ${optIcon === 'fa-solid fa-users' ? 'selected' : ''}>👥 فريق</option>
+              <option value="fa-solid fa-graduation-cap" ${optIcon === 'fa-solid fa-graduation-cap' ? 'selected' : ''}>🎓 تعليم</option>
+              <option value="fa-solid fa-briefcase" ${optIcon === 'fa-solid fa-briefcase' ? 'selected' : ''}>💼 عمل</option>
+              <option value="fa-solid fa-calendar" ${optIcon === 'fa-solid fa-calendar' ? 'selected' : ''}>📅 تقويم</option>
+              <option value="fa-solid fa-location-dot" ${optIcon === 'fa-solid fa-location-dot' ? 'selected' : ''}>📍 موقع</option>
+              <option value="fa-solid fa-bolt" ${optIcon === 'fa-solid fa-bolt' ? 'selected' : ''}>⚡ طاقة</option>
+              <option value="fa-solid fa-lightbulb" ${optIcon === 'fa-solid fa-lightbulb' ? 'selected' : ''}>💡 فكرة</option>
+            </select>
+            <input type="text" class="opt-text-input input-field" value="${escapeHtmlAttr(optText)}" placeholder="عنوان البطاقة..." style="flex: 2; padding: 6px 10px; font-size: 0.82rem;" oninput="updateLivePreview()">
+            <input type="text" class="opt-desc-input input-field" value="${escapeHtmlAttr(optDesc)}" placeholder="وصف إضافي..." style="flex: 2; padding: 6px 10px; font-size: 0.82rem;" oninput="updateLivePreview()">
+            <div style="display: flex; gap: 4px; flex-shrink: 0;">
+              <button type="button" class="icon-btn" onclick="moveOptionRow(this, -1)" title="تحريك لأعلى" style="width: 26px; height: 26px; font-size: 0.68rem; border-radius: 5px;">
+                <i class="fa-solid fa-arrow-up"></i>
+              </button>
+              <button type="button" class="icon-btn" onclick="moveOptionRow(this, 1)" title="تحريك لأسفل" style="width: 26px; height: 26px; font-size: 0.68rem; border-radius: 5px;">
+                <i class="fa-solid fa-arrow-down"></i>
+              </button>
+              <button type="button" class="icon-btn danger" onclick="removeOptionRow(this)" title="حذف الخيار" style="width: 26px; height: 26px; font-size: 0.68rem; border-radius: 5px;">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
           </div>
-          <select class="opt-icon-select input-field" style="width: auto; padding: 4px 8px; font-size: 0.75rem; flex: 0.9;" onchange="updateOptionIconPreview(this); updateLivePreview();">
-            <option value="fa-solid fa-circle-check" ${optIcon === 'fa-solid fa-circle-check' ? 'selected' : ''}>✓ تأكيد</option>
-            <option value="fa-solid fa-star" ${optIcon === 'fa-solid fa-star' ? 'selected' : ''}>⭐ نجمة</option>
-            <option value="fa-solid fa-heart" ${optIcon === 'fa-solid fa-heart' ? 'selected' : ''}>❤️ قلب</option>
-            <option value="fa-solid fa-users" ${optIcon === 'fa-solid fa-users' ? 'selected' : ''}>👥 فريق</option>
-            <option value="fa-solid fa-graduation-cap" ${optIcon === 'fa-solid fa-graduation-cap' ? 'selected' : ''}>🎓 تعليم</option>
-            <option value="fa-solid fa-briefcase" ${optIcon === 'fa-solid fa-briefcase' ? 'selected' : ''}>💼 عمل</option>
-            <option value="fa-solid fa-calendar" ${optIcon === 'fa-solid fa-calendar' ? 'selected' : ''}>📅 تقويم</option>
-            <option value="fa-solid fa-location-dot" ${optIcon === 'fa-solid fa-location-dot' ? 'selected' : ''}>📍 موقع</option>
-            <option value="fa-solid fa-bolt" ${optIcon === 'fa-solid fa-bolt' ? 'selected' : ''}>⚡ طاقة</option>
-            <option value="fa-solid fa-lightbulb" ${optIcon === 'fa-solid fa-lightbulb' ? 'selected' : ''}>💡 فكرة</option>
-            <option value="fa-solid fa-shield-halved" ${optIcon === 'fa-solid fa-shield-halved' ? 'selected' : ''}>🛡️ حماية</option>
-            <option value="fa-solid fa-laptop" ${optIcon === 'fa-solid fa-laptop' ? 'selected' : ''}>💻 تقنية</option>
-          </select>
-          <input type="text" class="opt-text-input input-field" value="${escapeHtmlAttr(optText)}" placeholder="عنوان الخيار..." style="flex: 2; padding: 6px 10px; font-size: 0.82rem;" oninput="updateLivePreview()">
-          <input type="text" class="opt-desc-input input-field" value="${escapeHtmlAttr(optDesc)}" placeholder="وصف إضافي..." style="flex: 2; padding: 6px 10px; font-size: 0.82rem;" oninput="updateLivePreview()">
+        `;
+      }
+
+      // Standard sleek row for Radio / Checkbox / Select:
+      return `
+        <div class="q-option-row" style="display: flex; align-items: center; gap: 8px; background: rgba(30,41,59,0.45); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
+          <span style="color: #a855f7; font-size: 0.75rem; flex-shrink: 0;"><i class="fa-regular fa-circle-dot"></i></span>
+          <input type="text" class="opt-text-input input-field" value="${escapeHtmlAttr(optText)}" placeholder="نص الخيار..." style="flex: 1; padding: 6px 12px; font-size: 0.84rem; background: rgba(15,23,42,0.6);" oninput="updateLivePreview()">
           <div style="display: flex; gap: 4px; flex-shrink: 0;">
-            <button type="button" class="icon-btn" onclick="moveOptionRow(this, -1)" title="تحريك لأعلى" style="padding: 3px 6px; font-size: 0.7rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; border-radius: 5px; cursor: pointer;">
+            <button type="button" class="icon-btn" onclick="moveOptionRow(this, -1)" title="تحريك لأعلى" style="width: 26px; height: 26px; font-size: 0.68rem; border-radius: 5px;">
               <i class="fa-solid fa-arrow-up"></i>
             </button>
-            <button type="button" class="icon-btn" onclick="moveOptionRow(this, 1)" title="تحريك لأسفل" style="padding: 3px 6px; font-size: 0.7rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; border-radius: 5px; cursor: pointer;">
+            <button type="button" class="icon-btn" onclick="moveOptionRow(this, 1)" title="تحريك لأسفل" style="width: 26px; height: 26px; font-size: 0.68rem; border-radius: 5px;">
               <i class="fa-solid fa-arrow-down"></i>
             </button>
-            <button type="button" class="icon-btn danger" onclick="removeOptionRow(this)" title="حذف الخيار" style="padding: 3px 6px; font-size: 0.7rem; background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.3); color: #fda4af; border-radius: 5px; cursor: pointer;">
+            <button type="button" class="icon-btn danger" onclick="removeOptionRow(this)" title="حذف الخيار" style="width: 26px; height: 26px; font-size: 0.68rem; border-radius: 5px;">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -1000,8 +1241,11 @@
       const listContainer = card.querySelector('.q-options-list-container');
       if (!listContainer) return;
 
+      const type = card.querySelector('.q-type-select')?.value || 'radio';
+      const isVisual = (type === 'visual_cards');
+
       const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = createOptionRowHtml(optData);
+      tempDiv.innerHTML = createOptionRowHtml(optData, isVisual);
       const row = tempDiv.firstElementChild;
       listContainer.appendChild(row);
       updateLivePreview();
@@ -1127,151 +1371,149 @@
           <div style="flex: 1.5; min-width: 190px;">
             <label style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; display: block;">نوع الإجابة / الحقل</label>
             <select class="q-type-select input-field" onchange="handleQuestionTypeChange(this); updateLivePreview();">
-              <option value="text" ${typeVal === 'text' ? 'selected' : ''}>📝 نص قصير (Short text)</option>
-              <option value="textarea" ${typeVal === 'textarea' ? 'selected' : ''}>📄 فقرة / نص تفصيلي (Paragraph)</option>
-              <option value="visual_cards" ${typeVal === 'visual_cards' ? 'selected' : ''}>🎴 بطاقات بصرية تفاعلية (Visual Cards)</option>
-              <option value="radio" ${typeVal === 'radio' ? 'selected' : ''}>🔘 اختيار واحد (Radio Pills)</option>
-              <option value="checkbox_group" ${typeVal === 'checkbox_group' || typeVal === 'checkbox' ? 'selected' : ''}>☑️ خيارات متعددة (Checkbox Group)</option>
-              <option value="select" ${typeVal === 'select' ? 'selected' : ''}>🔽 قائمة منسدلة (Dropdown)</option>
-              <option value="number" ${typeVal === 'number' ? 'selected' : ''}>🔢 رقم عددي (Number)</option>
-              <option value="boolean_toggle" ${typeVal === 'boolean_toggle' ? 'selected' : ''}>🔲 محول نعم / لا (Boolean Switch)</option>
-              <option value="date" ${typeVal === 'date' ? 'selected' : ''}>📅 اختيار تاريخ (Date)</option>
-              <option value="time" ${typeVal === 'time' ? 'selected' : ''}>⏰ اختيار وقت (Time)</option>
-              <option value="consent_checkbox" ${typeVal === 'consent_checkbox' ? 'selected' : ''}>📜 إقرار وتعهد إلزامي (Consent & Terms)</option>
-              <option value="email" ${typeVal === 'email' ? 'selected' : ''}>📧 بريد إلكتروني (Email)</option>
-              <option value="phone" ${typeVal === 'phone' ? 'selected' : ''}>📱 رقم هاتف / واتساب (Phone)</option>
-              <option value="rating" ${typeVal === 'rating' ? 'selected' : ''}>⭐ تقييم بالنجوم (Rating)</option>
-              <option value="file" ${typeVal === 'file' ? 'selected' : ''}>📎 إرفاق ملف / صورة (File)</option>
-              <option value="audio" ${typeVal === 'audio' ? 'selected' : ''}>🎙️ تسجيل صوتي (Voice Note)</option>
+              <option value="text" ${typeVal === 'text' ? 'selected' : ''}>نص قصير (إجابة مختصرة)</option>
+              <option value="textarea" ${typeVal === 'textarea' ? 'selected' : ''}>فقرة تفصيلية</option>
+              <option value="radio" ${typeVal === 'radio' ? 'selected' : ''}>اختيار واحد (أزرار / خيارات)</option>
+              <option value="checkbox_group" ${typeVal === 'checkbox_group' || typeVal === 'checkbox' ? 'selected' : ''}>خيارات متعددة (تحديد أكثر من خيار)</option>
+              <option value="visual_cards" ${typeVal === 'visual_cards' ? 'selected' : ''}>بطاقات تفاعلية مصورة</option>
+              <option value="select" ${typeVal === 'select' ? 'selected' : ''}>قائمة منسدلة</option>
+              <option value="phone" ${typeVal === 'phone' ? 'selected' : ''}>رقم هاتف / واتساب</option>
+              <option value="email" ${typeVal === 'email' ? 'selected' : ''}>بريد إلكتروني</option>
+              <option value="date" ${typeVal === 'date' ? 'selected' : ''}>تاريخ</option>
+              <option value="time" ${typeVal === 'time' ? 'selected' : ''}>وقت</option>
+              <option value="number" ${typeVal === 'number' ? 'selected' : ''}>رقم عددي</option>
+              <option value="boolean_toggle" ${typeVal === 'boolean_toggle' ? 'selected' : ''}>محول نعم / لا</option>
+              <option value="file" ${typeVal === 'file' ? 'selected' : ''}>إرفاق ملف أو مستند</option>
+              <option value="rating" ${typeVal === 'rating' ? 'selected' : ''}>تقييم بالنجوم</option>
+              <option value="consent_checkbox" ${typeVal === 'consent_checkbox' ? 'selected' : ''}>إقرار وتعهد وشروط</option>
+              <option value="audio" ${typeVal === 'audio' ? 'selected' : ''}>تسجيل صوتي</option>
             </select>
           </div>
-        </div>
-
-        <!-- Display & UX Controls Row -->
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
-          <div style="flex: 1.2; min-width: 150px;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">نص نائب داخل الحقل (Placeholder)</label>
-            <input type="text" class="q-ph-input input-field" value="${escapeHtmlAttr(placeholderVal)}" placeholder="مثال: أدخل إجابتك..." oninput="updateLivePreview()">
-          </div>
-          <div style="flex: 1.5; min-width: 180px;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">نص إرشادي توضيحي (Helper Text)</label>
-            <input type="text" class="q-helper-input input-field" value="${escapeHtmlAttr(helperVal)}" placeholder="ملاحظة تظهر أسفل السؤال..." oninput="updateLivePreview()">
-          </div>
-          <div style="flex: 0.8; min-width: 110px;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">عرض الحقل</label>
-            <select class="q-width-select input-field" onchange="updateLivePreview()">
-              <option value="full" ${widthVal === 'full' ? 'selected' : ''}>عرض كامل (100%)</option>
-              <option value="half" ${widthVal === 'half' ? 'selected' : ''}>نصف العرض (50%)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Specific Settings: Character limits -->
-        <div class="q-chars-wrapper" style="display: ${['text', 'textarea'].includes(typeVal) ? 'flex' : 'none'}; gap: 10px; margin-top: 8px;">
-          <div style="flex: 1;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">أقل عدد أحرف (Min Chars)</label>
-            <input type="number" min="0" class="q-min-chars-input input-field" value="${minCharsVal}" placeholder="لا يوجد">
-          </div>
-          <div style="flex: 1;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">أقصى عدد أحرف (Max Chars)</label>
-            <input type="number" min="1" class="q-max-chars-input input-field" value="${maxCharsVal}" placeholder="لا يوجد">
-          </div>
-        </div>
-
-        <!-- Specific Settings: Number range -->
-        <div class="q-number-range-wrapper" style="display: ${typeVal === 'number' ? 'flex' : 'none'}; gap: 10px; margin-top: 8px;">
-          <div style="flex: 1;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">أقل قيمة مسموحة (Min Value)</label>
-            <input type="number" class="q-min-val-input input-field" value="${minValVal}" placeholder="لا يوجد">
-          </div>
-          <div style="flex: 1;">
-            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">أعلى قيمة مسموحة (Max Value)</label>
-            <input type="number" class="q-max-val-input input-field" value="${maxValVal}" placeholder="لا يوجد">
-          </div>
-        </div>
-
-        <!-- Specific Settings: Consent Agreement Text -->
-        <div class="q-consent-wrapper" style="display: ${typeVal === 'consent_checkbox' ? 'block' : 'none'}; margin-top: 8px;">
-          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; display: block;">نص الإقرار والشروط والأحكام</label>
-          <textarea class="q-consent-text-input input-field" placeholder="اكتب هنا نص الإقرار الإلزامي والتعهد..." style="min-height: 60px;" oninput="updateLivePreview()">${escapeHtmlAttr(consentVal)}</textarea>
         </div>
 
         <!-- Dynamic Options Manager -->
-        <div class="q-options-wrapper" style="display: ${['visual_cards', 'radio', 'checkbox_group', 'checkbox', 'select'].includes(typeVal) ? 'block' : 'none'}; background: rgba(15,23,42,0.65); padding: 14px; border-radius: 14px; border: 1px solid var(--border-color); margin-top: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <label style="font-size: 0.8rem; font-weight: 800; color: var(--brand-purple); margin: 0; display: flex; align-items: center; gap: 6px;">
-              <i class="fa-solid fa-list-check"></i> إدارة خيارات الإجابة ديناميكياً
+        <div class="q-options-wrapper" style="display: ${['visual_cards', 'radio', 'checkbox_group', 'checkbox', 'select'].includes(typeVal) ? 'block' : 'none'}; background: rgba(15,23,42,0.65); padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); margin-top: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <label style="font-size: 0.8rem; font-weight: 800; color: #c084fc; margin: 0; display: flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-list-check"></i> خيارات الإجابة
             </label>
-            <button type="button" class="btn btn-secondary" onclick="addOptionRow(this)" style="padding: 4px 10px; font-size: 0.76rem; background: rgba(99,102,241,0.25); color: #a5b4fc; border-color: rgba(99,102,241,0.4);">
-              <i class="fa-solid fa-plus"></i> + إضافة خيار
+            <button type="button" class="btn btn-secondary" onclick="addOptionRow(this)" style="padding: 3px 10px; font-size: 0.76rem; background: rgba(99,102,241,0.25); color: #a5b4fc; border-color: rgba(99,102,241,0.4);">
+              <i class="fa-solid fa-plus"></i> + خيار جديد
             </button>
           </div>
 
-          <div class="q-options-list-container" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          <div class="q-options-list-container" style="display: flex; flex-direction: column; gap: 6px;"></div>
 
-          <div class="q-has-other-wrapper" style="display: ${typeVal === 'radio' ? 'flex' : 'none'}; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08);">
-            <input type="checkbox" class="q-has-other" id="other_opt_${escapeHtmlAttr(idVal)}" ${hasOtherVal ? 'checked' : ''} onchange="updateLivePreview()" style="width: 16px; height: 16px; accent-color: var(--brand-purple); cursor: pointer;">
-            <label for="other_opt_${escapeHtmlAttr(idVal)}" style="font-size: 0.78rem; font-weight: 700; color: #cbd5e1; cursor: pointer; margin: 0;">السماح للمستخدم بكتابة خيار آخر (Free-text Other option)</label>
+          <div class="q-has-other-wrapper" style="display: ${typeVal === 'radio' ? 'flex' : 'none'}; align-items: center; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.08);">
+            <input type="checkbox" class="q-has-other" id="other_opt_${escapeHtmlAttr(idVal)}" ${hasOtherVal ? 'checked' : ''} onchange="updateLivePreview()" style="width: 15px; height: 15px; accent-color: var(--brand-purple); cursor: pointer;">
+            <label for="other_opt_${escapeHtmlAttr(idVal)}" style="font-size: 0.78rem; font-weight: 700; color: #cbd5e1; cursor: pointer; margin: 0;">السماح للمستخدم بكتابة خيار آخر ("أخرى")</label>
           </div>
         </div>
 
-        <!-- Conditional Logic Box -->
-        <div class="q-cond-wrapper" style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 14px; margin-top: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #94a3b8; cursor: pointer; margin: 0;">
-              <input type="checkbox" class="q-cond-enabled" onchange="toggleCardConditional(this)" ${condEnabledVal ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: #818cf8; cursor: pointer;">
-              <span><i class="fa-solid fa-code-branch" style="color: #818cf8;"></i> تفعيل المنطق الشرطي (إظهار/إخفاء بناءً على سؤال سابق)</span>
-            </label>
-          </div>
-          <div class="q-cond-rules-row" style="display: ${condEnabledVal ? 'flex' : 'none'}; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
-            <div style="flex: 1.5; min-width: 150px;">
-              <label style="font-size: 0.72rem; color: #64748b; display: block; margin-bottom: 2px;">السؤال الأب (Parent)</label>
-              <select class="q-cond-parent input-field" data-selected="${escapeHtmlAttr(condParentVal)}"></select>
+        <!-- Collapsible Advanced Settings Drawer (Hidden by default to keep screen clean) -->
+        <div class="q-advanced-drawer" style="display: none;">
+          <div class="q-adv-grid-2">
+            <div class="q-adv-field">
+              <label class="q-adv-label">النص التوضيحي (Placeholder)</label>
+              <input type="text" class="q-ph-input input-field" value="${escapeHtmlAttr(placeholderVal)}" placeholder="مثال: أدخل إجابتك..." oninput="updateLivePreview()">
             </div>
-            <div style="flex: 1; min-width: 110px;">
-              <label style="font-size: 0.72rem; color: #64748b; display: block; margin-bottom: 2px;">نوع الشرط</label>
-              <select class="q-cond-operator input-field">
-                <option value="equals" ${condOpVal === 'equals' ? 'selected' : ''}>يساوي</option>
-                <option value="not_equals" ${condOpVal === 'not_equals' ? 'selected' : ''}>لا يساوي</option>
-                <option value="contains" ${condOpVal === 'contains' ? 'selected' : ''}>يحتوي على</option>
+            <div class="q-adv-field">
+              <label class="q-adv-label">ملاحظة أسفل السؤال (Helper)</label>
+              <input type="text" class="q-helper-input input-field" value="${escapeHtmlAttr(helperVal)}" placeholder="ملاحظة تظهر أسفل السؤال..." oninput="updateLivePreview()">
+            </div>
+          </div>
+
+          <div class="q-adv-meta-row">
+            <div class="q-adv-field" style="flex: 1.25; min-width: 155px;">
+              <label class="q-adv-label">عرض الحقل</label>
+              <select class="q-width-select input-field" onchange="updateLivePreview()">
+                <option value="full" ${widthVal === 'full' ? 'selected' : ''}>عرض كامل (100%)</option>
+                <option value="half" ${widthVal === 'half' ? 'selected' : ''}>نصف العرض (50%)</option>
               </select>
             </div>
-            <div style="flex: 1.2; min-width: 120px;">
-              <label style="font-size: 0.72rem; color: #64748b; display: block; margin-bottom: 2px;">القيمة المشروطة</label>
-              <input type="text" class="q-cond-value input-field" value="${escapeHtmlAttr(condValVal)}" placeholder="القيمة المطلوبة...">
+
+            <!-- Specific Settings: Character limits -->
+            <div class="q-chars-wrapper" style="display: ${['text', 'textarea'].includes(typeVal) ? 'flex' : 'none'}; flex: 2; min-width: 210px; gap: 12px;">
+              <div class="q-adv-field" style="flex: 1;">
+                <label class="q-adv-label">أقل عدد أحرف</label>
+                <input type="number" min="0" class="q-min-chars-input input-field" value="${minCharsVal}" placeholder="لا يوجد">
+              </div>
+              <div class="q-adv-field" style="flex: 1;">
+                <label class="q-adv-label">أقصى عدد أحرف</label>
+                <input type="number" min="1" class="q-max-chars-input input-field" value="${maxCharsVal}" placeholder="لا يوجد">
+              </div>
+            </div>
+
+            <!-- Specific Settings: Number range -->
+            <div class="q-number-range-wrapper" style="display: ${typeVal === 'number' ? 'flex' : 'none'}; flex: 2; min-width: 210px; gap: 12px;">
+              <div class="q-adv-field" style="flex: 1;">
+                <label class="q-adv-label">أقل قيمة مسموحة</label>
+                <input type="number" class="q-min-val-input input-field" value="${minValVal}" placeholder="لا يوجد">
+              </div>
+              <div class="q-adv-field" style="flex: 1;">
+                <label class="q-adv-label">أعلى قيمة مسموحة</label>
+                <input type="number" class="q-max-val-input input-field" value="${maxValVal}" placeholder="لا يوجد">
+              </div>
+            </div>
+          </div>
+
+          <!-- Specific Settings: Consent Agreement Text -->
+          <div class="q-consent-wrapper q-adv-field" style="display: ${typeVal === 'consent_checkbox' ? 'block' : 'none'};">
+            <label class="q-adv-label">نص الإقرار والشروط والأحكام</label>
+            <textarea class="q-consent-text-input input-field" placeholder="اكتب هنا نص الإقرار الإلزامي والتعهد..." oninput="updateLivePreview()">${escapeHtmlAttr(consentVal)}</textarea>
+          </div>
+
+          <!-- Conditional Logic Box -->
+          <div class="q-cond-wrapper">
+            <label class="q-cond-toggle-row">
+              <input type="checkbox" class="q-cond-enabled" onchange="toggleCardConditional(this)" ${condEnabledVal ? 'checked' : ''}>
+              <span><i class="fa-solid fa-code-branch" style="color: #818cf8; margin-left: 6px;"></i> إظهار هذا السؤال بناءً على إجابة سؤال سابق (منطق شرطي)</span>
+            </label>
+            <div class="q-cond-rules-row" style="display: ${condEnabledVal ? 'flex' : 'none'}; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+              <div class="q-adv-field" style="flex: 1.5; min-width: 150px;">
+                <label class="q-adv-label">السؤال الأب (Parent)</label>
+                <select class="q-cond-parent input-field" data-selected="${escapeHtmlAttr(condParentVal)}"></select>
+              </div>
+              <div class="q-adv-field" style="flex: 1; min-width: 115px;">
+                <label class="q-adv-label">نوع الشرط</label>
+                <select class="q-cond-operator input-field">
+                  <option value="equals" ${condOpVal === 'equals' ? 'selected' : ''}>يساوي</option>
+                  <option value="not_equals" ${condOpVal === 'not_equals' ? 'selected' : ''}>لا يساوي</option>
+                  <option value="contains" ${condOpVal === 'contains' ? 'selected' : ''}>يحتوي على</option>
+                </select>
+              </div>
+              <div class="q-adv-field" style="flex: 1.2; min-width: 120px;">
+                <label class="q-adv-label">القيمة المطلوبة</label>
+                <input type="text" class="q-cond-value input-field" value="${escapeHtmlAttr(condValVal)}" placeholder="القيمة...">
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Card Bottom Action Bar -->
-        <div class="q-card-bottom" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
-          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; color: #cbd5e1; cursor: pointer; margin: 0;">
+        <div class="q-card-bottom" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.80rem; font-weight: 800; color: #f43f5e; cursor: pointer; margin: 0;">
               <input type="checkbox" class="q-required-check" ${isReq ? 'checked' : ''} onchange="updateLivePreview()" style="width: 16px; height: 16px; accent-color: #f43f5e; cursor: pointer;">
-              <span style="color: ${isReq ? '#f43f5e' : 'inherit'};">🔴 مطلوب (*)</span>
+              <span>مطلوب (*)</span>
             </label>
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: #94a3b8; cursor: pointer; margin: 0;">
-              <input type="checkbox" class="q-active-check" ${isActiveVal !== false ? 'checked' : ''} onchange="updateLivePreview()" style="width: 16px; height: 16px; accent-color: #10b981; cursor: pointer;">
-              <span>نشط</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: #94a3b8; cursor: pointer; margin: 0;">
-              <input type="checkbox" class="q-admin-check" ${showInAdminVal !== false ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: #38bdf8; cursor: pointer;">
-              <span>لوحة المشرف</span>
-            </label>
+            <button type="button" class="btn btn-secondary q-adv-toggle-btn" onclick="toggleCardAdvanced(this)" style="padding: 3px 8px; font-size: 0.74rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8; border-radius: 6px; cursor: pointer;">
+              <i class="fa-solid fa-sliders"></i> خيارات متقدمة
+            </button>
           </div>
 
           <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" class="icon-btn" title="تحريك لأعلى" onclick="moveQuestionCard(this, -1)" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(255,255,255,0.05); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; cursor: pointer;">
+            <button type="button" class="icon-btn" title="تحريك لأعلى" onclick="moveQuestionCard(this, -1)" style="width: 28px; height: 28px; font-size: 0.72rem; border-radius: 6px;">
               <i class="fa-solid fa-arrow-up"></i>
             </button>
-            <button type="button" class="icon-btn" title="تحريك لأسفل" onclick="moveQuestionCard(this, 1)" style="padding: 4px 8px; font-size: 0.75rem; background: rgba(255,255,255,0.05); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; cursor: pointer;">
+            <button type="button" class="icon-btn" title="تحريك لأسفل" onclick="moveQuestionCard(this, 1)" style="width: 28px; height: 28px; font-size: 0.72rem; border-radius: 6px;">
               <i class="fa-solid fa-arrow-down"></i>
             </button>
-            <button type="button" class="icon-btn" title="تكرار السؤال" onclick="duplicateQuestionCard(this)" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; cursor: pointer;">
-              <i class="fa-solid fa-copy"></i> تكرار
+            <button type="button" class="icon-btn" title="تكرار السؤال" onclick="duplicateQuestionCard(this)" style="width: 28px; height: 28px; font-size: 0.72rem; border-radius: 6px;">
+              <i class="fa-regular fa-copy"></i>
             </button>
-            <button type="button" class="icon-btn danger" title="حذف السؤال" onclick="removeQuestionCard(this)" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #f43f5e; background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.25); border-radius: 8px; cursor: pointer;">
-              <i class="fa-solid fa-trash"></i> حذف
+            <button type="button" class="icon-btn danger" title="حذف السؤال" onclick="removeQuestionCard(this)" style="width: 28px; height: 28px; font-size: 0.72rem; border-radius: 6px;">
+              <i class="fa-regular fa-trash-can"></i>
             </button>
           </div>
         </div>
@@ -1442,6 +1684,20 @@
       return questions;
     }
 
+    function toggleCardAdvanced(btn) {
+      const card = btn.closest('.question-card');
+      if (!card) return;
+      const drawer = card.querySelector('.q-advanced-drawer');
+      if (!drawer) return;
+      const isHidden = (drawer.style.display === 'none' || !drawer.style.display);
+      drawer.style.display = isHidden ? 'flex' : 'none';
+      btn.innerHTML = isHidden 
+        ? '<i class="fa-solid fa-chevron-up"></i> إخفاء الإعدادات' 
+        : '<i class="fa-solid fa-sliders"></i> خيارات متقدمة';
+      btn.style.background = isHidden ? 'rgba(168, 85, 247, 0.15)' : 'rgba(255,255,255,0.04)';
+      btn.style.color = isHidden ? '#c084fc' : '#94a3b8';
+    }
+
     function updateLivePreview() {
       const title = document.getElementById('form-title')?.value.trim() || 'عنوان الاستمارة';
       const slug = document.getElementById('form-slug')?.value.trim() || 'slug';
@@ -1482,7 +1738,7 @@
 
         let widget = '';
         if (q.type === 'textarea') {
-          widget = `<textarea disabled placeholder="${escapeHtmlAttr(q.placeholder || 'اكتب فقرة الإجابة...')}" class="input-field" dir="auto" style="font-size:0.85rem; opacity:0.8; min-height:75px; resize:none;"></textarea>`;
+          widget = `<textarea disabled placeholder="${escapeHtmlAttr(q.placeholder || 'اكتب فقرة الإجابة...')}" class="input-field" dir="auto" style="font-size:0.85rem; opacity:0.85; min-height:75px; resize:none; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);"></textarea>`;
         } else if (q.type === 'visual_cards' && q.options) {
           widget = `
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: 100%;">
@@ -1514,15 +1770,15 @@
             </div>
           `;
         } else if (q.type === 'email') {
-          widget = `<input type="email" disabled placeholder="${escapeHtmlAttr(q.placeholder || 'name@gmail.com')}" class="input-field" dir="ltr" style="font-size:0.88rem; opacity:0.8;">`;
+          widget = `<div style="position:relative; width:100%;"><i class="fa-regular fa-envelope" style="position:absolute; right:12px; top:13px; color:#64748b; font-size:0.85rem;"></i><input type="email" disabled placeholder="${escapeHtmlAttr(q.placeholder || 'name@gmail.com')}" class="input-field" dir="ltr" style="padding-right:34px; font-size:0.85rem; opacity:0.85; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);"></div>`;
         } else if (q.type === 'phone') {
-          widget = `<input type="tel" disabled placeholder="${escapeHtmlAttr(q.placeholder || '05XX XXX XX XX')}" class="input-field" dir="ltr" style="font-size:0.88rem; opacity:0.8;">`;
-        } else if (q.type === 'number') {
-          widget = `<input type="number" disabled placeholder="${escapeHtmlAttr(q.placeholder || '0')}" class="input-field" dir="ltr" style="font-size:0.88rem; opacity:0.8;">`;
+          widget = `<div style="position:relative; width:100%;"><i class="fa-brands fa-whatsapp" style="position:absolute; right:12px; top:13px; color:#22c55e; font-size:0.85rem;"></i><input type="tel" disabled placeholder="${escapeHtmlAttr(q.placeholder || '05XX XXX XX XX')}" class="input-field" dir="ltr" style="padding-right:34px; font-size:0.85rem; opacity:0.85; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);"></div>`;
         } else if (q.type === 'date') {
-          widget = `<input type="date" disabled class="input-field" style="font-size:0.88rem; opacity:0.8; color:#fff;">`;
+          widget = `<div style="position:relative; width:100%;"><i class="fa-regular fa-calendar-days" style="position:absolute; right:12px; top:13px; color:#facc15; font-size:0.85rem;"></i><input type="text" disabled placeholder="YYYY / MM / DD" class="input-field" dir="ltr" style="padding-right:34px; font-size:0.85rem; opacity:0.85; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);"></div>`;
         } else if (q.type === 'time') {
-          widget = `<input type="time" disabled class="input-field" style="font-size:0.88rem; opacity:0.8; color:#fff;">`;
+          widget = `<div style="position:relative; width:100%;"><i class="fa-regular fa-clock" style="position:absolute; right:12px; top:13px; color:#38bdf8; font-size:0.85rem;"></i><input type="text" disabled placeholder="00:00" class="input-field" dir="ltr" style="padding-right:34px; font-size:0.85rem; opacity:0.85; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);"></div>`;
+        } else if (q.type === 'number') {
+          widget = `<input type="number" disabled placeholder="${escapeHtmlAttr(q.placeholder || '0')}" class="input-field" dir="ltr" style="font-size:0.85rem; opacity:0.85; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);">`;
         } else if (q.type === 'file') {
           widget = `
             <div class="custom-file-dropzone" style="cursor:default;">
@@ -1536,33 +1792,58 @@
             </div>
           `;
         } else if (q.type === 'select' && q.options) {
-          widget = `<select disabled class="input-field" style="font-size:0.88rem; opacity:0.8;"><option>-- اختر خياراً من القائمة --</option>${q.options.map(o => `<option>${escapeHtmlAttr(o.text)}</option>`).join('')}</select>`;
+          widget = `<select disabled class="input-field" style="font-size:0.88rem; opacity:0.8; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);"><option>-- اختر خياراً من القائمة --</option>${q.options.map(o => `<option>${escapeHtmlAttr(o.text)}</option>`).join('')}</select>`;
         } else if (q.type === 'radio' && q.options) {
           widget = `
-            <div style="display:flex; flex-direction:column; gap:6px; width:100%;">
-              ${q.options.map(o => `
-                <label style="display:flex; align-items:center; gap:10px; font-size:0.84rem; font-weight:700; color:#ffffff; background:rgba(15,23,42,0.7); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); width:100%;">
-                  <input type="radio" disabled style="accent-color:var(--brand-purple); width:16px; height:16px;">
-                  <span>${escapeHtmlAttr(o.text)}</span>
-                </label>
-              `).join('')}
-              ${q.has_other_option ? `
-                <label style="display:flex; align-items:center; gap:10px; font-size:0.84rem; font-weight:700; color:#ffffff; background:rgba(15,23,42,0.7); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); width:100%;">
-                  <input type="radio" disabled style="accent-color:var(--brand-purple); width:16px; height:16px;">
-                  <span>أخرى (يرجى التحديد)...</span>
-                </label>
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+              ${q.options.map((o, idx) => {
+                const isOther = Boolean(o.text && (/^(أخرى|اخرى|other)/i.test(o.text.trim())));
+                return `
+                <div style="display: flex; flex-direction: column; width: 100%; gap: 6px;">
+                  <div style="display: flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.12); padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; color: #ffffff;">
+                    <span style="width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${idx === 0 ? '#a855f7' : '#64748b'}; background: ${idx === 0 ? '#a855f7' : 'transparent'}; display: inline-block; flex-shrink: 0;"></span>
+                    <span>${escapeHtmlAttr(o.text)}</span>
+                  </div>
+                  ${isOther ? `
+                    <div style="padding-right: 24px; padding-left: 4px;">
+                      <input type="text" disabled placeholder="اكتب خيارك هنا..." style="width: 100%; background: rgba(10,15,28,0.9); border: 1.5px dashed rgba(168,85,247,0.5); border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; color: #94a3b8; box-sizing: border-box;">
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+              }).join('')}
+              ${(q.has_other_option && !q.options.some(o => /^(أخرى|اخرى|other)/i.test((o.text||'').trim()))) ? `
+                <div style="display: flex; flex-direction: column; width: 100%; gap: 6px;">
+                  <div style="display: flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.5); border: 1px dashed rgba(255,255,255,0.2); padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 600; color: #94a3b8;">
+                    <span style="width: 14px; height: 14px; border-radius: 50%; border: 2px solid #64748b; display: inline-block; flex-shrink: 0;"></span>
+                    <span>أخرى (يرجى التحديد)</span>
+                  </div>
+                  <div style="padding-right: 24px; padding-left: 4px;">
+                    <input type="text" disabled placeholder="اكتب خيارك هنا..." style="width: 100%; background: rgba(10,15,28,0.9); border: 1.5px dashed rgba(168,85,247,0.5); border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; color: #94a3b8; box-sizing: border-box;">
+                  </div>
+                </div>
               ` : ''}
             </div>
           `;
         } else if ((q.type === 'checkbox' || q.type === 'checkbox_group') && q.options) {
           widget = `
-            <div style="display:flex; flex-direction:column; gap:6px; width:100%;">
-              ${q.options.map(o => `
-                <label style="display:flex; align-items:center; gap:10px; font-size:0.84rem; font-weight:700; color:#ffffff; background:rgba(15,23,42,0.7); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); width:100%;">
-                  <input type="checkbox" disabled style="accent-color:var(--brand-emerald); width:16px; height:16px;">
-                  <span>${escapeHtmlAttr(o.text)}</span>
-                </label>
-              `).join('')}
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+              ${q.options.map((o, idx) => {
+                const isOther = Boolean(o.text && (/^(أخرى|اخرى|other)/i.test(o.text.trim())));
+                return `
+                <div style="display: flex; flex-direction: column; width: 100%; gap: 6px;">
+                  <div style="display: flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.12); padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; color: #ffffff;">
+                    <span style="width: 14px; height: 14px; border-radius: 4px; border: 2px solid ${idx === 0 ? '#10b981' : '#64748b'}; background: ${idx === 0 ? '#10b981' : 'transparent'}; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; color: #000; font-weight: 900;">${idx === 0 ? '✓' : ''}</span>
+                    <span>${escapeHtmlAttr(o.text)}</span>
+                  </div>
+                  ${isOther ? `
+                    <div style="padding-right: 24px; padding-left: 4px;">
+                      <input type="text" disabled placeholder="اكتب خيارك هنا..." style="width: 100%; background: rgba(10,15,28,0.9); border: 1.5px dashed rgba(16,185,129,0.5); border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; color: #94a3b8; box-sizing: border-box;">
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+              }).join('')}
             </div>
           `;
         } else if (q.type === 'rating') {
@@ -1570,12 +1851,12 @@
         } else if (q.type === 'audio') {
           widget = `<div style="display:flex; align-items:center; gap:10px; background:rgba(15,23,42,0.8); padding:10px 14px; border-radius:10px; font-size:0.85rem; color:#34d399; width:100%;"><i class="fa-solid fa-microphone"></i> تسجيل صوتي مدمج</div>`;
         } else {
-          widget = `<input type="text" disabled placeholder="${escapeHtmlAttr(q.placeholder || 'إجابتك...')}" class="input-field" dir="auto" style="font-size:0.88rem; opacity:0.8;">`;
+          widget = `<input type="text" disabled placeholder="${escapeHtmlAttr(q.placeholder || 'إجابتك...')}" class="input-field" dir="auto" style="font-size:0.85rem; opacity:0.85; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1);">`;
         }
 
         html += `
-          <div style="background: rgba(30,41,59,0.5); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; ${cardWidthStyle}">
-            <div style="font-size: 0.85rem; font-weight: 800; color: #ffffff;">${star}${escapeHtmlAttr(q.label)}</div>
+          <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; ${cardWidthStyle}">
+            <div style="font-size: 0.88rem; font-weight: 800; color: #ffffff;">${star}${escapeHtmlAttr(q.label)}</div>
             ${helperHtml}
             ${widget}
           </div>

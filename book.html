@@ -21,6 +21,9 @@
   <!-- html2pdf.js for Direct 1-Click A4 PDF Voucher Downloads -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
+  <!-- Majarra Real-Time Settings Sync Engine -->
+  <script src="/settings-client-sync.js?v=4.0"></script>
+
   <!-- Custom Styles -->
   <link rel="stylesheet" href="styles.css?v=10170.0">
 </head>
@@ -42,7 +45,7 @@
       </a>
 
       <div class="header-actions">
-        <a href="/" class="majarra-back-btn header-back-btn" title="الرجوع إلى الصفحة الرئيسية">
+        <a href="bio.html" class="majarra-back-btn header-back-btn" title="الرجوع إلى صفحة مجرة الرئيسية">
           <i class="fa-solid fa-arrow-right"></i>
           <span>العودة للموقع الرئيسي</span>
         </a>
@@ -171,7 +174,7 @@
 
           <!-- STEP 1 NAVIGATION ACTIONS -->
           <div class="step-nav-actions" style="margin-top: 22px;">
-            <a href="index.html" class="btn-prev-step" style="text-decoration: none;" title="العودة للموقع الرئيسي">
+            <a href="bio.html" class="btn-prev-step" style="text-decoration: none;" title="العودة للموقع الرئيسي">
               <i class="fa-solid fa-arrow-right"></i>
               <span>العودة للموقع الرئيسي</span>
             </a>
@@ -267,7 +270,11 @@
 
             <div class="form-group" id="form-group-attendeesCount">
               <label for="attendeesCount" id="label-attendeesCount"><i class="fa-solid fa-users"></i> عدد الحضور المتوقع <span class="required-star">*</span></label>
-              <input type="number" id="attendeesCount" min="1" placeholder="عدد الحضور المتوقع" required class="form-control">
+              <input type="number" id="attendeesCount" min="1" placeholder="عدد الحضور المتوقع" required class="form-control" oninput="validateAttendeesInputLive()" onblur="validateAttendeesInputLive()">
+              <div id="attendees-capacity-error" style="display: none; font-size: 0.78rem; color: #f87171; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 6px 10px; margin-top: 6px; font-weight: 700; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="attendees-error-text"></span>
+              </div>
             </div>
 
             <div class="form-group full-width" id="form-group-eventTitle">
@@ -349,91 +356,7 @@
                 </div>
                 
                 <div class="custom-select-menu">
-                  <div class="custom-select-group-header">
-                    <i class="fa-solid fa-star"></i> أوقات الدوام الرسمي للمركز (11:00 ص - 07:00 م)
-                  </div>
-                  <div class="custom-option selected" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '11:00', '<i class=\'fa-solid fa-cloud-sun\' style=\'color: var(--brand-gold);\'></i> 11:00 صباحاً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">11:00 صباحاً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '12:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 12:00 ظهراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">12:00 ظهراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '13:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 01:00 ظهراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">01:00 ظهراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '14:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 02:00 ظهراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">02:00 ظهراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '15:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 03:00 عصراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">03:00 عصراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '16:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 04:00 عصراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">04:00 عصراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '17:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 05:00 عصراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">05:00 عصراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '18:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 06:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">06:00 مساءً</span>
-                    </div>
-                  </div>
-
-                  <div class="custom-select-group-header">
-                    <i class="fa-solid fa-clock"></i> ساعات استثنائية (تنسيق مسبق مع الإدارة)
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '09:00', '<i class=\'fa-solid fa-cloud-sun\' style=\'color: var(--brand-gold);\'></i> 09:00 صباحاً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">09:00 صباحاً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '10:00', '<i class=\'fa-solid fa-cloud-sun\' style=\'color: var(--brand-gold);\'></i> 10:00 صباحاً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">10:00 صباحاً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '19:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 07:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">07:00 مساءً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '20:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 08:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">08:00 مساءً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '21:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 09:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">09:00 مساءً</span>
-                    </div>
-                  </div>
+                  <!-- Dynamically populated by buildBookingTimeDropdowns() based on operating_hours -->
                 </div>
               </div>
             </div>
@@ -454,85 +377,7 @@
                 </div>
                 
                 <div class="custom-select-menu">
-                  <div class="custom-select-group-header">
-                    <i class="fa-solid fa-star"></i> أوقات الدوام الرسمي للمركز (11:00 ص - 07:00 م)
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '12:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 12:00 ظهراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">12:00 ظهراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '13:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 01:00 ظهراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">01:00 ظهراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option selected" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '14:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 02:00 ظهراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">02:00 ظهراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '15:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 03:00 عصراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">03:00 عصراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '16:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 04:00 عصراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">04:00 عصراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '17:00', '<i class=\'fa-solid fa-sun\' style=\'color: var(--brand-gold);\'></i> 05:00 عصراً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">05:00 عصراً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '18:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 06:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">06:00 مساءً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '19:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 07:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">07:00 مساءً</span>
-                    </div>
-                  </div>
-
-                  <div class="custom-select-group-header">
-                    <i class="fa-solid fa-clock"></i> ساعات استثنائية (تنسيق مسبق مع الإدارة)
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '10:00', '<i class=\'fa-solid fa-cloud-sun\' style=\'color: var(--brand-gold);\'></i> 10:00 صباحاً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">10:00 صباحاً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '11:00', '<i class=\'fa-solid fa-cloud-sun\' style=\'color: var(--brand-gold);\'></i> 11:00 صباحاً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">11:00 صباحاً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '20:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 08:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">08:00 مساءً</span>
-                    </div>
-                  </div>
-                  <div class="custom-option" onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '21:00', '<i class=\'fa-solid fa-moon\' style=\'color: var(--brand-purple);\'></i> 09:00 مساءً', this)">
-                    <div class="custom-option-left">
-                      <i class="fa-regular fa-clock custom-option-icon"></i>
-                      <span class="custom-option-title">09:00 مساءً</span>
-                    </div>
-                  </div>
+                  <!-- Dynamically populated by buildBookingTimeDropdowns() based on operating_hours -->
                 </div>
               </div>
             </div>
@@ -834,10 +679,10 @@
         <div class="cal-weekday-badge">جمعة</div>
       </div>
 
-      <!-- Calendar Notice Alert Banner (10-day limit notice) -->
-      <div id="calNoticeAlert" style="display: none; margin-top: 6px; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; border: none; outline: none; box-shadow: none; background: rgba(239, 68, 68, 0.08); color: #FCA5A5; font-size: 12px; line-height: 1.5; align-items: center; gap: 8px;">
-        <i class="fa-solid fa-circle-exclamation" style="font-size: 14px; color: #F87171; flex-shrink: 0;"></i>
-        <span id="calNoticeAlertText"></span>
+      <!-- Calendar Notice Alert Banner (10-day limit notice & 24h lead notice) -->
+      <div id="calNoticeAlert" style="display: none; margin-top: 6px; margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.12); color: #FCA5A5; font-size: 12.5px; line-height: 1.5; align-items: center; gap: 10px; direction: rtl; text-align: right; box-shadow: 0 2px 10px rgba(239, 68, 68, 0.15);">
+        <i class="fa-solid fa-circle-exclamation" style="font-size: 15px; color: #F87171; flex-shrink: 0;"></i>
+        <span id="calNoticeAlertText" style="flex: 1; font-weight: 600;"></span>
       </div>
 
       <!-- Dynamic Days Grid -->
@@ -1016,7 +861,7 @@
         if (cardVol) {
           cardVol.classList.remove('active', 'org-active');
         }
-        if (entityTypeInput) entityTypeInput.value = 'منظمة غير ربحية';
+        if (entityTypeInput) entityTypeInput.value = 'مؤسسة / منظمة';
         if (execLabel) execLabel.innerHTML = '<i class="fa-solid fa-building-flag"></i> اسم المنظمة أو الجهة المنفذة <span class="required-star">*</span>';
         if (execInput) execInput.placeholder = 'اسم المنظمة أو الجهة المنفذة';
 
@@ -1339,21 +1184,24 @@
           inputHtml = `
             <input type="hidden" id="dyn_${f.id}" name="${f.id}" ${reqAttr} data-field-id="${f.id}" data-label="${f.label}" data-target="${f.target}" data-step="${f.step}" data-is-required="${Boolean(f.required)}" data-show-in-details="${showInDetailsVal}">
             <div class="majarra-radio-grid">
-              ${optionsList.map(opt => `
-                <div class="majarra-radio-item" onclick="selectRadioChoice('${f.id}', '${opt.text.replace(/'/g, "\\'")}', false, this)">
+              ${optionsList.map(opt => {
+                const isOptOther = /^(أخرى|اخرى|other)/i.test((opt.text || '').trim());
+                return `
+                <div class="majarra-radio-item" onclick="selectRadioChoice('${f.id}', '${opt.text.replace(/'/g, "\\'")}', ${isOptOther}, this)">
                   <i class="fa-regular fa-circle" style="color: #a855f7;"></i>
                   <span>${opt.text}</span>
                 </div>
-              `).join('')}
-              ${f.has_other_option ? `
+              `;
+              }).join('')}
+              ${(f.has_other_option && !optionsList.some(o => /^(أخرى|اخرى|other)/i.test((o.text||'').trim()))) ? `
                 <div class="majarra-radio-item" onclick="selectRadioChoice('${f.id}', '', true, this)">
                   <i class="fa-regular fa-circle" style="color: #a855f7;"></i>
                   <span>أخرى (يرجى التحديد)</span>
                 </div>
-                <div id="dyn_${f.id}_other_wrap" style="display: none; margin-top: 4px; padding-right: 12px;">
-                  <input type="text" id="dyn_${f.id}_other_text" class="form-control" placeholder="يرجى كتابة وتحديد التفاصيل..." oninput="handleRadioOtherInput('${f.id}', this)" style="font-size: 0.84rem;">
-                </div>
               ` : ''}
+              <div id="dyn_${f.id}_other_wrap" style="display: none; margin-top: 4px; padding-right: 12px; width: 100%;">
+                <input type="text" id="dyn_${f.id}_other_text" class="form-control" placeholder="يرجى كتابة وتحديد التفاصيل..." oninput="handleRadioOtherInput('${f.id}', this)" style="font-size: 0.84rem;">
+              </div>
             </div>
             ${helperHtml}
           `;
@@ -1618,93 +1466,153 @@
 
     function updateAdvanceNoticeBanner(bookingDate, todayMidnight) {
       const noticeBox = document.getElementById('advanceNoticeAlert');
+      const triggerBox = document.getElementById('startDateTriggerBox');
       if (!noticeBox) return;
 
       if (!bookingDate) {
-        const startVal = document.getElementById('startDate')?.value;
+        const startVal = document.getElementById('startDate')?.value || document.getElementById('startDateInput')?.value;
         if (!startVal) {
-          noticeBox.style.display = 'none';
+          noticeBox.style.setProperty('display', 'none', 'important');
+          if (triggerBox) {
+            triggerBox.style.borderColor = '';
+            triggerBox.style.boxShadow = '';
+          }
           return;
         }
         const [y, m, d] = startVal.split('-').map(Number);
         bookingDate = new Date(y, m - 1, d);
         bookingDate.setHours(0, 0, 0, 0);
       }
+      const now = new Date();
       if (!todayMidnight) {
-        const now = new Date();
         todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       }
 
+      const minNotice = (window.siteBookingPolicy && typeof window.siteBookingPolicy.minNoticeHours === 'number') 
+        ? window.siteBookingPolicy.minNoticeHours 
+        : 24;
+      const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number' && window.siteBookingPolicy.maxAdvanceBookingDays > 0) 
+        ? window.siteBookingPolicy.maxAdvanceBookingDays 
+        : 10;
+
+      const startTimeVal = document.getElementById('startTime')?.value || '11:00';
+      const [sH, sM] = startTimeVal.split(':').map(Number);
+      const bookingStartDateTime = new Date(bookingDate.getFullYear(), bookingDate.getMonth(), bookingDate.getDate(), sH || 0, sM || 0, 0);
+      const diffHours = (bookingStartDateTime.getTime() - now.getTime()) / (1000 * 3600);
       const diffTime = bookingDate.getTime() - todayMidnight.getTime();
       const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
-      // 1. Same-day booking (diffDays === 0): allowed, but show compact note that it might not be accepted
-      if (diffDays === 0) {
+      // 1. Past Date
+      if (diffDays < 0) {
+        noticeBox.style.removeProperty('display');
         noticeBox.style.display = 'flex';
-        noticeBox.className = 'alert-banner warning';
-        noticeBox.style.background = 'rgba(245, 158, 11, 0.07)';
-        noticeBox.style.border = 'none';
+        noticeBox.className = 'alert-banner alert-error';
+        noticeBox.style.background = 'rgba(239, 68, 68, 0.12)';
+        noticeBox.style.border = '1px solid rgba(239, 68, 68, 0.35)';
         noticeBox.style.outline = 'none';
-        noticeBox.style.boxShadow = 'none';
-        noticeBox.style.color = '#FCD34D';
-        noticeBox.style.borderRadius = '8px';
-        noticeBox.style.padding = '8px 12px';
-        noticeBox.style.marginTop = '6px';
-        noticeBox.style.marginBottom = '10px';
-        noticeBox.style.fontSize = '12px';
-        noticeBox.style.lineHeight = '1.5';
+        noticeBox.style.boxShadow = '0 2px 10px rgba(239, 68, 68, 0.15)';
+        noticeBox.style.color = '#FCA5A5';
+        noticeBox.style.borderRadius = '10px';
+        noticeBox.style.padding = '10px 14px';
+        noticeBox.style.marginTop = '8px';
+        noticeBox.style.marginBottom = '12px';
+        noticeBox.style.fontSize = '12.5px';
+        noticeBox.style.lineHeight = '1.55';
         noticeBox.innerHTML = `
-          <div style="display: flex; align-items: flex-start; gap: 8px; width: 100%;">
-            <i class="fa-solid fa-circle-exclamation" style="color: #FBBF24; font-size: 14px; margin-top: 2px; flex-shrink: 0;"></i>
-            <div style="flex: 1; font-size: 12px; line-height: 1.5;">
-              <strong style="color: #FDE68A;">تنبيه:</strong>
-              <span style="color: #FCD34D; margin-right: 4px;">
-                الحجز في نفس اليوم يخضع للمراجعة الفورية حسب الشواغر المتاحة وقد يتعذر قبوله لضيق الوقت.
+          <div style="display: flex; align-items: flex-start; gap: 10px; width: 100%;">
+            <i class="fa-solid fa-circle-exclamation" style="color: #F87171; font-size: 16px; margin-top: 2px; flex-shrink: 0;"></i>
+            <div style="flex: 1; font-size: 12.5px; line-height: 1.55;">
+              <strong style="color: #FECACA; display: block; margin-bottom: 2px;">تنبيه: تاريخ غير صالح</strong>
+              <span style="color: #FCA5A5;">عذراً، لا يمكن اختيار تاريخ سابق لتاريخ اليوم.</span>
+            </div>
+          </div>
+        `;
+        if (triggerBox) {
+          triggerBox.style.borderColor = '#ef4444';
+          triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
+        }
+        return;
+      }
+
+      // 2. Minimum Notice Error (< minNoticeHours)
+      if (minNotice > 0 && diffHours < minNotice) {
+        noticeBox.style.removeProperty('display');
+        noticeBox.style.display = 'flex';
+        noticeBox.className = 'alert-banner alert-error';
+        noticeBox.style.background = 'rgba(239, 68, 68, 0.12)';
+        noticeBox.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+        noticeBox.style.outline = 'none';
+        noticeBox.style.boxShadow = '0 2px 10px rgba(239, 68, 68, 0.15)';
+        noticeBox.style.color = '#FCA5A5';
+        noticeBox.style.borderRadius = '10px';
+        noticeBox.style.padding = '10px 14px';
+        noticeBox.style.marginTop = '8px';
+        noticeBox.style.marginBottom = '12px';
+        noticeBox.style.fontSize = '12.5px';
+        noticeBox.style.lineHeight = '1.55';
+        noticeBox.innerHTML = `
+          <div style="display: flex; align-items: flex-start; gap: 10px; width: 100%;">
+            <i class="fa-solid fa-circle-exclamation" style="color: #F87171; font-size: 16px; margin-top: 2px; flex-shrink: 0;"></i>
+            <div style="flex: 1; font-size: 12.5px; line-height: 1.55;">
+              <strong style="color: #FECACA; display: block; margin-bottom: 2px;">تنبيه: يتطلب الحجز إشعاراً مسبقاً (${minNotice} ساعة على الأقل)</strong>
+              <span style="color: #FCA5A5;">
+                عذراً، يتطلب تقديم الحجز إشعاراً مسبقاً بما لا يقل عن ${minNotice} ساعة قبل موعد الفعالية. يرجى اختيار تاريخ أو توقيت لاحق للمتابعة.
               </span>
             </div>
           </div>
         `;
-      } else if (
-        (() => {
-          const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number') 
-            ? window.siteBookingPolicy.maxAdvanceBookingDays 
-            : 10;
-          return maxDays > 0 && diffDays > maxDays;
-        })()
-      ) {
-        const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number') 
-          ? window.siteBookingPolicy.maxAdvanceBookingDays 
-          : 10;
-        // 2. Far away booking (> maxDays): show compact error alert
+        if (triggerBox) {
+          triggerBox.style.borderColor = '#ef4444';
+          triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
+        }
+        return;
+      }
+
+      // 3. Max Advance Booking Days Error (> maxDays)
+      if (maxDays > 0 && diffDays > maxDays) {
+        noticeBox.style.removeProperty('display');
         noticeBox.style.display = 'flex';
         noticeBox.className = 'alert-banner alert-error';
-        noticeBox.style.background = 'rgba(239, 68, 68, 0.08)';
-        noticeBox.style.border = 'none';
+        noticeBox.style.background = 'rgba(239, 68, 68, 0.12)';
+        noticeBox.style.border = '1px solid rgba(239, 68, 68, 0.35)';
         noticeBox.style.outline = 'none';
-        noticeBox.style.boxShadow = 'none';
+        noticeBox.style.boxShadow = '0 2px 10px rgba(239, 68, 68, 0.15)';
         noticeBox.style.color = '#FCA5A5';
-        noticeBox.style.borderRadius = '8px';
-        noticeBox.style.padding = '8px 12px';
-        noticeBox.style.marginTop = '6px';
-        noticeBox.style.marginBottom = '10px';
-        noticeBox.style.fontSize = '12px';
-        noticeBox.style.lineHeight = '1.5';
+        noticeBox.style.borderRadius = '10px';
+        noticeBox.style.padding = '10px 14px';
+        noticeBox.style.marginTop = '8px';
+        noticeBox.style.marginBottom = '12px';
+        noticeBox.style.fontSize = '12.5px';
+        noticeBox.style.lineHeight = '1.55';
         noticeBox.innerHTML = `
-          <div style="display: flex; align-items: flex-start; gap: 8px; width: 100%;">
-            <i class="fa-solid fa-circle-exclamation" style="color: #F87171; font-size: 14px; margin-top: 2px; flex-shrink: 0;"></i>
-            <div style="flex: 1; font-size: 12px; line-height: 1.5;">
-              <strong style="color: #FECACA;">تنبيه: لا يمكن حجز موعد بعيد:</strong>
-              <span style="color: #FCA5A5; margin-right: 4px;">
+          <div style="display: flex; align-items: flex-start; gap: 10px; width: 100%;">
+            <i class="fa-solid fa-circle-exclamation" style="color: #F87171; font-size: 16px; margin-top: 2px; flex-shrink: 0;"></i>
+            <div style="flex: 1; font-size: 12.5px; line-height: 1.55;">
+              <strong style="color: #FECACA; display: block; margin-bottom: 2px;">تنبيه: لا يمكن حجز موعد بعيد</strong>
+              <span style="color: #FCA5A5;">
                 عذراً، لا يمكن حجز موعد بعيد (${diffDays} يوماً). الحجوزات المتاحة هي خلال ${maxDays} يوماً كحد أقصى من تاريخ اليوم.
               </span>
             </div>
           </div>
         `;
-      } else {
-        // 3. Normal booking (1 to 10 days in advance e.g. 1 day, 2 days, 5 days, 10 days):
-        // NO BANNER SHOWN AT ALL!
-        noticeBox.style.setProperty('display', 'none', 'important');
-        noticeBox.innerHTML = '';
+        if (triggerBox) {
+          triggerBox.style.borderColor = '#ef4444';
+          triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
+        }
+        return;
+      }
+
+      // 4. Valid Date - Clear Error Banner and Styling
+      noticeBox.style.setProperty('display', 'none', 'important');
+      noticeBox.innerHTML = '';
+      if (triggerBox) {
+        triggerBox.style.borderColor = '';
+        triggerBox.style.boxShadow = '';
+      }
+      const alertBox = document.getElementById('standalone-alert-box');
+      if (alertBox && alertBox.innerHTML.includes('إشعاراً مسبقاً')) {
+        alertBox.style.display = 'none';
+        alertBox.innerHTML = '';
       }
     }
 
@@ -1759,6 +1667,109 @@
         }
       }
       return true;
+    }
+
+    function getCurrentHallCapacity() {
+      let hallKey = window.currentSelectedHallKey;
+      if (!hallKey) {
+        const raw = document.getElementById('hallName')?.value || '';
+        const clean = raw.toLowerCase()
+          .replace(/[\u064B-\u065F\u0640]/g, '')
+          .replace(/[أإآ]/g, 'ا');
+        if (clean.includes('كامل') || clean.includes('مركز') || clean.includes('كلي') || clean.includes('full') || clean.includes('center')) hallKey = 'full';
+        else if (clean.includes('ديوان') || clean.includes('diwan')) hallKey = 'diwan';
+        else if (clean.includes('سديم') || clean.includes('sadeem')) hallKey = 'sadeem';
+        else hallKey = 'ofoq';
+      }
+
+      let cap = 25;
+      let hallTitle = 'قاعة أفــُـق';
+
+      // Check window.siteHallsConfig first (loaded from server settings)
+      if (window.siteHallsConfig) {
+        const cfg = window.siteHallsConfig[hallKey] || ((hallKey === 'full' || hallKey === 'center') ? (window.siteHallsConfig.center || window.siteHallsConfig.full) : null);
+        if (cfg && (cfg.cap || cfg.capacity)) {
+          cap = Number(cfg.cap || cfg.capacity);
+          hallTitle = cfg.name || (typeof HALL_DATA !== 'undefined' && HALL_DATA[hallKey]?.title ? HALL_DATA[hallKey].title : hallTitle);
+          return { key: hallKey, title: hallTitle, capacity: cap };
+        }
+      }
+
+      // Fallback to HALL_DATA
+      if (typeof HALL_DATA !== 'undefined' && HALL_DATA[hallKey]) {
+        const hd = HALL_DATA[hallKey];
+        hallTitle = hd.title || hallTitle;
+        const match = String(hd.capacity || '').match(/\d+/);
+        if (match) cap = parseInt(match[0], 10);
+      } else {
+        if (hallKey === 'ofoq') { cap = 25; hallTitle = 'قاعة أفــُـق'; }
+        else if (hallKey === 'diwan') { cap = 30; hallTitle = 'قاعة ديـــوان'; }
+        else if (hallKey === 'sadeem') { cap = 18; hallTitle = 'قاعة ســديم'; }
+        else if (hallKey === 'full' || hallKey === 'center') { cap = 70; hallTitle = 'المركز كلياً'; }
+      }
+
+      return { key: hallKey, title: hallTitle, capacity: cap };
+    }
+
+    function getMaxAllowedAttendees(nominalCapacity) {
+      // Flexible threshold: allows reasonable extra attendees (e.g. 30-32 for capacity 25),
+      // but warns/blocks when the number is excessively large (e.g. 50, 55, 100).
+      if (nominalCapacity <= 20) return nominalCapacity + 7; // 18 -> 25
+      if (nominalCapacity <= 25) return 35; // 25 -> 35 (accepts 30, 32 smoothly)
+      if (nominalCapacity <= 35) return 45; // 30 -> 45
+      if (nominalCapacity >= 70) return Math.max(105, Math.round(nominalCapacity * 1.4)); // 70/75 -> 105
+      return Math.round(nominalCapacity * 1.4);
+    }
+
+    function updateAttendeesCapacityUI() {
+      const attInput = document.getElementById('attendeesCount');
+      if (attInput) {
+        attInput.placeholder = 'عدد الحضور المتوقع';
+        attInput.removeAttribute('max');
+      }
+
+      if (typeof validateAttendeesInputLive === 'function') {
+        validateAttendeesInputLive();
+      }
+    }
+
+    function validateAttendeesInputLive() {
+      const attInput = document.getElementById('attendeesCount');
+      if (!attInput) return true;
+      const valRaw = attInput.value.trim();
+      if (!valRaw) {
+        hideAttendeesInlineError();
+        return true;
+      }
+      const val = parseInt(normalizeArabicDigits(valRaw), 10);
+      const hallInfo = getCurrentHallCapacity();
+      const maxAllowed = getMaxAllowedAttendees(hallInfo.capacity);
+      const errEl = document.getElementById('attendees-capacity-error');
+      const errText = document.getElementById('attendees-error-text');
+
+      if (!isNaN(val) && val > maxAllowed) {
+        const errMsg = `عدد الحضور (${val} شخص) كبير جداً ويتجاوز إمكانية استيعاب ${hallInfo.title} (الحد الأقصى الممكن استيعابه ${maxAllowed} شخصاً). يرجى تقليل العدد أو اختيار قاعة أكبر.`;
+        if (errEl && errText) {
+          errText.innerText = errMsg;
+          errEl.style.setProperty('display', 'flex', 'important');
+        }
+        attInput.style.borderColor = '#ef4444';
+        attInput.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.35)';
+        return false;
+      } else {
+        hideAttendeesInlineError();
+        return true;
+      }
+    }
+
+    function hideAttendeesInlineError() {
+      const attInput = document.getElementById('attendeesCount');
+      const errEl = document.getElementById('attendees-capacity-error');
+      if (errEl) errEl.style.display = 'none';
+      if (attInput) {
+        attInput.style.borderColor = '';
+        attInput.style.boxShadow = '';
+      }
     }
 
     function validateCurrentStep(step) {
@@ -1833,22 +1844,40 @@
         const eventType = document.getElementById('eventType')?.value || '';
         const eventTitle = (document.getElementById('eventTitle')?.value || '').trim();
         const eventDesc = (document.getElementById('eventDescription')?.value || '').trim();
-        const attendees = parseInt(normalizeArabicDigits(document.getElementById('attendeesCount')?.value), 10);
+        const attendeesRaw = normalizeArabicDigits(document.getElementById('attendeesCount')?.value || '');
+        const attendees = parseInt(attendeesRaw, 10);
 
         if (!eventType) {
           highlightInvalidField('eventType', 'يرجى تحديد نوع النشاط.');
           return false;
         }
+
+        const hallInfo = getCurrentHallCapacity();
+        const maxAllowed = getMaxAllowedAttendees(hallInfo.capacity);
+
+        if (isNaN(attendees) || attendees < 1) {
+          highlightInvalidField('attendeesCount', 'يرجى تحديد عدد الحضور المتوقع بشكل صحيح.');
+          return false;
+        }
+
+        if (attendees > maxAllowed) {
+          const errMsg = `عدد الحضور المدخل (${attendees} شخص) كبير جداً ويتجاوز إمكانية استيعاب ${hallInfo.title} (الحد الأقصى الممكن استيعابه ${maxAllowed} شخصاً). يرجى تقليل العدد أو اختيار قاعة أكبر للمتابعة.`;
+          highlightInvalidField('attendeesCount', errMsg);
+          const errEl = document.getElementById('attendees-capacity-error');
+          const errText = document.getElementById('attendees-error-text');
+          if (errEl && errText) {
+            errText.innerText = errMsg;
+            errEl.style.setProperty('display', 'flex', 'important');
+          }
+          return false;
+        }
+
         if (!eventTitle) {
           highlightInvalidField('eventTitle', 'يرجى كتابة عنوان النشاط.');
           return false;
         }
         if (!eventDesc) {
           highlightInvalidField('eventDescription', 'يرجى كتابة وصف للنشاط المخطط له.');
-          return false;
-        }
-        if (isNaN(attendees) || attendees < 1) {
-          highlightInvalidField('attendeesCount', 'يرجى تحديد عدد الحضور المتوقع بشكل صحيح.');
           return false;
         }
 
@@ -1860,9 +1889,10 @@
 
       // Step 4: Dates & Daily Times
       if (step === 4) {
-        const startDate = document.getElementById('startDate')?.value;
+        const startDate = document.getElementById('startDate')?.value || document.getElementById('startDateInput')?.value;
         const startTime = document.getElementById('startTime')?.value;
         const endTime = document.getElementById('endTime')?.value;
+        const triggerBox = document.getElementById('startDateTriggerBox');
 
         if (!startDate) {
           if (alertBox) {
@@ -1870,11 +1900,15 @@
             alertBox.className = 'alert-banner alert-error';
             alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> <strong>يرجى اختيار تاريخ الفعالية من التقويم للمتابعة.</strong>';
           }
+          if (triggerBox) {
+            triggerBox.style.borderColor = '#ef4444';
+            triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
+          }
           openMajarraCalendarModal('start');
           return false;
         }
 
-        // Validate date (reject past dates AND reject dates > 10 days in advance)
+        // Validate date (reject past dates, reject notice violations, reject dates > max days in advance)
         if (startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
           const parts = startDate.split('-').map(Number);
           const bookingDate = new Date(parts[0], parts[1] - 1, parts[2]);
@@ -1883,6 +1917,7 @@
           const now = new Date();
           const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+          // 1. Past date check
           if (bookingDate < todayMidnight) {
             if (alertBox) {
               alertBox.style.display = 'block';
@@ -1890,14 +1925,46 @@
               alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> <strong>عذراً، لا يمكن اختيار تاريخ سابق لتاريخ اليوم.</strong>';
               alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
+            updateAdvanceNoticeBanner(bookingDate, todayMidnight);
+            if (triggerBox) {
+              triggerBox.style.borderColor = '#ef4444';
+              triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
+            }
             openMajarraCalendarModal('start');
             return false;
           }
 
+          // 2. Minimum notice check (minNoticeHours)
+          const minNotice = (window.siteBookingPolicy && typeof window.siteBookingPolicy.minNoticeHours === 'number') 
+            ? window.siteBookingPolicy.minNoticeHours 
+            : 24;
+
+          if (minNotice > 0) {
+            const [sH, sM] = (startTime || '11:00').split(':').map(Number);
+            const bookingStart = new Date(bookingDate.getFullYear(), bookingDate.getMonth(), bookingDate.getDate(), sH || 0, sM || 0, 0);
+            const diffHours = (bookingStart.getTime() - now.getTime()) / (1000 * 3600);
+
+            if (diffHours < minNotice) {
+              if (alertBox) {
+                alertBox.style.display = 'block';
+                alertBox.className = 'alert-banner alert-error';
+                alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <strong>عذراً، يتطلب تقديم الحجز إشعاراً مسبقاً بما لا يقل عن ${minNotice} ساعة قبل موعد الفعالية. يرجى اختيار تاريخ أو توقيت لاحق للمتابعة.</strong>`;
+                alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+              updateAdvanceNoticeBanner(bookingDate, todayMidnight);
+              if (triggerBox) {
+                triggerBox.style.borderColor = '#ef4444';
+                triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
+              }
+              return false;
+            }
+          }
+
+          // 3. Max advance booking days check (maxAdvanceBookingDays)
           const diffTime = bookingDate.getTime() - todayMidnight.getTime();
           const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
-          const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number') 
+          const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number' && window.siteBookingPolicy.maxAdvanceBookingDays > 0) 
             ? window.siteBookingPolicy.maxAdvanceBookingDays 
             : 10;
 
@@ -1905,8 +1972,13 @@
             if (alertBox) {
               alertBox.style.display = 'block';
               alertBox.className = 'alert-banner alert-error';
-              alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <strong>عذراً، لا يمكن حجز موعد بعيد. الحجوزات المتاحة هي خلال ${maxDays} يوماً كحد أقصى من تاريخ اليوم.</strong>`;
+              alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <strong>عذراً، لا يمكن حجز موعد بعيد (${diffDays} يوماً). الحجوزات المتاحة هي خلال ${maxDays} يوماً كحد أقصى من تاريخ اليوم.</strong>`;
               alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            updateAdvanceNoticeBanner(bookingDate, todayMidnight);
+            if (triggerBox) {
+              triggerBox.style.borderColor = '#ef4444';
+              triggerBox.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
             }
             openMajarraCalendarModal('start');
             return false;
@@ -1930,6 +2002,12 @@
             alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> <strong>وقت نهاية الفعالية يجب أن يكون بعد وقت البداية.</strong>';
           }
           return false;
+        }
+
+        // All valid: clear any error border
+        if (triggerBox) {
+          triggerBox.style.borderColor = '';
+          triggerBox.style.boxShadow = '';
         }
         return true;
       }
@@ -2067,11 +2145,31 @@
     const todayDate = new Date();
     todayDate.setHours(0,0,0,0);
 
-    let selectedStartDate = new Date(todayDate);
-    let selectedEndDate = new Date(todayDate);
+    function getEarliestBookableDate() {
+      const now = new Date();
+      const minNotice = (window.siteBookingPolicy && typeof window.siteBookingPolicy.minNoticeHours === 'number')
+        ? window.siteBookingPolicy.minNoticeHours
+        : 24;
+      if (minNotice <= 0) {
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return t;
+      }
+      const sTime = document.getElementById('startTime')?.value || '11:00';
+      const [sH, sM] = sTime.split(':').map(Number);
+      
+      let candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sH || 11, sM || 0, 0);
+      while ((candidate.getTime() - now.getTime()) / (1000 * 3600) < minNotice) {
+        candidate.setDate(candidate.getDate() + 1);
+      }
+      candidate.setHours(0, 0, 0, 0);
+      return candidate;
+    }
 
-    let calendarViewYear = todayDate.getFullYear();
-    let calendarViewMonth = todayDate.getMonth();
+    let selectedStartDate = getEarliestBookableDate();
+    let selectedEndDate = new Date(selectedStartDate);
+
+    let calendarViewYear = selectedStartDate.getFullYear();
+    let calendarViewMonth = selectedStartDate.getMonth();
     let calendarTargetMode = 'start'; // 'start' or 'end'
     let isRangeSelectionActive = false;
 
@@ -2160,8 +2258,20 @@
         daysGrid.appendChild(cell);
       }
 
+      const minNotice = (window.siteBookingPolicy && typeof window.siteBookingPolicy.minNoticeHours === 'number')
+        ? window.siteBookingPolicy.minNoticeHours
+        : 24;
+      const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number' && window.siteBookingPolicy.maxAdvanceBookingDays > 0)
+        ? window.siteBookingPolicy.maxAdvanceBookingDays
+        : 10;
+
       const maxAllowedDate = new Date(todayDate);
-      maxAllowedDate.setDate(maxAllowedDate.getDate() + 10);
+      maxAllowedDate.setDate(maxAllowedDate.getDate() + maxDays);
+
+      const opHours = window.siteOperatingHours || {};
+      const closeTimeStr = opHours.closeTime || '19:00';
+      const [closeH, closeM] = closeTimeStr.split(':').map(Number);
+      const now = new Date();
 
       // 2. Current month days
       for (let day = 1; day <= totalDaysInMonth; day++) {
@@ -2180,6 +2290,14 @@
         const isPast = curDate.getTime() < todayDate.getTime();
         const isTooFar = curDate.getTime() > maxAllowedDate.getTime();
 
+        let isNoticeImpossible = false;
+        if (minNotice > 0) {
+          const dayLatestTime = new Date(calendarViewYear, calendarViewMonth, day, closeH || 19, closeM || 0, 0);
+          if ((dayLatestTime.getTime() - now.getTime()) / (1000 * 3600) < minNotice) {
+            isNoticeImpossible = true;
+          }
+        }
+
         if (isStart) {
           cell.classList.add('is-start');
           // Add small arrow indicating capability to extend booking for multiple days
@@ -2192,10 +2310,17 @@
         if (isEnd && !isStart) cell.classList.add('is-end');
         if (isRange) cell.classList.add('is-range');
         if (isToday) cell.classList.add('is-today');
-        if (isPast || isTooFar) {
+
+        if (isPast || isTooFar || isNoticeImpossible) {
           cell.classList.add('disabled-day');
-          cell.title = isPast ? 'تاريخ سابق غير متاح' : 'موعد بعيد (الحجز متاح خلال 10 أيام كحد أقصى)';
-          cell.style.pointerEvents = 'none';
+          if (isPast) {
+            cell.title = 'تاريخ سابق غير متاح';
+          } else if (isNoticeImpossible) {
+            cell.title = `يتطلب الحجز إشعاراً مسبقاً بما لا يقل عن ${minNotice} ساعة`;
+          } else {
+            cell.title = `موعد بعيد (الحجز متاح خلال ${maxDays} يوماً كحد أقصى)`;
+          }
+          cell.onclick = () => onLuxuryCalendarDayClick(curDate);
         } else {
           cell.onclick = () => onLuxuryCalendarDayClick(curDate);
         }
@@ -2218,8 +2343,16 @@
     function onLuxuryCalendarDayClick(date) {
       const now = new Date();
       const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      const minNotice = (window.siteBookingPolicy && typeof window.siteBookingPolicy.minNoticeHours === 'number')
+        ? window.siteBookingPolicy.minNoticeHours
+        : 24;
+      const maxDays = (window.siteBookingPolicy && typeof window.siteBookingPolicy.maxAdvanceBookingDays === 'number' && window.siteBookingPolicy.maxAdvanceBookingDays > 0)
+        ? window.siteBookingPolicy.maxAdvanceBookingDays
+        : 10;
+
       const maxAllowedDate = new Date(todayMidnight);
-      maxAllowedDate.setDate(maxAllowedDate.getDate() + 10);
+      maxAllowedDate.setDate(maxAllowedDate.getDate() + maxDays);
 
       const clickedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
@@ -2227,21 +2360,35 @@
       const calAlertText = document.getElementById('calNoticeAlertText');
       const subtitle = document.getElementById('calModalSubtitle');
 
-      if (clickedDate < todayMidnight) {
+      const showCalendarNotice = (msg) => {
         if (calAlert && calAlertText) {
-          calAlertText.innerText = 'عذراً، لا يمكن اختيار تاريخ سابق لتاريخ اليوم.';
+          calAlertText.innerText = msg;
           calAlert.style.display = 'flex';
-          setTimeout(() => { if (calAlert) calAlert.style.display = 'none'; }, 4000);
+          calAlert.classList.remove('pulse-error');
+          void calAlert.offsetWidth;
+          calAlert.classList.add('pulse-error');
+          setTimeout(() => { if (calAlert) calAlert.style.display = 'none'; }, 5000);
         }
+      };
+
+      if (clickedDate < todayMidnight) {
+        showCalendarNotice('عذراً، لا يمكن اختيار تاريخ سابق لتاريخ اليوم.');
         return;
       }
 
-      if (clickedDate > maxAllowedDate) {
-        if (calAlert && calAlertText) {
-          calAlertText.innerText = 'عذراً، لا يمكن حجز موعد بعيد. الحجوزات المتاحة هي خلال 10 أيام كحد أقصى من تاريخ اليوم.';
-          calAlert.style.display = 'flex';
-          setTimeout(() => { if (calAlert) calAlert.style.display = 'none'; }, 4500);
+      if (minNotice > 0) {
+        const opHours = window.siteOperatingHours || {};
+        const closeTimeStr = opHours.closeTime || '19:00';
+        const [closeH, closeM] = closeTimeStr.split(':').map(Number);
+        const dayLatestTime = new Date(clickedDate.getFullYear(), clickedDate.getMonth(), clickedDate.getDate(), closeH || 19, closeM || 0, 0);
+        if ((dayLatestTime.getTime() - now.getTime()) / (1000 * 3600) < minNotice) {
+          showCalendarNotice(`عذراً، يتطلب تقديم الحجز إشعاراً مسبقاً بما لا يقل عن ${minNotice} ساعة قبل موعد الفعالية.`);
+          return;
         }
+      }
+
+      if (clickedDate > maxAllowedDate) {
+        showCalendarNotice(`عذراً، لا يمكن حجز موعد بعيد. الحجوزات المتاحة هي خلال ${maxDays} يوماً كحد أقصى من تاريخ اليوم.`);
         return;
       }
 
@@ -2297,9 +2444,14 @@
           renderLuxuryCalendar();
           checkSlotAvailabilityLive();
 
+          if (subtitle) {
+            subtitle.innerHTML = `<span style="color: #10b981; font-weight: 800;">تم تحديد يوم: ${formatArabicDate(selectedStartDate)}</span>`;
+          }
+
+          // Smoothly close after confirming single day
           setTimeout(() => {
             closeMajarraCalendarModal();
-          }, 200);
+          }, 350);
         }
       }
     }
@@ -2448,6 +2600,208 @@
       if (typeof saveBookingSessionDraft === 'function') saveBookingSessionDraft();
     }
 
+    // ==========================================================================
+    // DYNAMIC OPERATING HOURS TIME DROPDOWN SYSTEM (Universal Master Sync)
+    // ==========================================================================
+    function formatArabicTimeLong(time24) {
+      if (!time24 || !time24.includes(':')) return '';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const m = mStr || '00';
+      let period = '';
+      if (h >= 0 && h < 12) period = 'صباحاً';
+      else if (h === 12 || h === 13 || h === 14) period = 'ظهراً';
+      else if (h >= 15 && h < 18) period = 'عصراً';
+      else period = 'مساءً';
+
+      let h12 = h;
+      if (h12 === 0) h12 = 12;
+      else if (h12 > 12) h12 -= 12;
+      return `${String(h12).padStart(2, '0')}:${m} ${period}`;
+    }
+
+    function getTimeIcon(time24) {
+      if (!time24) return '<i class="fa-regular fa-clock" style="color: var(--brand-gold);">';
+      const h = parseInt(time24.split(':')[0], 10);
+      if (h >= 5 && h < 12) {
+        return '<i class="fa-solid fa-cloud-sun" style="color: var(--brand-gold);"></i>';
+      } else if (h >= 12 && h < 17) {
+        return '<i class="fa-solid fa-sun" style="color: var(--brand-gold);"></i>';
+      } else {
+        return '<i class="fa-solid fa-moon" style="color: var(--brand-purple);"></i>';
+      }
+    }
+
+    function buildBookingTimeDropdowns(openTime, closeTime) {
+      openTime = openTime || (window.siteOperatingHours && window.siteOperatingHours.openTime) || '11:00';
+      closeTime = closeTime || (window.siteOperatingHours && window.siteOperatingHours.closeTime) || '19:00';
+
+      const [openH, openM] = openTime.split(':').map(Number);
+      const [closeH, closeM] = closeTime.split(':').map(Number);
+      const openMin = openH * 60 + (openM || 0);
+      const closeMin = closeH * 60 + (closeM || 0);
+
+      if (closeMin - openMin < 60) return;
+
+      const startWrapper = document.getElementById('startTimeSelectWrapper');
+      const endWrapper = document.getElementById('endTimeSelectWrapper');
+      const startInput = document.getElementById('startTime');
+      const endInput = document.getElementById('endTime');
+      const startTrigger = document.getElementById('startTimeTriggerText');
+      const endTrigger = document.getElementById('endTimeTriggerText');
+
+      if (!startWrapper || !endWrapper || !startInput || !endInput) return;
+
+      const startMenu = startWrapper.querySelector('.custom-select-menu');
+      const endMenu = endWrapper.querySelector('.custom-select-menu');
+      if (!startMenu || !endMenu) return;
+
+      // 1. Current or default values
+      let currentStart = startInput.value;
+      let [curSH, curSM] = (currentStart && currentStart.includes(':')) ? currentStart.split(':').map(Number) : [openH, openM];
+      let curSMin = curSH * 60 + (curSM || 0);
+
+      if (curSMin < openMin || curSMin >= closeMin) {
+        curSMin = openMin;
+        currentStart = openTime;
+      }
+
+      let currentEnd = endInput.value;
+      let [curEH, curEM] = (currentEnd && currentEnd.includes(':')) ? currentEnd.split(':').map(Number) : [closeH, closeM];
+      let curEMin = curEH * 60 + (curEM || 0);
+
+      if (curEMin <= curSMin || curEMin > closeMin) {
+        curEMin = Math.min(curSMin + 180, closeMin);
+        if (curEMin <= curSMin) curEMin = Math.min(curSMin + 60, closeMin);
+        currentEnd = `${String(Math.floor(curEMin / 60)).padStart(2, '0')}:${String(curEMin % 60).padStart(2, '0')}`;
+      }
+
+      startInput.value = currentStart;
+      endInput.value = currentEnd;
+
+      // 2. Build Start Time Menu
+      let startHtml = `
+        <div class="custom-select-group-header">
+          <i class="fa-solid fa-star"></i> أوقات الدوام الرسمي للمركز (${formatArabicTimeLong(openTime)} - ${formatArabicTimeLong(closeTime)})
+        </div>
+      `;
+
+      for (let m = openMin; m < closeMin; m += 60) {
+        const timeStr = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        const isSelected = (timeStr === currentStart);
+        const icon = getTimeIcon(timeStr);
+        const label = formatArabicTimeLong(timeStr);
+        const displayHtml = `${icon} ${label}`;
+        const escapedDisplay = displayHtml.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+
+        startHtml += `
+          <div class="custom-option ${isSelected ? 'selected' : ''}" 
+               data-time="${timeStr}"
+               onclick="selectCustomTime('startTimeSelectWrapper', 'startTime', 'startTimeTriggerText', '${timeStr}', '${escapedDisplay}', this)">
+            <div class="custom-option-left">
+              <i class="fa-regular fa-clock custom-option-icon"></i>
+              <span class="custom-option-title">${label}</span>
+            </div>
+          </div>
+        `;
+      }
+      startMenu.innerHTML = startHtml;
+
+      // 3. Build End Time Menu
+      updateEndTimeMenuForStart(currentStart, openTime, closeTime);
+
+      // 4. Update Trigger Spans
+      if (startTrigger) {
+        startTrigger.innerHTML = `${getTimeIcon(currentStart)} ${formatArabicTimeLong(currentStart)}`;
+      }
+      if (endTrigger) {
+        endTrigger.innerHTML = `${getTimeIcon(currentEnd)} ${formatArabicTimeLong(currentEnd)}`;
+      }
+
+      if (typeof calculateExactFees === 'function') calculateExactFees();
+      if (typeof checkSlotAvailabilityLive === 'function') checkSlotAvailabilityLive();
+    }
+
+    function updateEndTimeMenuForStart(startTimeVal, openTime, closeTime) {
+      openTime = openTime || (window.siteOperatingHours && window.siteOperatingHours.openTime) || '11:00';
+      closeTime = closeTime || (window.siteOperatingHours && window.siteOperatingHours.closeTime) || '19:00';
+
+      const [openH, openM] = openTime.split(':').map(Number);
+      const [closeH, closeM] = closeTime.split(':').map(Number);
+      const openMin = openH * 60 + (openM || 0);
+      const closeMin = closeH * 60 + (closeM || 0);
+
+      const [sH, sM] = (startTimeVal || openTime).split(':').map(Number);
+      const startMin = sH * 60 + (sM || 0);
+
+      const endWrapper = document.getElementById('endTimeSelectWrapper');
+      const endInput = document.getElementById('endTime');
+      const endTrigger = document.getElementById('endTimeTriggerText');
+      if (!endWrapper || !endInput) return;
+
+      const endMenu = endWrapper.querySelector('.custom-select-menu');
+      if (!endMenu) return;
+
+      let currentEnd = endInput.value;
+      let [eH, eM] = (currentEnd && currentEnd.includes(':')) ? currentEnd.split(':').map(Number) : [0, 0];
+      let curEMin = eH * 60 + (eM || 0);
+
+      if (curEMin <= startMin || curEMin > closeMin) {
+        curEMin = Math.min(startMin + 180, closeMin);
+        if (curEMin <= startMin) curEMin = Math.min(startMin + 60, closeMin);
+        currentEnd = `${String(Math.floor(curEMin / 60)).padStart(2, '0')}:${String(curEMin % 60).padStart(2, '0')}`;
+        endInput.value = currentEnd;
+        if (endTrigger) {
+          endTrigger.innerHTML = `${getTimeIcon(currentEnd)} ${formatArabicTimeLong(currentEnd)}`;
+        }
+      }
+
+      let endHtml = `
+        <div class="custom-select-group-header">
+          <i class="fa-solid fa-star"></i> أوقات الدوام الرسمي للمركز (${formatArabicTimeLong(openTime)} - ${formatArabicTimeLong(closeTime)})
+        </div>
+      `;
+
+      for (let m = openMin + 60; m <= closeMin; m += 60) {
+        const timeStr = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        const isSelected = (timeStr === currentEnd);
+        const isBeforeStart = (m <= startMin);
+        const icon = getTimeIcon(timeStr);
+        const label = formatArabicTimeLong(timeStr);
+        const displayHtml = `${icon} ${label}`;
+        const escapedDisplay = displayHtml.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+
+        if (isBeforeStart) {
+          endHtml += `
+            <div class="custom-option disabled" data-time="${timeStr}">
+              <div class="custom-option-left">
+                <i class="fa-regular fa-clock custom-option-icon" style="opacity: 0.4;"></i>
+                <span class="custom-option-title" style="opacity: 0.5;">${label} (قبل البداية)</span>
+              </div>
+            </div>
+          `;
+        } else {
+          endHtml += `
+            <div class="custom-option ${isSelected ? 'selected' : ''}" 
+                 data-time="${timeStr}"
+                 onclick="selectCustomTime('endTimeSelectWrapper', 'endTime', 'endTimeTriggerText', '${timeStr}', '${escapedDisplay}', this)">
+              <div class="custom-option-left">
+                <i class="fa-regular fa-clock custom-option-icon"></i>
+                <span class="custom-option-title">${label}</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+      endMenu.innerHTML = endHtml;
+    }
+
+    function adjustEndTimeForStartTime(newStartTime) {
+      const openTime = (window.siteOperatingHours && window.siteOperatingHours.openTime) || '11:00';
+      const closeTime = (window.siteOperatingHours && window.siteOperatingHours.closeTime) || '19:00';
+      updateEndTimeMenuForStart(newStartTime, openTime, closeTime);
+    }
+
     function selectCustomTime(wrapperId, inputId, triggerTextId, value, displayText, el) {
       const hiddenInp = document.getElementById(inputId);
       if (hiddenInp) hiddenInp.value = value;
@@ -2464,8 +2818,14 @@
         if (card) card.style.zIndex = '1';
       }
 
+      // If start time was changed, adjust end time dropdown options and selection accordingly
+      if (inputId === 'startTime') {
+        adjustEndTimeForStartTime(value);
+      }
+
       if (typeof checkSlotAvailabilityLive === 'function') checkSlotAvailabilityLive();
       if (typeof calculateExactFees === 'function') calculateExactFees();
+      if (typeof updateAdvanceNoticeBanner === 'function') updateAdvanceNoticeBanner();
       if (typeof saveBookingSessionDraft === 'function') saveBookingSessionDraft();
     }
 
@@ -2563,6 +2923,11 @@
         alertEl.style.display = 'flex';
       } else if (alertEl) {
         alertEl.style.display = 'none';
+      }
+
+      window.currentSelectedHallKey = hallKey;
+      if (typeof updateAttendeesCapacityUI === 'function') {
+        updateAttendeesCapacityUI();
       }
 
       calculateExactFees();
@@ -2780,9 +3145,10 @@
           const nowMidnight = new Date();
           nowMidnight.setHours(0,0,0,0);
 
-          if (candidateStart < nowMidnight) {
-            selectedStartDate = new Date(nowMidnight);
-            selectedEndDate = new Date(nowMidnight);
+          const earliestDate = getEarliestBookableDate();
+          if (candidateStart < earliestDate) {
+            selectedStartDate = new Date(earliestDate);
+            selectedEndDate = new Date(earliestDate);
           } else {
             selectedStartDate = candidateStart;
             if (draft.endDate && /^\d{4}-\d{2}-\d{2}$/.test(draft.endDate)) {
@@ -2997,6 +3363,25 @@
             if (typeof calculateExactFees === 'function') calculateExactFees();
             if (typeof updateWizardSummaryReview === 'function') updateWizardSummaryReview();
           }
+
+          // Universal Operating Hours Sync for Time Selects
+          const op = data.operatingHours || (data.settings && data.settings.operating_hours) || data.centerStatus || {};
+          if (op.openTime && op.closeTime) {
+            buildBookingTimeDropdowns(op.openTime, op.closeTime);
+          }
+
+          // Ensure pre-selected date respects the dynamically loaded minNoticeHours
+          if (selectedStartDate) {
+            const earliest = getEarliestBookableDate();
+            if (selectedStartDate < earliest) {
+              selectedStartDate = new Date(earliest);
+              selectedEndDate = new Date(earliest);
+              calendarViewYear = selectedStartDate.getFullYear();
+              calendarViewMonth = selectedStartDate.getMonth();
+              updateDateDisplays();
+              renderLuxuryCalendar();
+            }
+          }
         }
       } catch (err) {
         console.warn('Sync public settings error:', err);
@@ -3008,26 +3393,12 @@
         window.MajarraSettingsSync.onUpdate(() => {
           syncPublicSiteSettings();
         });
-        return;
-      }
-      if (!('EventSource' in window)) return;
-      try {
-        const es = new EventSource('/api/public/settings-stream');
-        es.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-            if (data && (data.event === 'init' || data.event === 'settings_updated' || data.type === 'settings_updated')) {
-              syncPublicSiteSettings();
-            }
-          } catch (e) {}
-        };
-      } catch (e) {
-        console.warn('SSE stream init error:', e);
       }
     }
 
     // Auto-parse hall & date parameters from URL e.g. book.html?hall=diwan
     window.addEventListener('DOMContentLoaded', () => {
+      buildBookingTimeDropdowns('11:00', '19:00');
       syncPublicSiteSettings();
       initSettingsSSE();
       const params = new URLSearchParams(window.location.search);
@@ -3051,6 +3422,11 @@
         selectedEndDate = new Date(pY, pM - 1, pD);
         calendarViewYear = pY;
         calendarViewMonth = pM - 1;
+      } else {
+        selectedStartDate = getEarliestBookableDate();
+        selectedEndDate = new Date(selectedStartDate);
+        calendarViewYear = selectedStartDate.getFullYear();
+        calendarViewMonth = selectedStartDate.getMonth();
       }
 
       window.currentSelectedHallKey = selectedKey;
@@ -3088,7 +3464,18 @@
           if (original !== normalized) {
             this.value = normalized;
           }
+          if (typeof validateAttendeesInputLive === 'function') {
+            validateAttendeesInputLive();
+          }
         });
+        attInput.addEventListener('blur', function() {
+          if (typeof validateAttendeesInputLive === 'function') {
+            validateAttendeesInputLive();
+          }
+        });
+      }
+      if (typeof updateAttendeesCapacityUI === 'function') {
+        updateAttendeesCapacityUI();
       }
 
       const bookingForm = document.getElementById('standaloneBookingForm');
@@ -3529,6 +3916,13 @@
       const attendeesRaw = parseInt(normalizeArabicDigits(document.getElementById('attendeesCount')?.value), 10);
       const attendeesCountVal = isNaN(attendeesRaw) || attendeesRaw < 1 ? 20 : attendeesRaw;
 
+      const hallInfo = typeof getCurrentHallCapacity === 'function' ? getCurrentHallCapacity() : { capacity: 30, title: 'القاعة' };
+      const maxAllowed = typeof getMaxAllowedAttendees === 'function' ? getMaxAllowedAttendees(hallInfo.capacity) : 35;
+      if (attendeesCountVal > maxAllowed) {
+        showFormAlert(3, 'attendeesCount', `عدد الحضور (${attendeesCountVal} شخص) كبير جداً ويتجاوز سعة ${hallInfo.title} (${maxAllowed} شخصاً كحد أقصى). يرجى تعديل العدد للمتابعة.`);
+        return;
+      }
+
       // 3. Validate Step 4: Dates & Times
       let startDateVal = document.getElementById('startDate')?.value || document.getElementById('startDateInput')?.value;
       if (!startDateVal) {
@@ -3648,7 +4042,7 @@
       const packageTypeVal = 'حجز قاعة معتمد';
       const additionalServiceVal = 'شامل التجهيزات الأساسية المتوفرة';
       const emailVal = (document.getElementById('email')?.value || '').trim() || 'info@majarra.org';
-      const entityTypeVal = document.getElementById('entityType')?.value || (applicantCat === 'volunteer' ? 'فريق تطوعي' : 'منظمة غير ربحية');
+      const entityTypeVal = document.getElementById('entityType')?.value || (applicantCat === 'volunteer' ? 'فريق تطوعي' : 'مؤسسة / منظمة');
       
       const rawHall = document.getElementById('hallName')?.value || 'ofoq';
       const cleanH = rawHall.replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').toLowerCase();
@@ -3672,6 +4066,7 @@
         organizerName: organizerNameVal.length < 2 ? organizerNameVal.padEnd(2, ' ') : organizerNameVal,
         whatsappNumber: whatsappVal.length < 6 ? whatsappVal.padEnd(6, '0') : whatsappVal,
         email: emailVal,
+        applicantCategory: applicantCat,
         entityType: entityTypeVal,
         executorName: executorNameVal,
         eventType: eventTypeVal,
@@ -3706,8 +4101,13 @@
         const data = await res.json();
         if (res.ok && data.success !== false) {
           isBookingSubmittedSuccessfully = true;
-          try { sessionStorage.removeItem(BOOKING_SESSION_KEY); } catch (e) {}
           const bookingId = data.bookingId || data.id || ('MJR-' + Math.floor(100000 + Math.random() * 900000));
+          const receiptToken = data.receiptToken || '';
+          window.lastBookingReceiptToken = receiptToken;
+          let voucherUrl = data.receiptUrl || (`/voucher/${bookingId}${receiptToken ? '?token=' + encodeURIComponent(receiptToken) + '&from=public' : '?from=public'}`);
+          if (voucherUrl && !voucherUrl.includes('from=')) {
+            voucherUrl += (voucherUrl.includes('?') ? '&' : '?') + 'from=public';
+          }
           
           // Precise Synchronized Financial Breakdown
           const isInstitution = (applicantCat === 'organization' || applicantCat === 'institution');
@@ -3801,7 +4201,7 @@
               <!-- 5. STREAMLINED ACTION BUTTONS -->
               <div class="success-buttons-grid">
                 <!-- 1. VOUCHER (OPENS DIRECTLY IN NEW STANDALONE PAGE) -->
-                <a href="/voucher/${bookingId}?from=public" target="_blank" class="success-btn success-btn-primary">
+                <a href="${voucherUrl}" target="_blank" class="success-btn success-btn-primary">
                   <i class="fa-solid fa-receipt"></i>
                   <span>الإيصال</span>
                 </a>
@@ -3813,7 +4213,7 @@
                 </a>
 
                 <!-- 3. BACK TO HOME -->
-                <a href="index.html" class="success-btn success-btn-outline" style="grid-column: 1 / -1;">
+                <a href="bio.html" class="success-btn success-btn-outline" style="grid-column: 1 / -1;">
                   <i class="fa-solid fa-house"></i>
                   <span>العودة للرئيسية</span>
                 </a>
@@ -3843,7 +4243,7 @@
                       <span>طباعة</span>
                     </button>
 
-                    <a href="/voucher/${bookingId}?from=public" target="_blank" class="btn-toolbar btn-toolbar-open" title="فتح الإيصال في صفحة مستقلة كاملة">
+                    <a href="${voucherUrl}" target="_blank" class="btn-toolbar btn-toolbar-open" title="فتح الإيصال في صفحة مستقلة كاملة">
                       <i class="fa-solid fa-arrow-up-right-from-square"></i>
                       <span>صفحة مستقلة</span>
                     </a>
@@ -4082,7 +4482,8 @@
       const match = text.match(/MJR-[A-Za-z0-9]+/i);
       const bId = match ? match[0] : '';
       if (bId) {
-        window.open(`/voucher/${bId}?print=1&from=public`, '_blank');
+        const tok = window.lastBookingReceiptToken ? '&token=' + encodeURIComponent(window.lastBookingReceiptToken) : '';
+        window.open(`/voucher/${bId}?print=1&from=public${tok}`, '_blank');
       } else {
         window.print();
       }
@@ -4091,8 +4492,9 @@
     function downloadVoucherPDF(bookingId) {
       const cleanId = String(bookingId || '').replace(/#/g, '').trim();
       if (!cleanId) return;
+      const tok = window.lastBookingReceiptToken ? '&token=' + encodeURIComponent(window.lastBookingReceiptToken) : '';
       // Opens official voucher document with auto-triggered direct PDF download
-      window.open(`/voucher/${cleanId}?download=1&from=public`, '_blank');
+      window.open(`/voucher/${cleanId}?download=1&from=public${tok}`, '_blank');
     }
 
     window.copyBookingCode = function(code) {
@@ -4136,7 +4538,5 @@
       document.body.removeChild(ta);
     }
   </script>
-  <!-- Majarra Real-Time Settings Sync Engine -->
-  <script src="/settings-client-sync.js?v=4.0"></script>
 </body>
 </html>

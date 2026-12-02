@@ -76,11 +76,12 @@ const BookingSchema = z.object({
       return val.length === 11 && val.startsWith('05');
     }, { message: "رقم الهاتف يجب أن يبدأ بـ 05 ويتكون من 11 رقماً (مثال: 05XXXXXXXXX)" })),
   email: z.string().default("info@majarra.org"),
+  applicantCategory: z.string().optional().default("volunteer"),
   entityType: z.preprocess((val) => {
     const s = String(val || '');
-    if (["فرد مستقل", "فريق تطوعي", "منظمة غير ربحية", "مؤسسة", "منظمة", "مؤسسات ومنظمات"].includes(s)) return s;
+    if (["فرد مستقل", "فريق تطوعي", "منظمة غير ربحية", "مؤسسة", "منظمة", "مؤسسات ومنظمات", "مؤسسة / منظمة"].includes(s)) return s;
     if (s.includes('تطوع') || s.includes('فرد')) return "فريق تطوعي";
-    if (s.includes('مؤسس') || s.includes('منظم')) return "منظمة غير ربحية";
+    if (s.includes('مؤسس') || s.includes('منظم')) return "مؤسسة / منظمة";
     return "فرد مستقل";
   }, z.string()),
   executorName: z.string().default("منفذ الفعالية"),

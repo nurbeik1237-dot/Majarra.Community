@@ -159,12 +159,12 @@ async function runPhase2Tests() {
         id, organizerName, whatsappNumber, email, entityType, executorName, eventType,
         hallName, eventTitle, attendeesCount, startDate, startTime, endTime, status, receipt_token
       ) VALUES (
-        'MJR-P2-TEST', 'مؤسسة تجريبية', '+905016477228', 'test@majarra.com', 'institution',
+        'MJR-2026-0001', 'مؤسسة تجريبية', '+905016477228', 'test@majarra.com', 'institution',
         'مسؤول الاختبار', 'workshop', 'قاعة أفــُـق', 'ورشة حية', 15,
         '2026-12-01', '14:00', '16:00', 'accepted', 'test_token_123'
       )
     `);
-    testBooking = { id: 'MJR-P2-TEST', receipt_token: 'test_token_123' };
+    testBooking = { id: 'MJR-2026-0001', receipt_token: 'test_token_123' };
   }
 
   const voucherRes = await makeRequest('GET', `/voucher/${testBooking.id}?token=${testBooking.receipt_token}`);

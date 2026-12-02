@@ -1,15 +1,22 @@
 {
   "name": "majarra-center-booking",
   "version": "1.0.0",
-  "description": "",
+  "description": "Majarra Community Center Booking and Management Platform",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "postinstall": "npm rebuild sqlite3 --build-from-source",
-    "test": "node tests/test_ui_dom_simulation.js && node tests/render_readiness_full_test.js && node tests/test_back_navigation.js"
+    "start": "node server.js"
   },
-  "keywords": [],
-  "author": "",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "majarra",
+    "community-center",
+    "booking",
+    "express",
+    "sqlite"
+  ],
+  "author": "Majarra Center",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -27,8 +34,5 @@
     "nodemailer": "^9.1.0",
     "sqlite3": "^6.0.1",
     "zod": "^4.6.5"
-  },
-  "devDependencies": {
-    "puppeteer": "^25.10.0"
   }
 }

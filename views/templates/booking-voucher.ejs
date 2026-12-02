@@ -30,14 +30,27 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 16px 12px 40px 12px;
+      padding: 0 0 40px 0;
     }
 
-    /* TOP ACTION BAR - SCREEN ONLY */
-    .top-actions-bar {
+    /* TOP ACTION BAR CONTAINER - SCREEN ONLY */
+    .top-actions-header {
       position: sticky;
-      top: 12px;
+      top: 0;
+      left: 0;
+      right: 0;
       z-index: 9999;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 10px 16px 12px 16px;
+      background: linear-gradient(180deg, rgba(11, 15, 25, 0.96) 0%, rgba(11, 15, 25, 0.85) 75%, transparent 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      margin-bottom: 6px;
+    }
+
+    .top-actions-bar {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -48,7 +61,7 @@
       padding: 8px 16px;
       border-radius: 9999px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
-      margin: 0 auto 18px auto;
+      margin: 0 auto;
       max-width: 95vw;
       flex-wrap: wrap;
     }
@@ -153,17 +166,15 @@
       width: 210mm;
       max-width: 210mm;
       min-height: 295mm;
-      height: 295mm;
-      max-height: 295mm;
+      height: auto;
       box-sizing: border-box;
-      padding: 12mm 15mm 10mm 15mm;
+      padding: 10mm 14mm 8mm 14mm;
       margin: 0 auto;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       position: relative;
-      overflow: hidden;
     }
 
     /* 1. HEADER */
@@ -211,32 +222,32 @@
 
     .receipt-divider {
       border-bottom: 2px solid #17365a;
-      margin-top: 10px;
-      margin-bottom: 14px;
+      margin-top: 8px;
+      margin-bottom: 10px;
       width: 100%;
     }
 
     /* 2. RECEIPT MAIN TITLE */
     .receipt-main-title {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 800;
       color: #17365a;
       text-align: center;
-      margin: 0 0 12px 0;
+      margin: 0 0 8px 0;
       letter-spacing: normal !important;
       word-spacing: normal !important;
       direction: rtl;
       unicode-bidi: isolate;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     /* 3. SECTION HEADINGS & TABLES */
     .sec-heading {
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 800;
       color: #17365a;
-      margin-bottom: 6px;
-      margin-top: 10px;
+      margin-bottom: 4px;
+      margin-top: 8px;
     }
 
     .receipt-table {
@@ -245,13 +256,13 @@
       border: 1px solid #C9D1E0;
       border-radius: 4px;
       overflow: hidden;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .receipt-table td, .receipt-table th {
       border: 1px solid #C9D1E0;
-      padding: 6.5px 12px;
-      font-size: 13px;
+      padding: 5px 10px;
+      font-size: 12.5px;
     }
 
     .info-table .col-label {
@@ -279,19 +290,19 @@
       color: #17365a;
       font-weight: 700;
       font-size: 12.5px;
-      padding: 7px 10px;
+      padding: 6px 10px;
     }
 
     .finance-table td {
       color: #1d2a40;
-      font-size: 13px;
+      font-size: 12.5px;
       background-color: #ffffff;
     }
 
     .finance-table .total-row td {
       background-color: #EEF2F8;
       color: #17365a;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
     }
 
@@ -300,8 +311,8 @@
       border-right: 3.5px solid #6B5CA5;
       background-color: #ffffff;
       padding: 6px 14px;
-      margin-top: 8px;
-      margin-bottom: 8px;
+      margin-top: 6px;
+      margin-bottom: 6px;
       font-size: 12px;
       color: #3b4a66;
       line-height: 1.55;
@@ -314,8 +325,8 @@
       align-items: flex-start;
       width: 100%;
       margin-top: auto;
-      padding-top: 24px;
-      padding-bottom: 12px;
+      padding-top: 14px;
+      padding-bottom: 6px;
     }
 
     .sig-block {
@@ -326,20 +337,20 @@
     .sig-line {
       border-top: 1px solid #718096;
       width: 100%;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .sig-title {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       color: #17365a;
     }
 
     .sig-name {
-      font-size: 12px;
+      font-size: 11.5px;
       color: #51607c;
-      margin-top: 4px;
-      font-weight: 500;
+      margin-top: 3px;
+      font-weight: 600;
     }
 
     /* FOOTER */
@@ -348,11 +359,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 8px;
-      font-size: 11.5px;
+      padding-top: 6px;
+      font-size: 11px;
       color: #51607c;
       width: 100%;
-      margin-top: auto;
+      margin-top: 6px;
     }
 
     /* MOBILE SCREEN OPTIMIZATIONS (خليه يتزامن مع شاشة التلفون) */
@@ -410,7 +421,7 @@
         margin: 0 !important;
         overflow: visible !important;
       }
-      .top-actions-bar {
+      .top-actions-header, .top-actions-bar {
         display: none !important;
       }
       .voucher-document-scroller {
@@ -428,9 +439,10 @@
         box-shadow: none !important;
         width: 100% !important;
         max-width: 100% !important;
-        height: 100% !important;
+        height: auto !important;
+        min-height: 295mm !important;
         margin: 0 !important;
-        padding: 12mm 14mm 10mm 14mm !important;
+        padding: 10mm 14mm 8mm 14mm !important;
         page-break-after: avoid !important;
         page-break-inside: avoid !important;
       }
@@ -507,67 +519,77 @@
 
     let docDateFormattedArabic = formatArabicDocDate(booking.createdAt);
 
-    // Formatted Phone Number (e.g. +90 539 413 29 33)
+    // Formatted Phone Number (e.g. +90 552 123 45 67)
     let safeWhatsapp = String(booking.whatsappNumber || '').trim();
     let formattedWhatsapp = safeWhatsapp;
-    if (safeWhatsapp.startsWith('05') && safeWhatsapp.length === 11) {
-      formattedWhatsapp = '+90 ' + safeWhatsapp.slice(1, 4) + ' ' + safeWhatsapp.slice(4, 7) + ' ' + safeWhatsapp.slice(7, 9) + ' ' + safeWhatsapp.slice(9);
-    } else if (safeWhatsapp.startsWith('905') && safeWhatsapp.length === 12) {
-      formattedWhatsapp = '+90 ' + safeWhatsapp.slice(2, 5) + ' ' + safeWhatsapp.slice(5, 8) + ' ' + safeWhatsapp.slice(8, 10) + ' ' + safeWhatsapp.slice(10);
-    } else if (safeWhatsapp.startsWith('5') && safeWhatsapp.length === 10) {
-      formattedWhatsapp = '+90 ' + safeWhatsapp.slice(0, 3) + ' ' + safeWhatsapp.slice(3, 6) + ' ' + safeWhatsapp.slice(6, 8) + ' ' + safeWhatsapp.slice(8);
+    let cleanPhoneDigits = safeWhatsapp.replace(/\D/g, '');
+    if (cleanPhoneDigits.startsWith('905') && cleanPhoneDigits.length === 12) {
+      formattedWhatsapp = '+90 ' + cleanPhoneDigits.slice(2, 5) + ' ' + cleanPhoneDigits.slice(5, 8) + ' ' + cleanPhoneDigits.slice(8, 10) + ' ' + cleanPhoneDigits.slice(10, 12);
+    } else if (cleanPhoneDigits.startsWith('05') && cleanPhoneDigits.length === 11) {
+      formattedWhatsapp = '+90 ' + cleanPhoneDigits.slice(1, 4) + ' ' + cleanPhoneDigits.slice(4, 7) + ' ' + cleanPhoneDigits.slice(7, 9) + ' ' + cleanPhoneDigits.slice(9, 11);
+    } else if (cleanPhoneDigits.startsWith('5') && cleanPhoneDigits.length === 10) {
+      formattedWhatsapp = '+90 ' + cleanPhoneDigits.slice(0, 3) + ' ' + cleanPhoneDigits.slice(3, 6) + ' ' + cleanPhoneDigits.slice(6, 8) + ' ' + cleanPhoneDigits.slice(8, 10);
     }
 
-    // Entity Classification: Distinct Volunteer vs Organization
+    // Entity Classification: Distinct Volunteer vs Organization / Institution
     let isVolunteer = true;
     const force = typeof forceType !== 'undefined' ? forceType : '';
-    if (force === 'org' || force === 'paid') {
+    if (force === 'org' || force === 'paid' || force === 'institution') {
       isVolunteer = false;
     } else if (force === 'volunteer' || force === 'free') {
       isVolunteer = true;
     } else {
-      const ent = String(booking.entityType || booking.applicantCategory || '').toLowerCase();
+      const ent = String(booking.entityType || '').toLowerCase();
       const pkg = String(booking.packageType || '').toLowerCase();
       const fee = String(booking.feeAmount || '').toLowerCase();
-      if (
-        ent.includes('مؤسس') || 
-        ent.includes('منظم') || 
-        ent.includes('شرك') || 
-        ent.includes('رسمي') || 
-        pkg.includes('مؤسس') || 
-        pkg.includes('مدفوع')
-      ) {
+      const isPaid = (booking.isPaidEvent === 'نعم' || booking.isPaidEvent === true || booking.isPaidEvent === 'yes');
+      const hasTax = (typeof booking.taxAmount === 'number' && booking.taxAmount > 0);
+      const hasBaseFee = (typeof booking.feeBase === 'number' && booking.feeBase > 0);
+      const hasTotalFee = (typeof booking.feeTotal === 'number' && booking.feeTotal > 0);
+
+      const feeMatchRaw = fee.replace(/\s+/g, '').match(/(\d+[\.,]?\d*)/);
+      const parsedFeeVal = feeMatchRaw ? (parseFloat(feeMatchRaw[1].replace(/,/g, '')) || 0) : 0;
+      const isExplicitlyZeroFee = (parsedFeeVal === 0 && (fee.includes('0') || fee.includes('مجان') || fee === ''));
+      const isDbZero = (typeof booking.feeBase === 'number' && booking.feeBase === 0 && (booking.feeTotal === 0 || !booking.feeTotal) && !isPaid);
+
+      // If tax is charged, it is strictly an official institution invoice with KDV
+      if (hasTax) {
         isVolunteer = false;
-      } else if (
-        ent.includes('تطوع') || 
-        ent.includes('مبادر') || 
-        ent.includes('شباب') || 
-        fee.includes('مجاني')
-      ) {
+      } else if (ent.includes('مؤسس') || ent.includes('شرك') || ent.includes('رسمي') || ent.includes('ربح') || ent.includes('organization') || ent.includes('institution') || ent.includes('company') || pkg.includes('مؤسس') || pkg.includes('مدفوع')) {
+        isVolunteer = false;
+      } else if (ent.includes('تطوع') || ent.includes('مبادر') || ent.includes('شباب') || ent.includes('volunteer')) {
         isVolunteer = true;
-      } else if (parseFloat(booking.feeAmount) > 0) {
+      } else if (ent.includes('منظم')) {
+        // "منظمة": if it has paid fee / base fee, it's an institution
+        isVolunteer = !(hasBaseFee || hasTotalFee || isPaid || parsedFeeVal > 0);
+      } else if (hasBaseFee || hasTotalFee || isPaid || parsedFeeVal > 0) {
         isVolunteer = false;
+      } else if (isExplicitlyZeroFee || isDbZero) {
+        isVolunteer = true;
+      } else {
+        isVolunteer = true;
       }
     }
 
     // Check if Signature section is enabled (for Admin view)
     const showSignature = (typeof hasSignature !== 'undefined') ? Boolean(hasSignature) : false;
 
-    // Entity Name Display
-    let entityNameDisplay = booking.organizerName || booking.executorName || '';
-    if (isVolunteer && !entityNameDisplay.includes('مبادرة') && !entityNameDisplay.includes('فريق') && !entityNameDisplay.includes('تطوع')) {
-      entityNameDisplay = `${entityNameDisplay} (مبادرة شبابية)`;
-    }
+    // Entity Name Display (اسم الجهة / الفريق / المبادرة)
+    let entityNameDisplay = booking.executorName || booking.organizerName || 'مركز مجرّة المجتمعي';
+    // Person Name Display (اسم المسؤول / منسق الحجز)
+    let personName = booking.organizerName || booking.executorName || 'المسؤول المفوض';
 
     // Hall Display Formatting (Matching reference PDF: القاعات الرئيسية (المركز كليًا))
-    let hallArabicDisplay = booking.hallName || 'المركز كليًا';
-    if (hallArabicDisplay.includes('كلي') || hallArabicDisplay === 'المركز كلياً' || hallArabicDisplay === 'المركز كليًا') {
+    let rawHall = String(booking.hallName || 'المركز كليًا');
+    let normHall = rawHall.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+    let hallArabicDisplay = rawHall;
+    if (normHall.includes('كلي') || normHall.includes('كامل')) {
       hallArabicDisplay = 'القاعات الرئيسية (المركز كليًا)';
-    } else if (hallArabicDisplay.includes('أفق') || hallArabicDisplay.includes('افق')) {
+    } else if (normHall.includes('أفق') || normHall.includes('افق')) {
       hallArabicDisplay = 'قاعة أفــُـق (ورش العمل والمحاضرات)';
-    } else if (hallArabicDisplay.includes('ديوان')) {
+    } else if (normHall.includes('ديوان')) {
       hallArabicDisplay = 'قاعة ديوان (الاجتماعات والمؤتمرات)';
-    } else if (hallArabicDisplay.includes('سديم')) {
+    } else if (normHall.includes('سديم')) {
       hallArabicDisplay = 'قاعة سـديم (التدريب وبناء القدرات)';
     }
 
@@ -602,37 +624,88 @@
       fallbackInstitutionTotal: 3000,
       currency: 'ليرة تركية'
     };
-    const kdvRateFraction = (financeCfg.kdvRate || 20) / 100;
+    const appliedTaxRate = (typeof booking.taxRate === 'number' && booking.taxRate > 0) ? booking.taxRate : (financeCfg.kdvRate || 20);
+    const kdvRateFraction = appliedTaxRate / 100;
     const taxEnabled = financeCfg.taxEnabled !== false;
 
+    // Hall-Specific Base Price from Official Plan (bakat_majarra.pdf)
+    let hallBasePrice = 2500;
+    const cleanHall = String(booking.hallName || '').trim().replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+    if (cleanHall.includes('سديم')) {
+      hallBasePrice = 2000;
+    } else if (cleanHall.includes('ديوان')) {
+      hallBasePrice = 3000;
+    } else if (cleanHall.includes('أفق') || cleanHall.includes('افق')) {
+      hallBasePrice = 2500;
+    } else {
+      hallBasePrice = financeCfg.fallbackInstitutionBase || 2500;
+    }
+
     let rawFeeStr = String(booking.feeAmount || '');
-    let baseDigits = isVolunteer ? 0 : (financeCfg.fallbackInstitutionBase || 2500);
-    let taxDigits = (isVolunteer || !taxEnabled) ? 0 : (financeCfg.fallbackInstitutionTax || 500);
-    let totalDigits = isVolunteer ? 0 : (financeCfg.fallbackInstitutionTotal || 3000);
+    let baseDigits = isVolunteer ? 0 : hallBasePrice;
+    let taxDigits = (isVolunteer || !taxEnabled) ? 0 : Math.round(baseDigits * kdvRateFraction);
+    let totalDigits = isVolunteer ? 0 : (baseDigits + taxDigits);
     let volunteerHasFee = false;
 
-    const feeMatch = rawFeeStr.replace(/\s+/g, '').match(/(\d+[\.,]?\d*)/);
-    if (feeMatch) {
-      let cleanDigits = feeMatch[1].replace(/,/g, '').replace(/\./g, '');
-      const parsedVal = parseFloat(cleanDigits) || 0;
-      if (parsedVal > 0) {
-        if (isVolunteer) {
+    // Direct Database Financial Breakdown Priority
+    if (isVolunteer) {
+      if (typeof booking.feeBase === 'number' && booking.feeBase > 0) {
+        baseDigits = booking.feeBase;
+        taxDigits = 0;
+        totalDigits = booking.feeTotal || booking.feeBase;
+        volunteerHasFee = true;
+      } else {
+        const feeMatch = rawFeeStr.replace(/\s+/g, '').match(/(\d+[\.,]?\d*)/);
+        const parsedVal = feeMatch ? (parseFloat(feeMatch[1].replace(/,/g, '').replace(/\./g, '')) || 0) : 0;
+        if (parsedVal > 0) {
           totalDigits = parsedVal;
           baseDigits = parsedVal;
           taxDigits = 0;
           volunteerHasFee = true;
-        } else if (!taxEnabled) {
-          totalDigits = parsedVal;
-          baseDigits = parsedVal;
-          taxDigits = 0;
-        } else if (rawFeeStr.includes('KDV') || rawFeeStr.includes('kdv') || rawFeeStr.includes('+') || rawFeeStr.includes('ضريبة')) {
-          baseDigits = parsedVal;
-          taxDigits = Math.round(baseDigits * kdvRateFraction);
-          totalDigits = baseDigits + taxDigits;
         } else {
-          totalDigits = parsedVal;
-          baseDigits = Math.round(totalDigits / (1 + kdvRateFraction));
-          taxDigits = totalDigits - baseDigits;
+          baseDigits = 0;
+          taxDigits = 0;
+          totalDigits = 0;
+          volunteerHasFee = false;
+        }
+      }
+    } else {
+      if (typeof booking.feeBase === 'number' && booking.feeBase > 0) {
+        baseDigits = booking.feeBase;
+        taxDigits = (taxEnabled && typeof booking.taxAmount === 'number' && booking.taxAmount > 0)
+          ? booking.taxAmount
+          : (taxEnabled ? Math.round(baseDigits * kdvRateFraction) : 0);
+        totalDigits = (typeof booking.feeTotal === 'number' && booking.feeTotal > 0)
+          ? booking.feeTotal
+          : (baseDigits + taxDigits);
+      } else if (typeof booking.feeBase === 'number' && booking.feeBase === 0 && (booking.feeTotal === 0 || !booking.feeTotal)) {
+        baseDigits = 0;
+        taxDigits = 0;
+        totalDigits = 0;
+      } else {
+        const feeMatch = rawFeeStr.replace(/\s+/g, '').match(/(\d+[\.,]?\d*)/);
+        if (feeMatch) {
+          let cleanDigits = feeMatch[1].replace(/,/g, '').replace(/\./g, '');
+          const parsedVal = parseFloat(cleanDigits) || 0;
+          if (parsedVal > 0) {
+            if (!taxEnabled) {
+              totalDigits = parsedVal;
+              baseDigits = parsedVal;
+              taxDigits = 0;
+            } else if (rawFeeStr.includes('KDV') || rawFeeStr.includes('kdv') || rawFeeStr.includes('+') || rawFeeStr.includes('ضريبة')) {
+              baseDigits = parsedVal;
+              taxDigits = Math.round(baseDigits * kdvRateFraction);
+              totalDigits = baseDigits + taxDigits;
+            } else {
+              totalDigits = parsedVal;
+              baseDigits = Math.round(totalDigits / (1 + kdvRateFraction));
+              taxDigits = totalDigits - baseDigits;
+            }
+          } else {
+            baseDigits = 0;
+            taxDigits = 0;
+            totalDigits = 0;
+          }
         }
       }
     }
@@ -656,32 +729,34 @@
     }
   %>
 
-  <!-- TOP ACTIONS BAR (For browser viewing) -->
-  <aside class="top-actions-bar" aria-label="أدوات الإيصال الرسمي">
-    <!-- DIRECT PDF DOWNLOAD -->
-    <button type="button" id="btnDownloadPdf" onclick="downloadVoucherAsPDF()" class="btn-top-action btn-download-pdf" title="تحميل الإيصال كملف PDF مباشرة إلى جهازك">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-      <span id="downloadBtnText">تنزيل PDF</span>
-    </button>
+  <!-- TOP ACTIONS HEADER (For browser viewing) -->
+  <header class="top-actions-header">
+    <aside class="top-actions-bar" aria-label="أدوات الإيصال الرسمي">
+      <!-- DIRECT PDF DOWNLOAD -->
+      <button type="button" id="btnDownloadPdf" onclick="downloadVoucherAsPDF()" class="btn-top-action btn-download-pdf" title="تحميل الإيصال كملف PDF مباشرة إلى جهازك">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span id="downloadBtnText">تنزيل PDF</span>
+      </button>
 
-    <!-- SEPARATE PRINTER BUTTON -->
-    <button type="button" onclick="window.print()" class="btn-top-action btn-print-doc" title="طباعة الإيصال">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-      <span>طباعة</span>
-    </button>
+      <!-- SEPARATE PRINTER BUTTON -->
+      <button type="button" onclick="window.print()" class="btn-top-action btn-print-doc" title="طباعة الإيصال">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        <span>طباعة</span>
+      </button>
 
-    <!-- COPY LINK -->
-    <button type="button" onclick="copyVoucherOfficialLink()" class="btn-top-action btn-copy-link" title="نسخ رابط التحقق الرسمي">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-      <span id="copyLinkBtnText">نسخ الرابط</span>
-    </button>
+      <!-- COPY LINK -->
+      <button type="button" onclick="copyVoucherOfficialLink()" class="btn-top-action btn-copy-link" title="نسخ رابط التحقق الرسمي">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+        <span id="copyLinkBtnText">نسخ الرابط</span>
+      </button>
 
-    <!-- BACK / RETURN BUTTON -->
-    <a href="<%= backHref %>" onclick="handleVoucherBack(event)" class="btn-top-action btn-back-doc" id="btnVoucherBack" title="<%= backTitle %>">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-      <span>الرجوع</span>
-    </a>
-  </aside>
+      <!-- BACK / RETURN BUTTON -->
+      <a href="<%= backHref %>" onclick="handleVoucherBack(event)" class="btn-top-action btn-back-doc" id="btnVoucherBack" title="<%= backTitle %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span>الرجوع</span>
+      </a>
+    </aside>
+  </header>
 
   <!-- SCROLLER FOR PREVIEW ON SMALL SCREENS -->
   <div class="voucher-document-scroller" id="voucherDocumentScroller">
@@ -724,15 +799,15 @@
               </tr>
               <tr>
                 <td class="col-label">طبيعة الجهة</td>
-                <td class="col-val"><%= isVolunteer ? 'فريق تطوعي / غير ربحي' : 'مؤسسة / جهة رسمية' %></td>
+                <td class="col-val"><%= isVolunteer ? 'فريق أو مبادرة تطوعية' : 'مؤسسة / منظمة' %></td>
               </tr>
               <tr>
                 <td class="col-label">اسم المسؤول</td>
-                <td class="col-val"><%= booking.executorName || booking.organizerName || 'المسؤول المفوض' %></td>
+                <td class="col-val"><%= personName %></td>
               </tr>
               <tr>
                 <td class="col-label">رقم التواصل</td>
-                <td class="col-val dir-ltr"><%= formattedWhatsapp %></td>
+                <td class="col-val"><span dir="ltr" style="font-family: inherit; font-weight: 700;"><%= formattedWhatsapp %></span></td>
               </tr>
             </tbody>
           </table>
@@ -761,7 +836,7 @@
               </tr>
               <tr>
                 <td class="col-label">التوقيت والمدة</td>
-                <td class="col-val dir-ltr"><%= timingStr %></td>
+                <td class="col-val"><span dir="ltr" style="font-family: inherit; font-weight: 700;"><%= booking.startTime || '16:00' %> - <%= booking.endTime || '19:00' %></span> (<%= calculatedHours %> ساعات)</td>
               </tr>
               <% if (isVolunteer || (booking.equipment && booking.equipment.trim().length > 0)) { %>
               <tr>
@@ -849,14 +924,14 @@
                 <% if (taxEnabled && taxDigits > 0) { %>
                 <tr>
                   <td style="text-align: center;">2</td>
-                  <td style="text-align: right;">ضريبة حكومية (KDV)</td>
-                  <td style="text-align: center;"><%= financeCfg.kdvRate %>%</td>
-                  <td style="text-align: center;"><%= taxFeeFormatted %> <%= financeCfg.currency || 'ليرة تركية' %></td>
+                  <td style="text-align: right;">ضريبة القيمة المضافة (KDV <%= appliedTaxRate %>%)</td>
+                  <td style="text-align: center;"><%= appliedTaxRate %>%</td>
+                  <td style="text-align: center;"><%= taxFeeFormatted %> ليرة تركية</td>
                 </tr>
                 <% } %>
                 <tr class="total-row">
-                  <td colspan="3" style="text-align: right; font-weight: 800; padding-right: 14px;">إجمالي المبلغ المستحق</td>
-                  <td style="text-align: center; font-weight: 800;"><%= totalFeeFormatted %> <%= financeCfg.currency || 'ليرة تركية' %></td>
+                  <td colspan="3" style="text-align: right; font-weight: 800; padding-right: 14px;">إجمالي المبلغ المستحق (شامل الضريبة)</td>
+                  <td style="text-align: center; font-weight: 800;"><%= totalFeeFormatted %> ليرة تركية</td>
                 </tr>
               </tbody>
             </table>
@@ -874,7 +949,7 @@
         <div class="sig-block">
           <div class="sig-line"></div>
           <div class="sig-title"><%= (typeof settings !== 'undefined' && settings.finance_config && settings.finance_config.receiptClientSignatoryTitle) ? settings.finance_config.receiptClientSignatoryTitle : 'توقيع المسؤول المفوض' %></div>
-          <div class="sig-name"><%= booking.executorName || booking.organizerName || 'المسؤول المفوض' %></div>
+          <div class="sig-name"><%= personName %></div>
         </div>
       </div>
       <% } %>
@@ -1000,11 +1075,29 @@
     function handleVoucherBack(e) {
       if (e && e.preventDefault) e.preventDefault();
 
+      // 1. If opened in a new tab from Admin or Booking page, close tab & return instantly (0ms, zero reload)
+      try {
+        if (window.opener && !window.opener.closed) {
+          try { window.opener.focus(); } catch (err) {}
+          window.close();
+          // Fallback if browser blocked window.close()
+          setTimeout(function() {
+            if (!window.closed) {
+              performFallbackVoucherNavigation();
+            }
+          }, 120);
+          return false;
+        }
+      } catch (err) {}
+
+      return performFallbackVoucherNavigation();
+    }
+
+    function performFallbackVoucherNavigation() {
       const params = new URLSearchParams(window.location.search);
       const fromParam = (params.get('from') || params.get('ref') || '').toLowerCase();
       const isAdminParam = params.get('admin') === '1' || params.get('signed') === '1';
 
-      // Check if admin is currently authenticated in this browser session
       let hasAdminSession = false;
       try {
         hasAdminSession = Boolean(
@@ -1017,11 +1110,20 @@
       } catch (err) {}
 
       const ref = (document.referrer || '').toLowerCase();
-      const isFromAdmin = fromParam.includes('admin') || fromParam.includes('archive') || isAdminParam ||
-                          ref.includes('admin.html') ||
-                          (hasAdminSession && !fromParam.includes('public'));
+      const isPublicExplicit = fromParam.includes('public') || ref.includes('book.html');
+      const isFromAdmin = !isPublicExplicit && (
+        fromParam.includes('admin') ||
+        fromParam.includes('archive') ||
+        isAdminParam ||
+        ref.includes('admin.html') ||
+        hasAdminSession
+      );
 
       if (isFromAdmin) {
+        if (window.history.length > 1 && ref.includes('admin.html')) {
+          window.history.back();
+          return false;
+        }
         if (fromParam.includes('archive') || ref.includes('archive')) {
           window.location.href = '/admin.html?tab=archive#archive';
         } else {
@@ -1031,7 +1133,6 @@
       }
 
       // Public visitor return:
-      // Clear any stored/in-progress booking cache and navigate directly to public home page (index.html)
       try {
         sessionStorage.removeItem('majarra_last_booking_id');
         sessionStorage.removeItem('majarra_booking_in_progress');
@@ -1039,7 +1140,7 @@
         localStorage.removeItem('majarra_pending_booking');
       } catch (err) {}
 
-      window.location.href = '/index.html';
+      window.location.href = '/bio.html';
       return false;
     }
 
@@ -1060,9 +1161,14 @@
           );
         } catch (e) {}
         const ref = (document.referrer || '').toLowerCase();
-        const isFromAdmin = fromParam.includes('admin') || fromParam.includes('archive') || isAdminParam ||
-                            ref.includes('admin.html') ||
-                            (hasAdminSession && !fromParam.includes('public'));
+        const isPublicExplicit = fromParam.includes('public') || ref.includes('book.html');
+        const isFromAdmin = !isPublicExplicit && (
+          fromParam.includes('admin') ||
+          fromParam.includes('archive') ||
+          isAdminParam ||
+          ref.includes('admin.html') ||
+          hasAdminSession
+        );
         if (isFromAdmin) {
           if (fromParam.includes('archive') || ref.includes('archive')) {
             backBtn.href = '/admin.html?tab=archive#archive';
@@ -1072,7 +1178,7 @@
             backBtn.title = 'الرجوع إلى الحجوزات الواردة';
           }
         } else {
-          backBtn.href = '/index.html';
+          backBtn.href = '/bio.html';
           backBtn.title = 'الرجوع إلى الصفحة الرئيسية';
         }
       } catch (e) {}
@@ -1100,7 +1206,7 @@
 
       // Fit to Screen Mode (Automatically on Mobile):
       // Calculate available space on phone screen
-      const topBar = document.querySelector('.top-actions-bar');
+      const topBar = document.querySelector('.top-actions-header') || document.querySelector('.top-actions-bar');
       const topBarHeight = topBar ? (topBar.getBoundingClientRect().height + 12) : 48;
 
       const availableWidth = screenWidth - 10; // 5px padding on left/right

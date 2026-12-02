@@ -237,11 +237,18 @@
       box-shadow: 0 0 0 3px rgba(163, 103, 220, 0.15) !important;
     }
 
-    /* Radio & Checkbox Pills */
+    /* Radio & Checkbox Pills - Modern Vertical Stack (تحت بعض) */
     .option-pill-group {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .option-pill-item {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
     }
 
     .option-pill-label {
@@ -250,23 +257,75 @@
       gap: 12px;
       background: rgba(15, 23, 42, 0.7);
       border: 1px solid var(--border-color);
-      padding: 12px 16px;
+      padding: 12px 18px;
       border-radius: 12px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 100%;
+      box-sizing: border-box;
+      user-select: none;
     }
 
     .option-pill-label:hover {
-      background: rgba(15, 23, 42, 0.95);
-      border-color: rgba(129, 140, 248, 0.4);
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(163, 103, 220, 0.45);
+      transform: translateX(-2px);
+    }
+
+    .option-pill-label.active,
+    .option-pill-label:has(input:checked) {
+      background: rgba(163, 103, 220, 0.14) !important;
+      border-color: rgba(163, 103, 220, 0.65) !important;
+      box-shadow: 0 0 14px rgba(163, 103, 220, 0.2) !important;
     }
 
     .option-pill-label input[type="radio"],
     .option-pill-label input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--border-focus);
+      width: 19px;
+      height: 19px;
+      accent-color: #a855f7;
       cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Expandable "Other" (أخرى) Input Field */
+    .radio-other-input-box,
+    .checkbox-other-input-box {
+      margin-top: 8px;
+      padding-right: 30px;
+      padding-left: 6px;
+      animation: optionExpandAnim 0.25s ease forwards;
+    }
+
+    @keyframes optionExpandAnim {
+      from {
+        opacity: 0;
+        transform: translateY(-5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .radio-other-text,
+    .checkbox-other-text {
+      width: 100%;
+      background: rgba(10, 15, 28, 0.9) !important;
+      border: 1.5px solid rgba(163, 103, 220, 0.5) !important;
+      border-radius: 10px !important;
+      color: #ffffff !important;
+      font-size: 0.90rem !important;
+      padding: 10px 16px !important;
+      box-sizing: border-box !important;
+      transition: all 0.2s ease !important;
+    }
+
+    .radio-other-text:focus,
+    .checkbox-other-text:focus {
+      border-color: #c084fc !important;
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2) !important;
+      background: rgba(15, 23, 42, 0.95) !important;
     }
 
     /* Star Rating */
@@ -685,6 +744,260 @@
         gap: 5px;
       }
     }
+    /* ── Majarra Branded Compact Date Picker ── */
+    .custom-q-card.date-picker-open {
+      position: relative;
+      z-index: 90 !important;
+      overflow: visible !important;
+    }
+
+    .mjr-date-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .mjr-date-trigger {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: right;
+    }
+
+    .mjr-date-trigger:hover {
+      border-color: rgba(163, 103, 220, 0.5);
+      background: rgba(15, 23, 42, 0.88);
+    }
+
+    .mjr-date-wrap.open .mjr-date-trigger {
+      border-color: #a367dc;
+      box-shadow: 0 0 0 3px rgba(163, 103, 220, 0.22);
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .mjr-date-display {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .mjr-date-display.is-placeholder {
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .mjr-date-icon {
+      color: #a78bfa;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(163, 103, 220, 0.14);
+      flex-shrink: 0;
+    }
+
+    .mjr-date-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 286px;
+      max-width: calc(100vw - 36px);
+      background: linear-gradient(160deg, rgba(13, 18, 34, 0.99), rgba(20, 16, 40, 0.99));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(163, 103, 220, 0.34);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(163, 103, 220, 0.14);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      animation: mjrDatePopIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      direction: rtl;
+    }
+
+    .mjr-date-wrap.open .mjr-date-popover {
+      display: flex;
+    }
+
+    @keyframes mjrDatePopIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .mjr-dp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .mjr-dp-nav {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .mjr-dp-nav:hover {
+      background: rgba(163, 103, 220, 0.2);
+      border-color: rgba(163, 103, 220, 0.45);
+      color: #ffffff;
+    }
+
+    .mjr-dp-selects {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mjr-dp-select {
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(163, 103, 220, 0.25);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .mjr-dp-select.month-sel { flex: 1.25; min-width: 0; }
+    .mjr-dp-select.year-sel { flex: 0.9; min-width: 68px; font-family: monospace; }
+
+    .mjr-dp-select:focus {
+      border-color: #a367dc;
+    }
+
+    .mjr-dp-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+    }
+
+    .mjr-dp-weekday {
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #64748b;
+      padding: 2px 0;
+    }
+
+    .mjr-dp-weekday.weekend {
+      color: #c084fc;
+      opacity: 0.85;
+    }
+
+    .mjr-dp-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+    }
+
+    .mjr-dp-day {
+      height: 31px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 0.79rem;
+      font-weight: 700;
+      font-family: monospace;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+
+    .mjr-dp-day:hover:not(.empty):not(.selected) {
+      background: rgba(163, 103, 220, 0.18);
+      border-color: rgba(163, 103, 220, 0.35);
+      color: #ffffff;
+    }
+
+    .mjr-dp-day.empty {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .mjr-dp-day.today {
+      border-color: rgba(163, 103, 220, 0.55);
+      color: #d8b4fe;
+    }
+
+    .mjr-dp-day.selected {
+      background: linear-gradient(135deg, #7c3aed, #a367dc);
+      color: #ffffff;
+      border-color: rgba(216, 180, 254, 0.5);
+      box-shadow: 0 4px 12px rgba(163, 103, 220, 0.42);
+    }
+
+    .mjr-dp-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .mjr-dp-foot-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      transition: all 0.15s ease;
+    }
+
+    .mjr-dp-foot-btn:hover {
+      background: rgba(163, 103, 220, 0.18);
+      border-color: rgba(163, 103, 220, 0.4);
+      color: #ffffff;
+    }
+
+    .mjr-dp-foot-btn.clear:hover {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+    }
   </style>
 </head>
 <body>
@@ -852,7 +1165,16 @@
                   <input type="number" class="form-control q-input" data-type="number" data-label="<%= qLabel %>" data-id="<%= qId %>" dir="ltr" <% if (q.required) { %>required<% } %> placeholder="<%= q.placeholder || '0' %>" step="any" <% if (q.min_val !== undefined && q.min_val !== '') { %>min="<%= q.min_val %>" data-min-val="<%= q.min_val %>"<% } %> <% if (q.max_val !== undefined && q.max_val !== '') { %>max="<%= q.max_val %>" data-max-val="<%= q.max_val %>"<% } %> oninput="onFormFieldChange()">
 
                 <% } else if (q.type === 'date') { %>
-                  <input type="date" class="form-control q-input" data-type="date" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> style="color:#ffffff;" onchange="onFormFieldChange()">
+                  <div class="mjr-date-wrap" data-is-birth="<%= /ميلاد|birth/i.test(qLabel) ? '1' : '0' %>">
+                    <input type="hidden" class="q-input mjr-date-hidden" data-type="date" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> value="">
+                    <button type="button" class="mjr-date-trigger" onclick="toggleMjrDatePicker(this)">
+                      <span class="mjr-date-display is-placeholder"><%= q.placeholder || 'اختر التاريخ (اليوم / الشهر / السنة)' %></span>
+                      <span class="mjr-date-icon" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      </span>
+                    </button>
+                    <div class="mjr-date-popover" onclick="event.stopPropagation()"></div>
+                  </div>
 
                 <% } else if (q.type === 'time') { %>
                   <input type="time" class="form-control q-input" data-type="time" data-label="<%= qLabel %>" data-id="<%= qId %>" <% if (q.required) { %>required<% } %> style="color:#ffffff;" onchange="onFormFieldChange()">
@@ -895,34 +1217,58 @@
 
                 <% } else if (q.type === 'radio' && qOpts && qOpts.length > 0) { %>
                   <div class="option-pill-group q-radio-group" data-type="radio" data-label="<%= qLabel %>" data-id="<%= qId %>">
-                    <% qOpts.forEach(function(opt, oIdx) { 
-                         const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                    <% 
+                      let hasExplicitOther = false;
+                      qOpts.forEach(function(opt, oIdx) { 
+                        const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                        const isOther = Boolean(optVal && (/^(أخرى|اخرى|other)/i.test(optVal.trim())));
+                        if (isOther) hasExplicitOther = true;
                     %>
-                      <label class="option-pill-label">
-                        <input type="radio" name="dyn_radio_<%= idx %>" value="<%= optVal %>" onchange="handleRadioChange(this)" <% if (q.required && oIdx === 0) { %>required<% } %>>
-                        <span style="font-size: 0.92rem; font-weight: 700; color: #ffffff;"><%= optVal %></span>
-                      </label>
+                      <div class="option-pill-item">
+                        <label class="option-pill-label">
+                          <input type="radio" name="dyn_radio_<%= idx %>" value="<%= optVal %>" data-is-other="<%= isOther ? 'true' : 'false' %>" onchange="handleRadioChange(this)" <% if (q.required && oIdx === 0) { %>required<% } %>>
+                          <span style="font-size: 0.95rem; font-weight: 700; color: #ffffff;"><%= optVal %></span>
+                        </label>
+                        <% if (isOther) { %>
+                          <div class="radio-other-input-box" style="display: none;">
+                            <input type="text" class="form-control radio-other-text" dir="auto" placeholder="اكتب خيارك هنا..." oninput="onFormFieldChange()">
+                          </div>
+                        <% } %>
+                      </div>
                     <% }); %>
-                    <% if (q.has_other_option) { %>
-                      <label class="option-pill-label">
-                        <input type="radio" name="dyn_radio_<%= idx %>" value="__other__" onchange="handleRadioChange(this)">
-                        <span style="font-size: 0.92rem; font-weight: 700; color: #ffffff;">أخرى (يرجى التحديد)</span>
-                      </label>
-                      <div class="radio-other-input-box" style="display: none; margin-top: 6px;">
-                        <input type="text" class="form-control radio-other-text" dir="auto" placeholder="اكتب خيارك هنا..." oninput="onFormFieldChange()">
+                    <% if (q.has_other_option && !hasExplicitOther) { %>
+                      <div class="option-pill-item">
+                        <label class="option-pill-label">
+                          <input type="radio" name="dyn_radio_<%= idx %>" value="__other__" data-is-other="true" onchange="handleRadioChange(this)">
+                          <span style="font-size: 0.95rem; font-weight: 700; color: #ffffff;">أخرى (يرجى التحديد)</span>
+                        </label>
+                        <div class="radio-other-input-box" style="display: none;">
+                          <input type="text" class="form-control radio-other-text" dir="auto" placeholder="اكتب خيارك هنا..." oninput="onFormFieldChange()">
+                        </div>
                       </div>
                     <% } %>
                   </div>
 
                 <% } else if ((q.type === 'checkbox' || q.type === 'checkbox_group') && qOpts && qOpts.length > 0) { %>
                   <div class="option-pill-group q-checkbox-group" data-type="checkbox" data-label="<%= qLabel %>" data-id="<%= qId %>">
-                    <% qOpts.forEach(function(opt) { 
-                         const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                    <% 
+                      let hasExplicitOtherCb = false;
+                      qOpts.forEach(function(opt) { 
+                        const optVal = (typeof opt === 'object') ? (opt.text || opt.title || '') : opt;
+                        const isOther = Boolean(optVal && (/^(أخرى|اخرى|other)/i.test(optVal.trim())));
+                        if (isOther) hasExplicitOtherCb = true;
                     %>
-                      <label class="option-pill-label">
-                        <input type="checkbox" value="<%= optVal %>" onchange="onFormFieldChange()">
-                        <span style="font-size: 0.92rem; font-weight: 700; color: #ffffff;"><%= optVal %></span>
-                      </label>
+                      <div class="option-pill-item">
+                        <label class="option-pill-label">
+                          <input type="checkbox" value="<%= optVal %>" data-is-other="<%= isOther ? 'true' : 'false' %>" onchange="handleCheckboxChange(this)">
+                          <span style="font-size: 0.95rem; font-weight: 700; color: #ffffff;"><%= optVal %></span>
+                        </label>
+                        <% if (isOther) { %>
+                          <div class="checkbox-other-input-box" style="display: none;">
+                            <input type="text" class="form-control checkbox-other-text" dir="auto" placeholder="اكتب خيارك هنا..." oninput="onFormFieldChange()">
+                          </div>
+                        <% } %>
+                      </div>
                     <% }); %>
                   </div>
 
@@ -1042,18 +1388,57 @@
     function handleRadioChange(radio) {
       const group = radio.closest('.q-radio-group');
       if (!group) return;
-      const otherBox = group.querySelector('.radio-other-input-box');
-      if (otherBox) {
-        if (radio.value === '__other__' && radio.checked) {
+
+      // Update active class on labels
+      group.querySelectorAll('.option-pill-label').forEach(lbl => lbl.classList.remove('active'));
+      const activeLabel = radio.closest('.option-pill-label');
+      if (activeLabel && radio.checked) {
+        activeLabel.classList.add('active');
+      }
+
+      // Hide all other boxes in this group
+      group.querySelectorAll('.radio-other-input-box').forEach(b => {
+        b.style.display = 'none';
+      });
+
+      // Check if clicked radio is an "Other" option
+      const isOther = radio.getAttribute('data-is-other') === 'true' || 
+                      radio.value === '__other__' || 
+                      /^(أخرى|اخرى|other)/i.test((radio.value || '').trim());
+
+      if (isOther && radio.checked) {
+        const item = radio.closest('.option-pill-item') || group;
+        const otherBox = item.querySelector('.radio-other-input-box');
+        if (otherBox) {
           otherBox.style.display = 'block';
           const textInp = otherBox.querySelector('.radio-other-text');
-          if (textInp) textInp.focus();
-        } else {
-          otherBox.style.display = 'none';
+          if (textInp) {
+            setTimeout(() => textInp.focus(), 50);
+          }
         }
       }
+
       evaluateEventFormConditions();
       updateProgress();
+    }
+
+    function handleCheckboxChange(cb) {
+      const isOther = cb.getAttribute('data-is-other') === 'true' || 
+                      /^(أخرى|اخرى|other)/i.test((cb.value || '').trim());
+      if (isOther) {
+        const item = cb.closest('.option-pill-item');
+        if (item) {
+          const otherBox = item.querySelector('.checkbox-other-input-box');
+          if (otherBox) {
+            otherBox.style.display = cb.checked ? 'block' : 'none';
+            if (cb.checked) {
+              const textInp = otherBox.querySelector('.checkbox-other-text');
+              if (textInp) setTimeout(() => textInp.focus(), 50);
+            }
+          }
+        }
+      }
+      onFormFieldChange();
     }
 
     function onFormFieldChange() {
@@ -1084,9 +1469,13 @@
           } else {
             const checkedRadio = parentCard.querySelector('input[type="radio"]:checked');
             if (checkedRadio) {
-              if (checkedRadio.value === '__other__') {
-                const otherTxt = parentCard.querySelector('.radio-other-text')?.value || '';
-                parentVal = otherTxt || '__other__';
+              const isOther = checkedRadio.getAttribute('data-is-other') === 'true' || 
+                              checkedRadio.value === '__other__' || 
+                              /^(أخرى|اخرى|other)/i.test((checkedRadio.value || '').trim());
+              if (isOther) {
+                const item = checkedRadio.closest('.option-pill-item') || parentCard;
+                const otherTxt = item.querySelector('.radio-other-text')?.value || '';
+                parentVal = otherTxt || checkedRadio.value || '__other__';
               } else {
                 parentVal = checkedRadio.value;
               }
@@ -1420,10 +1809,14 @@
             showValidationToast(`يرجى اختيار أحد الخيارات لـ "${label}".`, radioGroup);
             return;
           }
-          if (checked.value === '__other__') {
-            const otherTxt = radioGroup.querySelector('.radio-other-text')?.value.trim();
+          const isOther = checked.getAttribute('data-is-other') === 'true' || 
+                          checked.value === '__other__' || 
+                          /^(أخرى|اخرى|other)/i.test((checked.value || '').trim());
+          if (isOther) {
+            const item = checked.closest('.option-pill-item') || radioGroup;
+            const otherTxt = item.querySelector('.radio-other-text')?.value.trim();
             if (!otherTxt) {
-              showValidationToast(`يرجى كتابة التفاصيل في الخيار الآخر لـ "${label}".`, radioGroup);
+              showValidationToast(`يرجى كتابة التفاصيل في الخيار الآخر لـ "${label}".`, item.querySelector('.radio-other-text') || radioGroup);
               return;
             }
           }
@@ -1436,6 +1829,19 @@
           if (checked.length === 0) {
             showValidationToast(`يرجى اختيار خيار واحد على الأقل لـ "${label}".`, checkboxGroup);
             return;
+          }
+          // Validate if any checked checkbox is 'Other' and empty
+          for (let cb of checked) {
+            const isOther = cb.getAttribute('data-is-other') === 'true' || 
+                            /^(أخرى|اخرى|other)/i.test((cb.value || '').trim());
+            if (isOther) {
+              const item = cb.closest('.option-pill-item') || checkboxGroup;
+              const otherTxt = item.querySelector('.checkbox-other-text')?.value.trim();
+              if (!otherTxt) {
+                showValidationToast(`يرجى كتابة التفاصيل في الخيار الآخر لـ "${label}".`, item.querySelector('.checkbox-other-text') || checkboxGroup);
+                return;
+              }
+            }
           }
         }
 
@@ -1471,9 +1877,13 @@
         if (radioGroup) {
           const checked = radioGroup.querySelector('input[type="radio"]:checked');
           if (checked) {
-            if (checked.value === '__other__') {
-              const otherTxt = radioGroup.querySelector('.radio-other-text')?.value.trim() || '';
-              answers[label] = otherTxt || 'أخرى';
+            const isOther = checked.getAttribute('data-is-other') === 'true' || 
+                            checked.value === '__other__' || 
+                            /^(أخرى|اخرى|other)/i.test((checked.value || '').trim());
+            if (isOther) {
+              const item = checked.closest('.option-pill-item') || radioGroup;
+              const otherTxt = item.querySelector('.radio-other-text')?.value.trim() || '';
+              answers[label] = otherTxt ? ('أخرى: ' + otherTxt) : (checked.value || 'أخرى');
             } else {
               answers[label] = checked.value;
             }
@@ -1485,7 +1895,17 @@
 
         const checkboxGroup = card.querySelector('.q-checkbox-group');
         if (checkboxGroup) {
-          const checkedVals = Array.from(checkboxGroup.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value);
+          const checkedBoxes = Array.from(checkboxGroup.querySelectorAll('input[type="checkbox"]:checked'));
+          const checkedVals = checkedBoxes.map(c => {
+            const isOther = c.getAttribute('data-is-other') === 'true' || 
+                            /^(أخرى|اخرى|other)/i.test((c.value || '').trim());
+            if (isOther) {
+              const item = c.closest('.option-pill-item') || checkboxGroup;
+              const otherTxt = item.querySelector('.checkbox-other-text')?.value.trim();
+              return otherTxt ? ('أخرى: ' + otherTxt) : c.value;
+            }
+            return c.value;
+          });
           answers[label] = checkedVals.join(', ');
           return;
         }
@@ -1546,7 +1966,7 @@
 
         const data = await res.json();
         if (data.success) {
-          const ticketCode = 'MJR-' + Math.floor(100000 + Math.random() * 900000);
+          const ticketCode = data.ticketCode || ('MJR-ATT-' + (data.registrationId ? String(data.registrationId).padStart(4, '0') : '0001'));
           document.getElementById('ticket-code-val').innerText = ticketCode;
 
           const qrBox = document.getElementById('ticket-qrcode-box');
@@ -1619,6 +2039,180 @@
       }
       document.body.removeChild(ta);
     }
+
+    // ── Majarra Branded Compact Custom Date Picker ──
+    const MJR_AR_MONTHS = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    const MJR_AR_WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+
+    function closeAllMjrDatePickers() {
+      document.querySelectorAll('.mjr-date-wrap.open').forEach(w => {
+        w.classList.remove('open');
+        const card = w.closest('.custom-q-card');
+        if (card) card.classList.remove('date-picker-open');
+      });
+    }
+
+    function formatMjrDateArabic(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${String(d).padStart(2, '0')} ${MJR_AR_MONTHS[m - 1] || ''} ${y}`;
+    }
+
+    function syncMjrDateTriggerUI(wrap) {
+      if (!wrap) return;
+      const hidden = wrap.querySelector('.mjr-date-hidden');
+      const disp = wrap.querySelector('.mjr-date-display');
+      if (!hidden || !disp) return;
+      if (hidden.value) {
+        disp.textContent = formatMjrDateArabic(hidden.value);
+        disp.classList.remove('is-placeholder');
+      } else {
+        disp.textContent = 'اختر التاريخ (اليوم / الشهر / السنة)';
+        disp.classList.add('is-placeholder');
+      }
+    }
+
+    function renderMjrDatePopover(wrap, viewYear, viewMonth) {
+      const pop = wrap.querySelector('.mjr-date-popover');
+      const hidden = wrap.querySelector('.mjr-date-hidden');
+      if (!pop || !hidden) return;
+
+      wrap.dataset.viewYear = String(viewYear);
+      wrap.dataset.viewMonth = String(viewMonth);
+
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const selectedIso = hidden.value || '';
+
+      const maxYear = Math.max(now.getFullYear() + 10, 2035);
+      const minYear = 1940;
+      let yearOpts = '';
+      for (let y = maxYear; y >= minYear; y--) {
+        yearOpts += `<option value="${y}" ${y === viewYear ? 'selected' : ''}>${y}</option>`;
+      }
+      let monthOpts = '';
+      MJR_AR_MONTHS.forEach((mName, idx) => {
+        monthOpts += `<option value="${idx}" ${idx === viewMonth ? 'selected' : ''}>${mName}</option>`;
+      });
+
+      const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+      let daysHtml = '';
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        daysHtml += `<span class="mjr-dp-day empty"></span>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cls = ['mjr-dp-day'];
+        if (iso === todayIso) cls.push('today');
+        if (iso === selectedIso) cls.push('selected');
+        daysHtml += `<button type="button" class="${cls.join(' ')}" onclick="selectMjrDateValue(this, '${iso}')">${d}</button>`;
+      }
+
+      const weekdaysHtml = MJR_AR_WEEKDAYS.map((wd, idx) =>
+        `<span class="mjr-dp-weekday ${idx === 5 || idx === 6 ? 'weekend' : ''}">${wd}</span>`
+      ).join('');
+
+      pop.innerHTML = `
+        <div class="mjr-dp-header">
+          <button type="button" class="mjr-dp-nav" title="الشهر السابق" onclick="shiftMjrDateMonth(this, -1)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="mjr-dp-selects">
+            <select class="mjr-dp-select month-sel" aria-label="الشهر" onchange="onMjrDateSelectChange(this)">${monthOpts}</select>
+            <select class="mjr-dp-select year-sel" aria-label="السنة" onchange="onMjrDateSelectChange(this)">${yearOpts}</select>
+          </div>
+          <button type="button" class="mjr-dp-nav" title="الشهر التالي" onclick="shiftMjrDateMonth(this, 1)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </div>
+        <div class="mjr-dp-weekdays">${weekdaysHtml}</div>
+        <div class="mjr-dp-days">${daysHtml}</div>
+        <div class="mjr-dp-footer">
+          <button type="button" class="mjr-dp-foot-btn" onclick="selectMjrDateValue(this, '${todayIso}')">اليوم</button>
+          <button type="button" class="mjr-dp-foot-btn clear" onclick="selectMjrDateValue(this, '')">مسح</button>
+        </div>
+      `;
+    }
+
+    function toggleMjrDatePicker(btnEl) {
+      const wrap = btnEl.closest('.mjr-date-wrap');
+      if (!wrap) return;
+      const wasOpen = wrap.classList.contains('open');
+      closeAllMjrDatePickers();
+      if (wasOpen) return;
+
+      const hidden = wrap.querySelector('.mjr-date-hidden');
+      const now = new Date();
+      let y = now.getFullYear();
+      let m = now.getMonth();
+
+      if (hidden && hidden.value && /^\d{4}-\d{2}-\d{2}$/.test(hidden.value)) {
+        const parts = hidden.value.split('-').map(Number);
+        y = parts[0];
+        m = parts[1] - 1;
+      } else if (wrap.dataset.isBirth === '1') {
+        y = 2002;
+        m = 0;
+      }
+
+      renderMjrDatePopover(wrap, y, m);
+      wrap.classList.add('open');
+      const card = wrap.closest('.custom-q-card');
+      if (card) card.classList.add('date-picker-open');
+    }
+
+    function shiftMjrDateMonth(btnEl, delta) {
+      const wrap = btnEl.closest('.mjr-date-wrap');
+      if (!wrap) return;
+      let y = parseInt(wrap.dataset.viewYear, 10) || new Date().getFullYear();
+      let m = (parseInt(wrap.dataset.viewMonth, 10) || 0) + delta;
+      if (m < 0) { m = 11; y -= 1; }
+      if (m > 11) { m = 0; y += 1; }
+      renderMjrDatePopover(wrap, y, m);
+    }
+
+    function onMjrDateSelectChange(selEl) {
+      const wrap = selEl.closest('.mjr-date-wrap');
+      if (!wrap) return;
+      const m = parseInt(wrap.querySelector('.month-sel')?.value || '0', 10);
+      const y = parseInt(wrap.querySelector('.year-sel')?.value || String(new Date().getFullYear()), 10);
+      renderMjrDatePopover(wrap, y, m);
+    }
+
+    function selectMjrDateValue(btnEl, isoVal) {
+      const wrap = btnEl.closest('.mjr-date-wrap');
+      if (!wrap) return;
+      const hidden = wrap.querySelector('.mjr-date-hidden');
+      if (hidden) {
+        hidden.value = isoVal;
+        hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      syncMjrDateTriggerUI(wrap);
+      if (typeof onFormFieldChange === 'function') onFormFieldChange();
+      closeAllMjrDatePickers();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.mjr-date-wrap')) {
+        closeAllMjrDatePickers();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllMjrDatePickers();
+    });
+
+    // Sync restored draft values on load
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.querySelectorAll('.mjr-date-wrap').forEach(syncMjrDateTriggerUI);
+      }, 150);
+    });
   </script>
 </body>
 </html>

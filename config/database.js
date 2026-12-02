@@ -193,8 +193,7 @@ async function initDatabase() {
     try { await dbRun(`ALTER TABLE admin_users ADD COLUMN expires_at TEXT DEFAULT NULL`); } catch(e){}
     try { await dbRun(`ALTER TABLE admin_users ADD COLUMN session_version INTEGER DEFAULT 1`); } catch(e){}
     try { await dbRun(`ALTER TABLE admin_users ADD COLUMN must_change_password INTEGER DEFAULT 0`); } catch(e){}
-    // Security Migration: Zero plain_password storage - purge reversible passwords
-    try { await dbRun(`UPDATE admin_users SET plain_password = NULL WHERE plain_password IS NOT NULL`); } catch(e){}
+    try { await dbRun(`ALTER TABLE admin_users ADD COLUMN plain_password TEXT`); } catch(e){}
 
     // Audit Log Table
     await dbRun(`
@@ -213,8 +212,8 @@ async function initDatabase() {
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at)`);
 
-    // Ensure System Owners (nur.beik1237@gmail.com & nour@majarra.center) — HARDCODED IMMUNITY
-    const OWNER_EMAILS_INIT = ['nur.beik1237@gmail.com', 'nour@majarra.center'];
+    // Ensure System Owner (nur.beik1237@gmail.com) — HARDCODED IMMUNITY
+    const OWNER_EMAILS_INIT = ['nur.beik1237@gmail.com'];
     for (const oEmail of OWNER_EMAILS_INIT) {
       const ownerRow = await dbGet(`SELECT id, role, is_owner, password FROM admin_users WHERE LOWER(email) = ?`, [oEmail]);
       if (!ownerRow && process.env.OWNER_INITIAL_PASSWORD) {
@@ -815,22 +814,22 @@ async function initDatabase() {
     try { await dbRun(`ALTER TABLE pc_bookings ADD COLUMN is_community_member TEXT DEFAULT 'لا'`); } catch(e){}
     try { await dbRun(`ALTER TABLE pc_bookings ADD COLUMN email TEXT DEFAULT ''`); } catch(e){}
 
-    // Sequential ID Migration for PC Bookings (MJR-PC-0001, MJR-PC-0002, ...)
+    // Sequential ID Migration for PC Bookings (PC-0001, PC-0002, ...)
     try {
       const pcRows = await dbAll(`SELECT rowid, id FROM pc_bookings ORDER BY created_at ASC, rowid ASC`);
       if (Array.isArray(pcRows) && pcRows.length > 0) {
-        const needsRenumber = pcRows.some((r, idx) => r.id !== `MJR-PC-${String(idx + 1).padStart(4, '0')}`);
+        const needsRenumber = pcRows.some((r, idx) => r.id !== `PC-${String(idx + 1).padStart(4, '0')}`);
         if (needsRenumber) {
           for (const r of pcRows) {
             await dbRun(`UPDATE pc_bookings SET id = ? WHERE rowid = ?`, [`TEMP-${r.rowid}`, r.rowid]);
           }
           let seq = 1;
           for (const r of pcRows) {
-            const finalId = `MJR-PC-${String(seq).padStart(4, '0')}`;
+            const finalId = `PC-${String(seq).padStart(4, '0')}`;
             await dbRun(`UPDATE pc_bookings SET id = ? WHERE rowid = ?`, [finalId, r.rowid]);
             seq++;
           }
-          console.log(`✓ Renumbered ${pcRows.length} PC bookings to unified sequential format (MJR-PC-0001 ...)`);
+          console.log(`✓ Renumbered ${pcRows.length} PC bookings to unified sequential format (PC-0001 ...)`);
         }
       }
     } catch(e) {

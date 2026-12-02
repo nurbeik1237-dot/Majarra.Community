@@ -41,9 +41,37 @@ exports.getAllBookings = async (req, res, next) => {
     }
 
     if (search) {
-      const q = `%${search.toLowerCase()}%`;
-      sql += ` AND (LOWER(organizerName) LIKE ? OR LOWER(executorName) LIKE ? OR LOWER(eventTitle) LIKE ? OR LOWER(id) LIKE ?)`;
-      params.push(q, q, q, q);
+      const rawSearch = search.trim();
+      const cleanCode = rawSearch.replace(/^[#]/, '').trim();
+
+      // Check if search is a Member ID query (e.g. MEM-0001, MEM-0010)
+      if (/^mem[-_]/i.test(cleanCode)) {
+        const memDigits = cleanCode.replace(/\D/g, '');
+        const padded4 = 'MEM-' + memDigits.padStart(4, '0');
+        const padded3 = 'MEM-' + memDigits.padStart(3, '0');
+        const member = await dbGet(`SELECT full_name, phone, email FROM community_members WHERE member_id = ? OR member_id = ?`, [padded4, padded3]);
+        if (member) {
+          const mPhone = member.phone ? `%${member.phone.replace(/\D/g, '')}%` : '';
+          sql += ` AND (organizerName = ? OR executorName = ? ${mPhone ? 'OR REPLACE(whatsappNumber, "+", "") LIKE ?' : ''})`;
+          params.push(member.full_name, member.full_name, ...(mPhone ? [mPhone] : []));
+        } else {
+          sql += ` AND 1=0`;
+        }
+      } else if (/^mjr[-_]/i.test(cleanCode) || /^\d{4}$/.test(cleanCode)) {
+        // Specific booking code search - match strictly on ID
+        sql += ` AND (LOWER(id) LIKE ? OR LOWER(id) LIKE ?)`;
+        params.push(`%${cleanCode.toLowerCase()}%`, `%mjr-${cleanCode.toLowerCase()}%`);
+      } else {
+        const q = `%${rawSearch.toLowerCase()}%`;
+        const digits = rawSearch.replace(/\D/g, '');
+        if (digits.length >= 7) {
+          sql += ` AND (LOWER(organizerName) LIKE ? OR LOWER(executorName) LIKE ? OR LOWER(eventTitle) LIKE ? OR whatsappNumber LIKE ?)`;
+          params.push(q, q, q, `%${digits}%`);
+        } else {
+          sql += ` AND (LOWER(organizerName) LIKE ? OR LOWER(executorName) LIKE ? OR LOWER(eventTitle) LIKE ? OR LOWER(id) LIKE ?)`;
+          params.push(q, q, q, q);
+        }
+      }
     }
 
     sql += ` ORDER BY createdAt DESC`;
@@ -372,7 +400,8 @@ exports.createManualBooking = async (req, res, next) => {
   try {
     const b = req.body;
     const ip = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
-    const bookingId = b.id || (await getNextBookingId());
+    const isValidFormat = b.id && /^MJR-(\d{4}-)?\d{3,5}$/i.test(b.id);
+    const bookingId = isValidFormat ? b.id : (await getNextBookingId());
     const targetStartDate = b.startDate || new Date().toISOString().split('T')[0];
     const targetStatus = b.status || 'accepted';
 
@@ -978,15 +1007,24 @@ exports.deleteEventAdmin = async (req, res, next) => {
     const targetId = isNaN(numId) ? id : numId;
 
     // Find all matching slugs or IDs in events and forms
-    const matchedEvents = await dbAll(`SELECT id, slug FROM events WHERE id = ? OR id = ? OR slug = ?`, [id, targetId, id]);
-    const matchedForms = await dbAll(`SELECT id, slug FROM forms WHERE id = ? OR id = ? OR slug = ?`, [id, targetId, id]);
+    const matchedEvents = await dbAll(`SELECT id, slug, title FROM events WHERE id = ? OR id = ? OR slug = ?`, [id, targetId, id]);
+    const matchedForms = await dbAll(`SELECT id, slug, title FROM forms WHERE id = ? OR id = ? OR slug = ?`, [id, targetId, id]);
 
     const items = new Set([String(id), String(targetId)]);
-    matchedEvents.forEach(e => { if (e.id) items.add(String(e.id)); if (e.slug) items.add(String(e.slug)); });
-    matchedForms.forEach(f => { if (f.id) items.add(String(f.id)); if (f.slug) items.add(String(f.slug)); });
+    const slugs = new Set();
+    matchedEvents.forEach(e => { if (e.id) items.add(String(e.id)); if (e.slug) slugs.add(String(e.slug)); });
+    matchedForms.forEach(f => { if (f.id) items.add(String(f.id)); if (f.slug) slugs.add(String(f.slug)); });
+
+    for (const slug of slugs) {
+      items.add(slug);
+      const moreForms = await dbAll(`SELECT id FROM forms WHERE slug = ?`, [slug]);
+      moreForms.forEach(f => { if (f.id) items.add(String(f.id)); });
+      const moreEvents = await dbAll(`SELECT id FROM events WHERE slug = ?`, [slug]);
+      moreEvents.forEach(e => { if (e.id) items.add(String(e.id)); });
+    }
 
     for (const key of items) {
-      await dbRun(`DELETE FROM event_registrations WHERE event_id = ?`, [key]);
+      await dbRun(`DELETE FROM event_registrations WHERE event_id = ? OR eventId = ?`, [key, key]);
       await dbRun(`DELETE FROM events WHERE id = ? OR slug = ?`, [key, key]);
       await dbRun(`DELETE FROM responses WHERE form_id = ?`, [key]);
       await dbRun(`DELETE FROM forms WHERE id = ? OR slug = ?`, [key, key]);

@@ -25,8 +25,9 @@ router.post('/forgot-password', passwordResetLimiter, authController.forgotPassw
 router.get('/verify-reset-token', authController.verifyResetToken);
 router.post('/reset-password', passwordResetLimiter, authController.resetPassword);
 
-// ── Personal Password Update (Any authenticated user)
+// ── Personal Account Updates (Any authenticated user)
 router.put('/change-password', authenticateToken, authController.changeOwnPassword);
+router.put('/profile', authenticateToken, authController.updateOwnProfile);
 
 // ── Session Verification
 router.get('/me', authenticateToken, authController.getMe);

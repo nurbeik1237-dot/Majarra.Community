@@ -266,7 +266,7 @@ window.confirmDeleteModal = function({ title, message, dangerBtnText = 'حذف �
     modal = document.createElement('div');
     modal.id = 'modal-custom-confirm';
     modal.className = 'modal-backdrop';
-    modal.style.cssText = 'display: none; position: fixed; inset: 0; z-index: 9999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; align-items: center; justify-content: center; padding: 20px;';
+    modal.style.cssText = 'display: none; position: fixed; inset: 0; z-index: 9999999; background: rgba(11, 15, 25, 0.62) !important; backdrop-filter: blur(5px) !important; -webkit-backdrop-filter: blur(5px) !important; align-items: center; justify-content: center; padding: 20px;';
     modal.innerHTML = `
       <div style="background: #131624; border: 1px solid rgba(163, 103, 220, 0.45); border-radius: 24px; padding: 28px; max-width: 440px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,0.85); text-align: center; position: relative;">
         <div style="width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #f43f5e; display: flex; align-items: center; justify-content: center; font-size: 1.8rem;">
@@ -329,9 +329,9 @@ window.showAcceptWhatsAppModal = function(booking, waLink) {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+    background: rgba(11, 15, 25, 0.62) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
     z-index: 9999999;
     display: flex;
     align-items: center;
@@ -890,6 +890,7 @@ const Toast = {
       container.className = 'toast-container';
       document.body.appendChild(container);
     }
+    container.style.zIndex = '2147483647';
 
     const toast = document.createElement('div');
     toast.className = `toast-item ${type}`;
@@ -945,30 +946,19 @@ function syncCalendarViewToDate(dateStr) {
 }
 
 function initAdminSSE() {
-  if (!('EventSource' in window)) return;
-  try {
-    const es = new EventSource('/api/public/settings-stream');
-    es.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data && (data.event === 'init' || data.event === 'settings_updated')) {
-          loadSettingsFromStorage();
-        }
-      } catch (e) {}
-    };
-  } catch (e) {
-    console.warn('Admin SSE init error:', e);
+  if (window.MajarraSettingsSync) {
+    window.MajarraSettingsSync.onUpdate(() => {
+      loadSettingsFromStorage();
+    });
   }
 }
 
+
 // --- INITIALIZATION ---
 document.addEventListener('DOMContentLoaded', () => {
-  const savedLang = localStorage.getItem(LANG_KEY);
-  if (savedLang && ['ar', 'tr', 'en'].includes(savedLang)) {
-    currentLang = savedLang;
-  } else {
-    currentLang = 'ar'; // Default Arabic
-  }
+  // Arabic-only platform: enforce Arabic regardless of any legacy saved preference
+  currentLang = 'ar';
+  try { localStorage.setItem(LANG_KEY, 'ar'); } catch (e) {}
 
   loadSettingsFromStorage();
   initAdminSSE();
@@ -1561,13 +1551,92 @@ function updateMobileSectionBadge(iconClass, titleText) {
 }
 window.updateMobileSectionBadge = updateMobileSectionBadge;
 
-function switchAdminSubTab(subTabId) {
-  // Always clean any lingering query parameters from address bar on tab switch
+// ============================================================================
+// ADMIN SPA HISTORY ENGINE (Browser Back / Trackpad Swipe Step-by-Step Support)
+// Ensures pressing Back inside admin.html returns to the exact previous view/tab
+// instead of jumping out of admin.html to builder.html or an older page.
+// ============================================================================
+window._isRestoringAdminHistory = false;
+window._adminHistoryInitialized = false;
+
+function pushAdminHistoryState(stateObj, forceReplace = false) {
+  if (window._isRestoringAdminHistory) return;
+  if (!window.history || typeof window.history.pushState !== 'function') return;
+  if (!document.getElementById('admin-dashboard-view')) return;
+
+  const payload = Object.assign({ __majarraAdmin: true }, stateObj);
+  const cur = window.history.state;
+  const shouldReplace = Boolean(forceReplace || !window._adminHistoryInitialized);
+
+  if (!shouldReplace && cur && cur.__majarraAdmin) {
+    try {
+      if (JSON.stringify(cur) === JSON.stringify(payload)) return;
+    } catch (e) {}
+  }
+
+  let hash = '';
+  if (payload.view === 'subtab' && payload.subTabId) {
+    hash = `#${encodeURIComponent(payload.subTabId)}`;
+  } else if (payload.view === 'eventRegistrations') {
+    hash = `#event-reg-${encodeURIComponent(payload.eventId || 'all')}`;
+  } else if (payload.view === 'memberProfile') {
+    hash = `#member-${encodeURIComponent(payload.memberId || '')}`;
+  } else if (payload.view === 'archivePicker') {
+    hash = '#archive-events';
+  } else if (payload.view === 'archiveEventDetails') {
+    hash = `#archive-ev-${encodeURIComponent(payload.evId || '')}`;
+  }
+
+  const nextUrl = `${window.location.pathname}${hash}`;
   try {
-    if (window.history && window.history.replaceState && window.location.search) {
-      window.history.replaceState({}, document.title, window.location.pathname);
+    if (shouldReplace) {
+      window.history.replaceState(payload, document.title, nextUrl);
+    } else {
+      window.history.pushState(payload, document.title, nextUrl);
     }
+    window._adminHistoryInitialized = true;
   } catch (e) {}
+}
+window.pushAdminHistoryState = pushAdminHistoryState;
+
+if (typeof window !== 'undefined' && !window._majarraAdminPopstateBound) {
+  window._majarraAdminPopstateBound = true;
+  window.addEventListener('popstate', (event) => {
+    if (!document.getElementById('admin-dashboard-view')) return;
+    const state = event.state;
+    if (!state || !state.__majarraAdmin) return;
+
+    window._isRestoringAdminHistory = true;
+    try {
+      if (state.view === 'subtab' && state.subTabId) {
+        switchAdminSubTab(state.subTabId);
+      } else if (state.view === 'eventRegistrations') {
+        if (state.parentView) lastActiveAdminViewBeforeFullview = state.parentView;
+        if (typeof openEventRegistrationsFullview === 'function') {
+          openEventRegistrationsFullview(state.eventId, state.eventTitle || '', state.eventSlug || '');
+        }
+      } else if (state.view === 'archivePicker') {
+        if (typeof openArchiveEventsPickerPage === 'function') {
+          openArchiveEventsPickerPage();
+        }
+      } else if (state.view === 'memberProfile' && state.memberId) {
+        if (typeof openMemberProfilePage === 'function') {
+          openMemberProfilePage(state.memberId);
+        }
+      } else if (state.view === 'archiveEventDetails') {
+        if (typeof openArchiveEventDetails === 'function') {
+          openArchiveEventDetails(state.evId, state.title, state.slug);
+        }
+      }
+    } finally {
+      window._isRestoringAdminHistory = false;
+    }
+  });
+}
+
+function switchAdminSubTab(subTabId) {
+  // Record step in browser history (also cleans any lingering query parameters on initial load)
+  pushAdminHistoryState({ view: 'subtab', subTabId });
 
   // Update mobile active section title badge in topbar
   const sectionBadgeMap = {
@@ -1668,7 +1737,6 @@ function switchAdminSubTab(subTabId) {
     'admin-hub-view',
     'admin-requests-view',
     'admin-pc-view',
-    'admin-ai-assistant-view',
     'admin-calendar-view',
     'admin-analytics-view',
     'admin-archive-view',
@@ -1686,16 +1754,6 @@ function switchAdminSubTab(subTabId) {
     if (el) el.style.display = 'none';
   });
 
-  // Manage full-viewport active class for AI Assistant view
-  const adminMainWrapper = document.getElementById('adminMainWrapper');
-  if (adminMainWrapper) {
-    if (subTabId === 'aiAssistant') {
-      adminMainWrapper.classList.add('ai-view-active');
-    } else {
-      adminMainWrapper.classList.remove('ai-view-active');
-    }
-  }
-
   // Clean slate for views
   if (typeof toggleSettingsDrawer === 'function') toggleSettingsDrawer(false);
 
@@ -1711,13 +1769,9 @@ function switchAdminSubTab(subTabId) {
     if (document.getElementById('subTabPc')) document.getElementById('subTabPc').classList.add('active');
     if (document.getElementById('admin-pc-view')) document.getElementById('admin-pc-view').style.display = 'block';
     loadAdminPcData();
-  } else if (subTabId === 'aiAssistant') {
-    if (document.getElementById('subTabAiAssistant')) document.getElementById('subTabAiAssistant').classList.add('active');
-    if (document.getElementById('admin-ai-assistant-view')) document.getElementById('admin-ai-assistant-view').style.display = 'block';
-    if (typeof initAiAssistantView === 'function') initAiAssistantView();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (subTabId === 'calendar') {
     if (document.getElementById('subTabCalendar')) document.getElementById('subTabCalendar').classList.add('active');
+    if (document.getElementById('subTabRequests')) document.getElementById('subTabRequests').classList.add('active');
     if (document.getElementById('admin-calendar-view')) document.getElementById('admin-calendar-view').style.display = 'block';
     renderCalendarView();
   } else if (subTabId === 'analytics') {
@@ -1799,7 +1853,7 @@ function switchAdminSubTab(subTabId) {
       return;
     }
 
-    if (document.getElementById('subTabHalls')) document.getElementById('subTabHalls').classList.add('active');
+    if (document.getElementById('subTabSettings')) document.getElementById('subTabSettings').classList.add('active');
     if (document.getElementById('admin-settings-view')) document.getElementById('admin-settings-view').style.display = 'block';
 
     if (typeof switchSettingsMasterTab === 'function') {
@@ -2156,8 +2210,6 @@ function switchSettingsSubTab(subtabKey) {
     loadAdminUsersList();
   } else if (subtabKey === 'audit' && typeof loadSystemAuditLogs === 'function') {
     loadSystemAuditLogs();
-  } else if (subtabKey === 'backup' && typeof loadBackupManager === 'function') {
-    loadBackupManager();
   } else if ((subtabKey === 'contact' || subtabKey === 'site' || subtabKey === 'policies') && typeof applySiteSettingsToUI === 'function') {
     applySiteSettingsToUI();
   }
@@ -2796,7 +2848,7 @@ window.alertHallUnderMaintenance = function(hallName) {
   if (document.getElementById('cfg-site-name-en')) document.getElementById('cfg-site-name-en').value = (siteSettings.site && siteSettings.site.nameEn) || 'Majarra Community Center';
   if (document.getElementById('cfg-site-tagline')) document.getElementById('cfg-site-tagline').value = currentTagline;
   if (document.getElementById('cfg-site-banner')) document.getElementById('cfg-site-banner').value = siteSettings.site?.announcementBanner || '';
-  if (document.getElementById('cfg-site-hours')) document.getElementById('cfg-site-hours').value = siteSettings.site?.workingHours || '';
+  if (document.getElementById('cfg-site-hours')) document.getElementById('cfg-site-hours').value = siteSettings.operatingHours?.workingHoursTextAr || siteSettings.site?.workingHours || 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً';
   if (document.getElementById('cfg-site-maps')) document.getElementById('cfg-site-maps').value = siteSettings.site?.addressUrl || '';
   if (document.getElementById('cfg-site-maintenance-mode')) document.getElementById('cfg-site-maintenance-mode').value = siteSettings.site?.maintenanceMode ? 'true' : 'false';
   if (document.getElementById('cfg-site-maintenance-msg')) document.getElementById('cfg-site-maintenance-msg').value = siteSettings.site?.maintenanceMessage || 'المركز قيد الصيانة المؤقتة، سنعود للعمل قريباً.';
@@ -3062,24 +3114,34 @@ async function saveSiteSettings(e) {
   const maintenanceMode = document.getElementById('cfg-site-maintenance-mode')?.value === 'true';
   const maintenanceMessage = document.getElementById('cfg-site-maintenance-msg')?.value || 'المركز قيد الصيانة المؤقتة، سنعود للعمل قريباً.';
 
+  const openTime = document.getElementById('cfg-operating-open-time')?.value || '11:00';
+  const closeTime = document.getElementById('cfg-operating-close-time')?.value || '19:00';
+  const statusMode = document.getElementById('cfg-operating-status-mode')?.value || 'auto';
+  const workingHours = document.getElementById('cfg-site-hours')?.value || 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً';
+
   const site = {
     siteName: nameAr,
     nameAr,
     nameTr,
     nameEn,
-    tagline: document.getElementById('cfg-site-tagline').value,
-    announcementBanner: document.getElementById('cfg-site-banner').value,
-    workingHours: document.getElementById('cfg-site-hours').value,
-    addressUrl: document.getElementById('cfg-site-maps').value,
+    tagline: document.getElementById('cfg-site-tagline')?.value || '',
+    announcementBanner: document.getElementById('cfg-site-banner')?.value || '',
+    workingHours,
+    addressUrl: document.getElementById('cfg-site-maps')?.value || '',
     logoUrl: document.getElementById('cfg-logo-img-input')?.value || 'assets/majarra_official_icon.png',
     receiptLogoUrl: document.getElementById('cfg-receipt-logo-img-input')?.value || 'assets/majarra_receipt_logo.png',
-    openTime: document.getElementById('cfg-operating-open-time')?.value || '11:00',
-    closeTime: document.getElementById('cfg-operating-close-time')?.value || '19:00',
-    statusMode: document.getElementById('cfg-operating-status-mode')?.value || 'auto',
+    openTime,
+    closeTime,
+    statusMode,
     maintenanceMode,
     maintenanceMessage
   };
   siteSettings.site = site;
+  if (!siteSettings.operatingHours) siteSettings.operatingHours = {};
+  siteSettings.operatingHours.openTime = openTime;
+  siteSettings.operatingHours.closeTime = closeTime;
+  siteSettings.operatingHours.statusMode = statusMode;
+  siteSettings.operatingHours.workingHoursTextAr = workingHours;
 
   const token = await getAdminAuthToken();
   if (token) {
@@ -3104,18 +3166,36 @@ async function saveSiteSettings(e) {
 // SAVE CONTACT SETTINGS
 async function saveContactSettings(e) {
   if (e && e.preventDefault) e.preventDefault();
-  const phone = document.getElementById('cfg-admin-phone').value;
-  const email = document.getElementById('cfg-admin-email').value;
-  const instagram = document.getElementById('cfg-admin-insta').value;
-  const facebook = document.getElementById('cfg-admin-fb').value;
+  const phone = document.getElementById('cfg-admin-phone')?.value || '+90 501 647 72 28';
+  const email = document.getElementById('cfg-admin-email')?.value || 'majarracommunity@gmail.com';
+  const instagram = document.getElementById('cfg-admin-insta')?.value || '';
+  const facebook = document.getElementById('cfg-admin-fb')?.value || '';
+  const telegram = document.getElementById('cfg-admin-telegram')?.value || '';
   const maps = document.getElementById('cfg-site-maps') ? document.getElementById('cfg-site-maps').value : '';
+
+  // Capture operating hours & schedule directly from the form card
+  const statusMode = document.getElementById('cfg-operating-status-mode')?.value || 'auto';
+  const workingHours = document.getElementById('cfg-site-hours')?.value || 'يومياً من الساعة 11:00 صباحاً حتى 07:00 مساءً';
+  const openTime = document.getElementById('cfg-operating-open-time')?.value || '11:00';
+  const closeTime = document.getElementById('cfg-operating-close-time')?.value || '19:00';
 
   siteSettings.adminPhone = phone;
   siteSettings.adminEmail = email;
   siteSettings.adminInstagram = instagram;
   siteSettings.adminFacebook = facebook;
+  if (!siteSettings.site) siteSettings.site = {};
+  if (!siteSettings.operatingHours) siteSettings.operatingHours = {};
+
+  siteSettings.operatingHours.openTime = openTime;
+  siteSettings.operatingHours.closeTime = closeTime;
+  siteSettings.operatingHours.statusMode = statusMode;
+  siteSettings.operatingHours.workingHoursTextAr = workingHours;
+
+  siteSettings.site.openTime = openTime;
+  siteSettings.site.closeTime = closeTime;
+  siteSettings.site.statusMode = statusMode;
+  siteSettings.site.workingHours = workingHours;
   if (maps) {
-    if (!siteSettings.site) siteSettings.site = {};
     siteSettings.site.addressUrl = maps;
   }
 
@@ -3137,19 +3217,40 @@ async function saveContactSettings(e) {
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ adminInstagram: instagram, adminFacebook: facebook })
       });
-      if (maps) {
-        await fetch('/api/admin/settings/site-info', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ site: siteSettings.site })
-        });
-      }
+      // Save site and operating hours via both endpoints for complete sync
+      await fetch('/api/admin/settings/site-info', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          site: {
+            ...siteSettings.site,
+            openTime,
+            closeTime,
+            statusMode,
+            workingHours
+          }
+        })
+      });
+      await fetch('/api/admin/settings/operating-hours', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          openTime,
+          closeTime,
+          statusMode,
+          workingHours
+        })
+      });
     } catch (err) { console.warn('API save contact error:', err); }
   }
+  const pcStartEl = document.getElementById('pc-set-work-start');
+  const pcEndEl = document.getElementById('pc-set-work-end');
+  if (pcStartEl) pcStartEl.value = openTime;
+  if (pcEndEl) pcEndEl.value = closeTime;
   saveSettingsToStorage();
   applySiteSettingsToUI();
   if (typeof updateLiveFooterPreview === 'function') updateLiveFooterPreview();
-  Toast.show('success', 'تم حفظ وتحديث كافة معلومات التواصل والحسابات بنجاح! 📞✨');
+  Toast.show('success', 'تم حفظ وتحديث بيانات التواصل وساعات العمل بنجاح ومزامنتها في كافة أقسام المركز! ⏰✨');
 }
 
 // SAVE POLICIES SETTINGS
@@ -5580,12 +5681,7 @@ function renderAdminCalendarMonthGrid(year, month) {
 
         chip.onclick = (e) => {
           e.stopPropagation();
-          selectAdminCalendarDay(dateString);
-          if (canAdminModifyBookings()) {
-            openEditModal(evt.id);
-          } else {
-            showBookingDetailsModal(evt.id);
-          }
+          showBookingDetailsModal(evt.id);
         };
 
         eventsContainer.appendChild(chip);
@@ -5674,7 +5770,7 @@ function renderAdminCalendarWeekView(targetDate) {
         ` : dayBookings.map(evt => {
           const hallMeta = getAdminHallMeta(evt.hallId || evt.hallName);
           return `
-            <div class="week-event-card" style="border-right: 3px solid ${hallMeta.color};" onclick="openEditModal('${evt.id}')">
+            <div class="week-event-card" style="border-right: 3px solid ${hallMeta.color};" onclick="showBookingDetailsModal('${evt.id}')">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 0.7rem;">
                 <span style="color: var(--brand-gold); font-weight: 800;"><i class="fa-regular fa-clock"></i> ${formatTime12h(evt.startTime)}</span>
                 <span style="background: ${hallMeta.bg}; color: ${hallMeta.color}; border: 1px solid ${hallMeta.border}; padding: 1px 5px; border-radius: 4px; font-weight: 800; font-size: 0.66rem;">${hallMeta.name}</span>
@@ -6122,11 +6218,10 @@ function openManualCalendarModal(defaultDate) {
     if (typeof Toast !== 'undefined') Toast.show('error', 'عذراً، حسابك الحالي مخصص للاطلاع فقط ولا يملك صلاحية إضافة حجز جديد.');
     return;
   }
-  const newId = 'MJR-' + (Math.floor(1000 + Math.random() * 9000));
   const dateVal = defaultDate || getTodayISO();
   const initialFee = getMajarraCalculatedFee({ hall: 'ofoq', startDate: dateVal, startTime: '11:00', endTime: '15:00', category: 'volunteer' });
 
-  document.getElementById('editBookingId').value = newId;
+  document.getElementById('editBookingId').value = '';
   document.getElementById('editTitle').value = '';
   document.getElementById('editOrganizer').value = '';
   if (document.getElementById('editPhone')) document.getElementById('editPhone').value = '';
@@ -6248,10 +6343,185 @@ async function saveEditEvent(event) {
   Toast.show('success', '✅ تم حفظ التعديلات وتحديث الحجز بالتقويم بنجاح!');
 }
 
+// Smart, Code-Aware Precision Booking Search (Prevents Unrelated People From Matching)
+function matchesBookingSearch(b, rawQuery) {
+  if (!rawQuery) return true;
+  const q = rawQuery.trim();
+  if (!q) return true;
+
+  const qLower = q.toLowerCase();
+  const cleanCodeQuery = qLower.replace(/^[#]/, '').trim();
+  const bId = String(b.id || '').replace(/^[#]/, '').toLowerCase().trim();
+
+  // 1. Is this query a CODE query? (e.g. starts with mjr, mem, pc, att, rec, or #PREFIX-...)
+  const isCodeLike = /^(mjr|mem|pc|att|rec)[-_]/i.test(cleanCodeQuery) || 
+                     /^#?[a-z0-9]+-[a-z0-9-]+$/i.test(cleanCodeQuery);
+
+  if (isCodeLike) {
+    // 1.1 Direct Booking ID match
+    if (bId === cleanCodeQuery || bId.includes(cleanCodeQuery)) {
+      return true;
+    }
+
+    // 1.2 If searching by Community Member ID (e.g. MEM-0001, MEM-0010)
+    if (/^mem[-_]/i.test(cleanCodeQuery)) {
+      const memDigits = cleanCodeQuery.replace(/\D/g, '');
+      const paddedMemCode = 'mem-' + memDigits.padStart(4, '0');
+      const unpaddedMemCode = 'mem-' + String(parseInt(memDigits, 10) || 0);
+
+      const members = (typeof archiveMembersCache !== 'undefined' && Array.isArray(archiveMembersCache)) ? archiveMembersCache : [];
+      const member = members.find(m => {
+        const mCode = String(m.member_id || '').toLowerCase();
+        return mCode === cleanCodeQuery || mCode === paddedMemCode || mCode === unpaddedMemCode;
+      });
+
+      if (member) {
+        const bPhone = String(b.whatsappNumber || '').replace(/\D/g, '');
+        const mPhone = String(member.phone || '').replace(/\D/g, '');
+        const phoneMatch = bPhone && mPhone && (bPhone.endsWith(mPhone) || mPhone.endsWith(bPhone));
+        const nameMatch = member.full_name && (b.organizerName === member.full_name || b.executorName === member.full_name);
+        const emailMatch = member.email && b.email && String(b.email).toLowerCase() === String(member.email).toLowerCase();
+
+        return Boolean(phoneMatch || nameMatch || emailMatch);
+      }
+      return false; // Code query for non-existent or unrelated member
+    }
+
+    // Since this query was explicitly a code (e.g. MJR-XXXX), DO NOT fall back to matching random phone numbers or notes!
+    return false;
+  }
+
+  // 2. Is this query pure digits (e.g. 0001, 1, 2026, 0538...)?
+  const digitsOnly = q.replace(/\D/g, '');
+  if (digitsOnly.length > 0 && digitsOnly === q.replace(/\s+/g, '')) {
+    // 2.1 Check if it matches the sequential ID (e.g. '0001', '1', '2026-0001')
+    if (digitsOnly.length <= 4) {
+      const padded4 = digitsOnly.padStart(4, '0');
+      if (bId.endsWith('-' + padded4) || bId.endsWith(padded4) || bId === `mjr-${digitsOnly}`) {
+        return true;
+      }
+    }
+    if (bId.includes(digitsOnly)) {
+      return true;
+    }
+
+    // 2.2 Phone number match: ONLY if query is 7+ digits (real phone search)
+    if (digitsOnly.length >= 7) {
+      const bPhone = String(b.whatsappNumber || '').replace(/\D/g, '');
+      if (bPhone.includes(digitsOnly)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // 3. Text / Name / Title / Email Search (Tolerant Arabic and Case-Insensitive)
+  const normArabic = (s) => String(s || '').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[يى]/g, 'ي').toLowerCase().trim();
+  const qNorm = normArabic(q);
+
+  if (qNorm.length >= 2) {
+    if (normArabic(b.organizerName).includes(qNorm)) return true;
+    if (normArabic(b.executorName).includes(qNorm)) return true;
+    if (normArabic(b.eventTitle).includes(qNorm)) return true;
+    if (safeLower(b.email).includes(qLower)) return true;
+  }
+
+  return false;
+}
+
+// --- MAJARRA OFFICIAL ENTITY CLASSIFICATION HELPER ---
+function getBookingEntityInfo(rawEntity, feeAmount, packageType) {
+  const s = String(rawEntity || '').toLowerCase().trim();
+
+  // 1. Volunteer Teams & Youth Initiatives
+  if (s.includes('volunt') || s.includes('تطوع') || s.includes('مبادر') || s.includes('شباب') || s.includes('أهلي') || s.includes('فريق')) {
+    return {
+      type: 'volunteer',
+      category: 'volunteer',
+      label: 'فريق تطوعي / مبادرة شبابية',
+      shortLabel: 'فريق تطوعي',
+      icon: 'fa-solid fa-people-group',
+      color: '#34d399',
+      bg: 'rgba(16, 185, 129, 0.14)',
+      border: 'rgba(16, 185, 129, 0.35)'
+    };
+  }
+
+  // 2. Institutions, NGOs, Businesses & Companies
+  if (s.includes('inst') || s.includes('org') || s.includes('مؤسس') || s.includes('منظم') || s.includes('شرك') || s.includes('ngo') || s.includes('company') || s.includes('قطاع أعمال')) {
+    return {
+      type: 'institution',
+      category: 'institution',
+      label: 'مؤسسة / منظمة',
+      shortLabel: 'مؤسسة / منظمة',
+      icon: 'fa-solid fa-building-flag',
+      color: '#38bdf8',
+      bg: 'rgba(56, 189, 248, 0.14)',
+      border: 'rgba(56, 189, 248, 0.35)'
+    };
+  }
+
+  // 3. Individuals / Independent
+  if (s.includes('indiv') || s.includes('فرد') || s.includes('مستقل')) {
+    return {
+      type: 'individual',
+      category: 'individual',
+      label: 'فرد مستقل / نشاط خاص',
+      shortLabel: 'نشاط مستقل',
+      icon: 'fa-solid fa-user',
+      color: '#c084fc',
+      bg: 'rgba(168, 85, 247, 0.14)',
+      border: 'rgba(168, 85, 247, 0.35)'
+    };
+  }
+
+  // Fallback based on fees:
+  const feeNum = parseFloat(String(feeAmount || '').replace(/[^0-9.]/g, '')) || 0;
+  if (feeNum > 0) {
+    return {
+      type: 'institution',
+      category: 'institution',
+      label: 'مؤسسة / جهة رسمية',
+      shortLabel: 'مؤسسة',
+      icon: 'fa-solid fa-building-flag',
+      color: '#38bdf8',
+      bg: 'rgba(56, 189, 248, 0.14)',
+      border: 'rgba(56, 189, 248, 0.35)'
+    };
+  }
+
+  return {
+    type: 'volunteer',
+    category: 'volunteer',
+    label: 'فريق تطوعي / مبادرة شبابية',
+    shortLabel: 'فريق تطوعي',
+    icon: 'fa-solid fa-people-group',
+    color: '#34d399',
+    bg: 'rgba(16, 185, 129, 0.14)',
+    border: 'rgba(16, 185, 129, 0.35)'
+  };
+}
+// --- FRIENDLY ARABIC BOOKING DATE FORMATTER ---
+function formatFriendlyBookingDate(dateStr) {
+  if (!dateStr) return '-';
+  const parts = String(dateStr).split('-');
+  if (parts.length < 3) return dateStr;
+  const y = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10) - 1;
+  const d = parseInt(parts[2], 10);
+  const dateObj = new Date(y, m, d);
+  if (isNaN(dateObj.getTime())) return dateStr;
+  const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return `${dayNamesAr[dateObj.getDay()]}، ${d} ${monthNamesAr[m]} ${y}`;
+}
+window.formatFriendlyBookingDate = formatFriendlyBookingDate;
+
 // --- BOOKINGS TABLE & STATUS MANAGEMENT ---
 function renderBookingsTable() {
   const tbody = document.getElementById('bookingsTableBody');
-  const searchVal = document.getElementById('admin-search-input') ? safeLower(document.getElementById('admin-search-input').value.trim()) : '';
+  const searchVal = document.getElementById('admin-search-input') ? document.getElementById('admin-search-input').value.trim() : '';
   const statusFilter = document.getElementById('status-filter') ? document.getElementById('status-filter').value : 'all';
   const hallFilter = document.getElementById('hall-filter') ? document.getElementById('hall-filter').value : 'all';
 
@@ -6260,14 +6530,7 @@ function renderBookingsTable() {
   tbody.innerHTML = '';
 
   let filtered = bookings.filter(b => {
-    const matchSearch = !searchVal || 
-      safeLower(b.organizerName).includes(searchVal) ||
-      safeLower(b.executorName).includes(searchVal) ||
-      safeLower(b.eventTitle).includes(searchVal) ||
-      safeLower(b.email).includes(searchVal) ||
-      safeLower(b.whatsappNumber).includes(searchVal) ||
-      safeLower(b.id).includes(searchVal);
-
+    const matchSearch = matchesBookingSearch(b, searchVal);
     const matchStatus = statusFilter === 'all' || b.status === statusFilter;
     const matchHall = hallFilter === 'all' || b.hallName === hallFilter;
 
@@ -6300,11 +6563,27 @@ function renderBookingsTable() {
       statusBadge = '<span class="status-pill status-rejected"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
     }
 
-    if (b.status === 'pending') {
-      const conflictWithAccepted = typeof findBookingConflict === 'function' && findBookingConflict(b, bookings, true);
-      if (conflictWithAccepted) {
-        statusBadge += `<div style="margin-top: 5px;"><span class="status-pill" style="background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.55); font-size: 0.74rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="يتعارض في التوقيت مع الحجز المؤكد #${conflictWithAccepted.id}"><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i> تعارض موعد</span></div>`;
-      }
+    const hallConflictAccepted = (b.status === 'pending' || b.status === 'accepted') && typeof findBookingConflict === 'function'
+      ? findBookingConflict(b, bookings, true) : null;
+    const hallConflictAny = !hallConflictAccepted && b.status === 'pending' && typeof findBookingConflict === 'function'
+      ? findBookingConflict(b, bookings, false) : null;
+    const hallConflict = hallConflictAccepted || hallConflictAny;
+
+    if (hallConflict) {
+      tr.style.boxShadow = 'inset -3px 0 0 #ef4444';
+      tr.style.background = 'rgba(239, 68, 68, 0.04)';
+      const conflictTitle = hallConflictAccepted
+        ? `تعارض مع الحجز المؤكد #${hallConflict.id} (${hallConflict.startTime} - ${hallConflict.endTime})`
+        : `تعارض مع طلب قيد المراجعة #${hallConflict.id} (${hallConflict.startTime} - ${hallConflict.endTime})`;
+      statusBadge = `
+        <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px;">
+          ${statusBadge}
+          <span title="${conflictTitle}" style="display: inline-flex; align-items: center; gap: 4px; background: rgba(239, 68, 68, 0.14); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.42); font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; line-height: 1.35; white-space: nowrap;">
+            <span style="width: 5px; height: 5px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 5px #ef4444; display: inline-block;"></span>
+            <span>تعارض</span>
+          </span>
+        </div>
+      `;
     }
 
     const cleanPhone = safeStr(b.whatsappNumber).replace(/[^0-9+]/g, '');
@@ -6408,69 +6687,116 @@ function renderBookingsTable() {
 
     const rawId = String(b.id || '').replace(/^#/, '');
     const formattedId = rawId.startsWith('MJR-') ? `#${rawId}` : `#MJR-${rawId}`;
+    const entityInfo = getBookingEntityInfo(b.entityType, b.feeAmount, b.packageType);
+
+    const friendlyDate = formatFriendlyBookingDate(b.startDate);
+
+    // Normalize Hall & Equipment
+    let normalizedHall = String(b.hallName || '').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[\u0640]/g, '').replace(/\(سعة.*?\)/g, '').trim();
+    let eqText = '';
+    if (Array.isArray(b.equipment)) {
+      eqText = b.equipment.filter(Boolean).join(' • ');
+    } else if (typeof b.equipment === 'string' && b.equipment.trim()) {
+      eqText = b.equipment.trim();
+    }
+
+    let hallBadgeHtml = '';
+    let hallSubtitle = '';
+    if (normalizedHall.includes('أفق') || normalizedHall.includes('Ofoq')) {
+      hallBadgeHtml = `<span class="booking-hall-pill hall-ofoq"><i class="fa-solid fa-door-open"></i> قاعة أفق</span>`;
+      hallSubtitle = (eqText && eqText !== 'شامل التجهيزات') ? eqText : 'سعة 20 • شاشة وتجهيزات';
+    } else if (normalizedHall.includes('ديوان') || normalizedHall.includes('Diwan')) {
+      hallBadgeHtml = `<span class="booking-hall-pill hall-diwan"><i class="fa-solid fa-door-open"></i> قاعة ديوان</span>`;
+      hallSubtitle = (eqText && eqText !== 'شامل التجهيزات') ? eqText : 'سعة 30 • لقاءات واجتماعات';
+    } else if (normalizedHall.includes('سديم') || normalizedHall.includes('Sadeem')) {
+      hallBadgeHtml = `<span class="booking-hall-pill hall-sadeem"><i class="fa-solid fa-door-open"></i> قاعة سديم</span>`;
+      hallSubtitle = (eqText && eqText !== 'شامل التجهيزات') ? eqText : 'سعة 18 • ورش عمل وتدريب';
+    } else {
+      hallBadgeHtml = `<span class="booking-hall-pill hall-center"><i class="fa-solid fa-building"></i> ${cleanHall}</span>`;
+      hallSubtitle = eqText || 'التجهيزات الأساسية';
+    }
 
     tr.innerHTML = `
-      <td style="padding: 16px 14px; vertical-align: middle; text-align: center; white-space: nowrap; min-width: 155px;">
+      <!-- 1. كود الحجز -->
+      <td style="vertical-align: middle; text-align: center; white-space: nowrap;">
         <button type="button" class="unified-code-pill btn-copy-code" onclick="copyBookingCode('${rawId}', this, event)" title="نسخ الكود (${rawId})" dir="ltr">
           <span class="code-text">${rawId}</span>
           <i class="code-copy-icon fa-regular fa-copy"></i>
         </button>
       </td>
-      <td style="padding: 16px 16px; vertical-align: middle;">
-        <div style="font-weight: 700; color: #ffffff; font-size: 0.94rem; line-height: 1.35; margin-bottom: 4px;">
-          ${b.eventTitle}
+
+      <!-- 2. تفاصيل النشاط والمسؤول -->
+      <td style="vertical-align: middle; min-width: 0;">
+        <div style="font-weight: 700; color: #ffffff; font-size: 0.92rem; line-height: 1.35; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;">
+          ${b.eventTitle || 'طلب حجز قاعة'}
         </div>
-        <div style="color: #94a3b8; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
-          <span style="width: 20px; height: 20px; border-radius: 6px; background: rgba(168, 85, 247, 0.12); display: inline-flex; align-items: center; justify-content: center; color: #c084fc; font-size: 0.68rem;">
-            <i class="fa-regular fa-user"></i>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 220px;">
+          <span style="background: ${entityInfo.bg}; color: ${entityInfo.color}; border: 1px solid ${entityInfo.border}; font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
+            <i class="${entityInfo.icon}" style="font-size: 0.62rem;"></i> ${entityInfo.shortLabel}
           </span>
-          <span>${b.executorName || b.organizerName}</span>
+          <span style="color: rgba(255, 255, 255, 0.2); font-size: 0.7rem; flex-shrink: 0;">•</span>
+          <span style="color: #94a3b8; font-size: 0.78rem; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;">
+            <i class="fa-regular fa-user" style="color: #64748b; font-size: 0.68rem; flex-shrink: 0;"></i>
+            <span style="color: #e2e8f0; font-weight: 600;">${b.organizerName || '-'}</span>
+            ${(b.executorName && b.executorName !== b.organizerName) ? `<span style="color: rgba(255, 255, 255, 0.2);">•</span><span style="color: #94a3b8;">${b.executorName}</span>` : ''}
+          </span>
         </div>
       </td>
-      <td style="padding: 16px 10px; vertical-align: middle; text-align: center; white-space: nowrap;">
+
+      <!-- 3. الحضور -->
+      <td style="vertical-align: middle; text-align: center; white-space: nowrap;">
         <span class="attendees-pill" title="العدد المتوقع للحضور: ${b.attendeesCount || 1} شخص">
           <i class="fa-solid fa-users"></i>
-          <span>${b.attendeesCount || 1} شخص</span>
+          <span><strong>${b.attendeesCount || 1}</strong> <small>شخص</small></span>
         </span>
       </td>
-      <td style="padding: 16px 14px; vertical-align: middle; text-align: center; white-space: nowrap;">
-        <div style="font-weight: 700; color: #f8fafc; font-size: 0.88rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
-          <i class="fa-solid fa-door-open" style="color: var(--brand-gold); font-size: 0.78rem;"></i>
-          <span>${cleanHall}</span>
+
+      <!-- 4. القاعة والتجهيزات -->
+      <td style="vertical-align: middle; text-align: center; white-space: nowrap;">
+        <div>${hallBadgeHtml}</div>
+        <div style="color: #64748b; font-size: 0.67rem; font-weight: 500; margin-top: 3px; display: flex; align-items: center; justify-content: center; gap: 4px;">
+          <i class="fa-solid fa-circle-info" style="font-size: 0.58rem; opacity: 0.65;"></i>
+          <span>${hallSubtitle}</span>
         </div>
-        <small style="color: #64748b; font-size: 0.76rem; font-weight: 600; display: block; margin-top: 3px;">
-          باقة: ${cleanPkg}
-        </small>
       </td>
-      <td style="padding: 16px 14px; vertical-align: middle; text-align: center; white-space: nowrap;">
-        <div style="color: #f1f5f9; font-weight: 700; font-size: 0.86rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
-          <i class="fa-regular fa-calendar" style="color: var(--brand-purple); font-size: 0.8rem;"></i>
-          <span>${b.startDate}</span>
+
+      <!-- 5. الموعد والتوقيت -->
+      <td style="vertical-align: middle; text-align: center; white-space: nowrap;">
+        <div style="color: #f8fafc; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <i class="fa-regular fa-calendar" style="color: #94a3b8; font-size: 0.76rem;"></i>
+          <span>${friendlyDate}</span>
         </div>
-        <small style="color: #94a3b8; font-size: 0.76rem; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px;">
-          <i class="fa-regular fa-clock" style="font-size: 0.72rem; opacity: 0.7;"></i> ${start12h} - ${end12h}
-        </small>
+        <div style="color: #64748b; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px;" dir="ltr">
+          <i class="fa-regular fa-clock" style="font-size: 0.7rem; opacity: 0.8;"></i>
+          <span>${start12h} - ${end12h}</span>
+        </div>
         ${(b.sessionType === 'recurring' || b.sessionType === 'جلسات متعددة') ? `
-          <div style="margin-top: 5px;">
+          <div style="margin-top: 3px;">
             ${(b.coordinatorContacted === 1 || b.coordinatorContacted === '1') ? `
-              <span class="status-pill" style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="جلسات متعددة - تم التواصل والتنسيق">
-                <i class="fa-solid fa-arrows-spin" style="font-size: 0.68rem;"></i> جلسات متعددة • تم التواصل
+              <span class="status-pill" style="background: rgba(16, 185, 129, 0.08); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.66rem; font-weight: 600; padding: 1px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;" title="جلسات متعددة - تم التواصل والتنسيق">
+                <i class="fa-solid fa-arrows-spin" style="font-size: 0.6rem;"></i> متعدد الجلسات • منسّق
               </span>
             ` : `
-              <span class="status-pill" style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="جلسات متعددة - لم يتواصل مع الإدارة بعد">
-                <i class="fa-solid fa-arrows-spin" style="font-size: 0.68rem;"></i> جلسات متعددة • لم يتواصل
+              <span class="status-pill" style="background: rgba(245, 158, 11, 0.08); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); font-size: 0.66rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;" title="جلسات متعددة - لم يتواصل مع الإدارة بعد">
+                <i class="fa-solid fa-arrows-spin" style="font-size: 0.6rem;"></i> متعدد الجلسات
               </span>
             `}
           </div>
         ` : ''}
       </td>
-      <td style="padding: 16px 12px; vertical-align: middle; text-align: center; white-space: nowrap;">
+
+      <!-- 6. الرسوم -->
+      <td style="vertical-align: middle; text-align: center; white-space: nowrap;">
         ${cleanFeeHtml}
       </td>
-      <td style="padding: 16px 12px; vertical-align: middle; text-align: center; white-space: nowrap;">
+
+      <!-- 7. الحالة -->
+      <td style="vertical-align: middle; text-align: center; white-space: nowrap;">
         ${statusBadge}
       </td>
-      <td style="padding: 16px 16px; vertical-align: middle; text-align: left;">
+
+      <!-- 8. الإجراءات والتواصل -->
+      <td style="vertical-align: middle; text-align: left;">
         ${actionsClusterHtml}
       </td>
     `;
@@ -6667,13 +6993,39 @@ function showBookingDetailsModal(id) {
 
   document.getElementById('dtl-booking-id').innerText = `#${b.id}`;
   
+  const titleEl = document.getElementById('dtl-modal-main-title');
+  if (titleEl) {
+    titleEl.innerText = b.eventTitle ? `تفاصيل الحجز: ${b.eventTitle}` : 'تفاصيل الحجز الشاملة';
+  }
+
   const cleanHall = getCleanHallName(b.hallName);
   const start12h = formatTime12h(b.startTime);
   const end12h = formatTime12h(b.endTime);
 
   document.getElementById('dtl-organizer-name').innerText = b.organizerName || '-';
-  document.getElementById('dtl-entity-type').innerText = b.entityType || 'فرد';
-  document.getElementById('dtl-executor-name').innerText = b.executorName || b.organizerName;
+
+  const entityInfo = getBookingEntityInfo(b.entityType, b.feeAmount, b.packageType);
+
+  // Set Top Header Entity Badge
+  const headerEntityEl = document.getElementById('dtl-header-entity-badge');
+  if (headerEntityEl) {
+    headerEntityEl.innerHTML = `
+      <span class="badge" style="background: ${entityInfo.bg}; color: ${entityInfo.color}; border: 1px solid ${entityInfo.border}; font-weight: 800; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+        <i class="${entityInfo.icon}" style="font-size: 0.68rem;"></i> ${entityInfo.label}
+      </span>
+    `;
+  }
+
+  // Set Entity Type inside Card 1
+  const entityTypeEl = document.getElementById('dtl-entity-type');
+  if (entityTypeEl) {
+    entityTypeEl.innerHTML = `
+      <span class="badge" style="background: ${entityInfo.bg}; color: ${entityInfo.color}; border: 1px solid ${entityInfo.border}; font-weight: 800; font-size: 0.76rem; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px;">
+        <i class="${entityInfo.icon}" style="font-size: 0.72rem;"></i> ${entityInfo.label}
+      </span>
+    `;
+  }
+  document.getElementById('dtl-executor-name').innerText = b.executorName || b.organizerName || '-';
   
   const cleanPhone = safeStr(b.whatsappNumber).replace(/[^0-9+]/g, '');
   const waMessage = encodeURIComponent(`مرحباً ${b.organizerName}، بخصوص طلب حجزكم لـ (${b.eventTitle}) في مركز مجرة المجتمعي...`);
@@ -6690,9 +7042,20 @@ function showBookingDetailsModal(id) {
   document.getElementById('dtl-start-date').innerText = b.startDate || '-';
   const createdAtEl = document.getElementById('dtl-created-at');
   if (createdAtEl) {
-    createdAtEl.innerText = b.createdAt ? String(b.createdAt).replace('T', ' ').split('.')[0] : '-';
+    let createdStr = '-';
+    if (b.createdAt) {
+      const raw = String(b.createdAt).replace('T', ' ').split('.')[0];
+      const parts = raw.split(' ');
+      if (parts.length === 2) {
+        const timePart = parts[1].slice(0, 5);
+        createdStr = `${parts[0]} • ${typeof formatTime12h === 'function' ? formatTime12h(timePart) : timePart}`;
+      } else {
+        createdStr = raw;
+      }
+    }
+    createdAtEl.innerText = createdStr;
   }
-  document.getElementById('dtl-time-range').innerText = `${start12h} - ${end12h}`;
+  document.getElementById('dtl-time-range').innerText = `من ${start12h} إلى ${end12h}`;
 
   const sessionRow = document.getElementById('dtl-session-type-row');
   const sessionVal = document.getElementById('dtl-session-type-val');
@@ -6717,14 +7080,19 @@ function showBookingDetailsModal(id) {
 
   // Equipment tags
   const eqContainer = document.getElementById('dtl-equipment-tags');
+  const eqWrap = document.getElementById('dtl-equipment-wrap');
   if (eqContainer) {
     const eqList = b.equipment ? (Array.isArray(b.equipment) ? b.equipment : b.equipment.split(',')) : [];
     if (b.extraEquipmentNeeds) eqList.push(b.extraEquipmentNeeds);
 
-    if (eqList.length === 0) {
-      eqContainer.innerHTML = '<span style="color: var(--text-muted); font-size: 0.85rem;">لا توجد معدات إضافية مطلوبة.</span>';
+    const cleanEqList = eqList.map(e => String(e).trim()).filter(e => e.length > 0 && e !== 'null' && e !== 'undefined');
+
+    if (cleanEqList.length === 0) {
+      if (eqWrap) eqWrap.style.display = 'none';
+      eqContainer.innerHTML = '';
     } else {
-      eqContainer.innerHTML = eqList.map(eq => `<span class="badge" style="background: rgba(138, 111, 178, 0.15); color: var(--brand-purple); border: 1px solid rgba(138, 111, 178, 0.3);"><i class="fa-solid fa-check"></i> ${eq.trim()}</span>`).join('');
+      if (eqWrap) eqWrap.style.display = 'block';
+      eqContainer.innerHTML = cleanEqList.map(eq => `<span class="badge" style="background: rgba(168, 85, 247, 0.12); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 6px;"><i class="fa-solid fa-check" style="margin-left: 4px;"></i> ${escapeHtml ? escapeHtml(eq) : eq}</span>`).join('');
     }
   }
 
@@ -6800,11 +7168,11 @@ function showBookingDetailsModal(id) {
   }
 
   // Status Badge
-  let statusHtml = '<span class="badge badge-pending"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span>';
+  let statusHtml = '<span class="badge badge-pending" style="font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span>';
   if (b.status === 'accepted') {
-    statusHtml = '<span class="badge badge-accepted"><i class="fa-solid fa-circle-check"></i> مقبول ومؤكد بالتقويم</span>';
+    statusHtml = '<span class="badge badge-accepted" style="font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;"><i class="fa-solid fa-circle-check"></i> مقبول ومؤكد بالتقويم</span>';
   } else if (b.status === 'rejected') {
-    statusHtml = '<span class="badge badge-rejected"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
+    statusHtml = '<span class="badge badge-rejected" style="font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
   }
 
   if (b.status === 'pending') {
@@ -7204,6 +7572,7 @@ async function fetchMasterDynamicEvents() {
 // ARCHIVE DYNAMIC EVENTS PICKER - DEDICATED FULL-PAGE VIEW (Plus Button Flow)
 // ==========================================================================
 async function openArchiveEventsPickerPage() {
+  pushAdminHistoryState({ view: 'archivePicker' });
   lastActiveAdminViewBeforeFullview = 'admin-events-picker-view';
 
   // Hide all other views
@@ -8259,8 +8628,51 @@ function renderArchiveMembers() {
     if (filter === 'inactive' && st !== 'inactive') return false;
 
     if (q) {
-      const hay = `${m.member_id || ''} ${m.full_name || ''} ${m.full_name_tr || ''} ${m.phone || ''} ${m.email || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+      const qLower = q.toLowerCase();
+      const cleanQ = qLower.replace(/^[#]/, '').trim();
+      const mCode = String(m.member_id || '').replace(/^[#]/, '').toLowerCase().trim();
+
+      // 1. If searching by Member Code (MEM-XXXX, MEM-XXX)
+      if (/^mem[-_]/i.test(cleanQ)) {
+        const memDigits = cleanQ.replace(/\D/g, '');
+        const padded4 = 'mem-' + memDigits.padStart(4, '0');
+        const padded3 = 'mem-' + memDigits.padStart(3, '0');
+        const unpadded = 'mem-' + String(parseInt(memDigits, 10) || 0);
+        if (mCode !== cleanQ && mCode !== padded4 && mCode !== padded3 && mCode !== unpadded) {
+          return false;
+        }
+      } else {
+        const digitsOnly = cleanQ.replace(/\D/g, '');
+        if (digitsOnly.length > 0 && digitsOnly === cleanQ.replace(/\s+/g, '')) {
+          // If 1-4 digits alone, treat strictly as member number match (e.g. 1 -> MEM-0001, 11 -> MEM-0011)
+          if (digitsOnly.length <= 4) {
+            const padded4 = 'mem-' + digitsOnly.padStart(4, '0');
+            const padded3 = 'mem-' + digitsOnly.padStart(3, '0');
+            const unpadded = 'mem-' + String(parseInt(digitsOnly, 10) || 0);
+            const isCodeMatch = (mCode === padded4 || mCode === padded3 || mCode === unpadded);
+            if (isCodeMatch) {
+              // Exact code match
+            } else {
+              return false;
+            }
+          } else {
+            // 5+ digits -> Phone search
+            const mPhone = String(m.phone || '').replace(/\D/g, '');
+            if (!mPhone.includes(digitsOnly)) return false;
+          }
+        } else {
+          // Text / Name search
+          const normArabic = (s) => String(s || '').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[يى]/g, 'ي').toLowerCase().trim();
+          const qNorm = normArabic(cleanQ);
+          const nameNorm = normArabic(m.full_name);
+          const nameTrNorm = normArabic(m.full_name_tr);
+          const emailNorm = String(m.email || '').toLowerCase();
+
+          if (!nameNorm.includes(qNorm) && !nameTrNorm.includes(qNorm) && !emailNorm.includes(qLower)) {
+            return false;
+          }
+        }
+      }
     }
     return true;
   });
@@ -8431,7 +8843,7 @@ function renderArchiveMembers() {
             <i class="fa-regular fa-copy" style="font-size: 0.65rem; opacity: 0.7;"></i>
           </div>
         </td>
-        <td style="padding: 10px 12px; vertical-align: middle; cursor: pointer;" onclick="openMemberProfilePage('${memberCode || m.id}')" title="فتح الملف الشامل للعضو">
+        <td style="padding: 10px 12px; vertical-align: middle; cursor: pointer;" onclick="openMemberProfilePage('${m.id || memberCode}')" title="فتح الملف الشامل للعضو">
           <div>
             <div style="font-weight: 700; color: #ffffff; font-size: 0.88rem; display: flex; align-items: center; gap: 6px; line-height: 1.3;">
               <span>${m.full_name || 'عضو مجتمع'}</span>
@@ -8471,7 +8883,7 @@ function renderArchiveMembers() {
         </td>
         <td style="padding: 10px 8px; text-align: center; vertical-align: middle; white-space: nowrap;">
           <div style="display: inline-flex; gap: 4px; justify-content: center; align-items: center;">
-            <button type="button" onclick="openMemberProfilePage('${memberCode || m.id}')" title="عرض الملف الكامل للعضو" style="height: 28px; padding: 0 9px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.2s;">
+            <button type="button" onclick="openMemberProfilePage('${m.id || memberCode}')" title="عرض الملف الكامل للعضو" style="height: 28px; padding: 0 9px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.2s;">
               <i class="fa-solid fa-id-card" style="color: #c084fc; font-size: 0.74rem;"></i>
               <span>الملف</span>
             </button>
@@ -8923,6 +9335,7 @@ function switchProfSubTab(tabName) {
 window.switchProfSubTab = switchProfSubTab;
 
 async function openMemberProfilePage(memberId) {
+  pushAdminHistoryState({ view: 'memberProfile', memberId });
   try {
     const headersReq = {};
     const token = (typeof getAdminAuthToken === 'function' ? await getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
@@ -10444,7 +10857,7 @@ async function renderArchiveView() {
         tr.onclick = () => showBookingDetailsModal(b.id);
         tr.innerHTML = `
           <!-- 1. الكود -->
-          <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle; min-width: 155px;">
+          <td style="padding: 12px 8px; text-align: center; white-space: nowrap; vertical-align: middle; min-width: 105px;">
             <button type="button" class="unified-code-pill btn-copy-code" onclick="copyBookingCode('${rawId}', this, event)" title="نسخ الكود (${rawId})" dir="ltr">
               <span class="code-text">${rawId}</span>
               <i class="code-copy-icon fa-regular fa-copy"></i>
@@ -10522,7 +10935,7 @@ async function renderArchiveView() {
           <!-- 6. الإجراءات -->
           <td style="padding: 12px 14px; text-align: center; white-space: nowrap; vertical-align: middle;">
             <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: center;" onclick="event.stopPropagation();">
-              <button type="button" onclick="window.open('/voucher/${rawId}?admin=1&from=archive', '_blank')" title="عرض الإيصال الرسمي" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
+              <button type="button" onclick="const tok = localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken') || ''; window.open('/voucher/${rawId}?admin=1&from=archive' + (tok ? '&token=' + encodeURIComponent(tok) : ''), '_blank')" title="عرض الإيصال الرسمي" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
                 <i class="fa-solid fa-receipt" style="font-size: 13px; color: #a367dc;"></i>
               </button>
               ${((typeof window.canEdit === 'function' ? window.canEdit('archive') : (typeof window.canUserEditModule === 'function' ? window.canUserEditModule('archive') : true))) ? `
@@ -10942,6 +11355,14 @@ async function renderArchiveEventsList() {
 
           <!-- Left Side: Interactive Action Buttons Only -->
           <div class="archive-event-compact-actions" onclick="event.stopPropagation();" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" 
+                    onclick="deleteArchiveEvent('${evId}', '${safeTitle}', '${evSlug}')" 
+                    class="archive-btn-delete" 
+                    title="حذف هذه الفعالية والاستمارة نهائياً">
+              <i class="fa-solid fa-trash-can" style="font-size: 0.74rem;"></i>
+              <span>حذف</span>
+            </button>
+
             <button type="button" class="archive-btn-export" onclick="exportArchiveEventDirectExcel('${evId}')" title="تصدير كشف الحضور إلى Excel" style="height: 30px; padding: 0 10px; border-radius: 7px; font-size: 0.76rem; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
               <i class="fa-solid fa-file-excel"></i>
               <span>Excel</span>
@@ -10971,6 +11392,76 @@ async function renderArchiveEventsList() {
   }
 }
 
+async function deleteArchiveEvent(eventId, eventTitle, eventSlug) {
+  const canEditEvents = (typeof window.canEdit === 'function') 
+    ? (window.canEdit('events') || window.canEdit('archive')) 
+    : (typeof window.canUserEditModule === 'function' ? (window.canUserEditModule('events') || window.canUserEditModule('archive')) : true);
+  
+  if (!canEditEvents) {
+    if (typeof Toast !== 'undefined' && Toast.show) {
+      Toast.show('error', 'عذراً، لديك صلاحية قراءة فقط ولا يمكنك حذف الفعاليات.');
+    } else if (typeof showToast === 'function') {
+      showToast('عذراً، لديك صلاحية قراءة فقط ولا يمكنك حذف الفعاليات.', 'error');
+    }
+    return;
+  }
+
+  const safeTitle = eventTitle || 'هذه الفعالية';
+  const targetId = eventId || eventSlug;
+
+  confirmDeleteModal({
+    title: 'حذف الفعالية والاستمارة',
+    message: `هل أنت متأكد من رغبتك في حذف فعالية "${safeTitle}"؟ سيتم حذف استمارة التسجيل وجميع سجلات وكشوفات الحضور التابعة لها نهائياً.`,
+    dangerBtnText: 'حذف نهائي 🗑️',
+    onConfirm: async () => {
+      try {
+        const headers = {};
+        const token = (typeof getAdminAuthToken === 'function' ? await getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch(`/api/admin/events/${encodeURIComponent(targetId)}`, {
+          method: 'DELETE',
+          headers
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (typeof Toast !== 'undefined' && Toast.show) {
+            Toast.show('success', data.message || 'تم حذف الفعالية والاستمارة بنجاح 🗑️');
+          } else if (typeof showToast === 'function') {
+            showToast(data.message || 'تم حذف الفعالية والاستمارة بنجاح 🗑️', 'success');
+          }
+
+          // Invalidate cache
+          if (typeof fetchMasterEventRegistrations === 'function') {
+            await fetchMasterEventRegistrations();
+          }
+
+          // If currently inside details view for this event, close it
+          if (currentArchiveViewingEvent && (String(currentArchiveViewingEvent.id) === String(eventId) || String(currentArchiveViewingEvent.slug) === String(eventSlug))) {
+            closeArchiveEventDetails();
+          }
+
+          // Reload the list of events
+          await renderArchiveEventsList();
+
+          // Also reload dynamic events builder & bio if available
+          if (typeof loadDynamicEventsAdminManager === 'function') loadDynamicEventsAdminManager();
+          if (typeof loadBioAdminManager === 'function') loadBioAdminManager();
+        } else {
+          const errText = data.message || 'فشل حذف الفعالية';
+          if (typeof Toast !== 'undefined' && Toast.show) Toast.show('error', errText);
+          else if (typeof showToast === 'function') showToast(errText, 'error');
+        }
+      } catch (err) {
+        console.error('deleteArchiveEvent error:', err);
+        if (typeof Toast !== 'undefined' && Toast.show) Toast.show('error', 'حدث خطأ في الاتصال أثناء الحذف');
+        else if (typeof showToast === 'function') showToast('حدث خطأ في الاتصال أثناء الحذف', 'error');
+      }
+    }
+  });
+}
+window.deleteArchiveEvent = deleteArchiveEvent;
+
 async function openArchiveEventDetails(evId, title, slug) {
   const cleanId = (evId !== null && evId !== undefined && String(evId) !== 'null') ? String(evId).trim() : '';
   const cleanTitle = (title !== null && title !== undefined && String(title) !== 'null') ? String(title).trim() : '';
@@ -10983,6 +11474,7 @@ async function openArchiveEventDetails(evId, title, slug) {
   }
 
   currentArchiveViewingEvent = { id: cleanId, title: cleanTitle, slug: cleanSlug };
+  pushAdminHistoryState({ view: 'archiveEventDetails', evId: cleanId, title: cleanTitle, slug: cleanSlug });
 
   if (!masterEventRegistrationsCache || masterEventRegistrationsCache.length === 0) {
     if (typeof fetchMasterEventRegistrations === 'function') {
@@ -11717,7 +12209,7 @@ function openArchiveAnswersModal(regId) {
   const formattedPhoneHeader = formatPhoneDisplayHtml(reg.phone);
 
   const modalHtml = `
-    <div id="archive-answers-modal" class="modal-backdrop" style="display: flex; position: fixed; inset: 0; z-index: 999999; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; align-items: center; justify-content: center; padding: 20px;">
+    <div id="archive-answers-modal" class="modal-backdrop" style="display: flex; position: fixed; inset: 0; z-index: 999999; background: rgba(11, 15, 25, 0.62) !important; backdrop-filter: blur(5px) !important; -webkit-backdrop-filter: blur(5px) !important; align-items: center; justify-content: center; padding: 20px;">
       <div style="background: #131624; border: 1px solid rgba(163, 103, 220, 0.45); border-radius: 20px; max-width: 620px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.85);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 14px;">
           <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px;">
@@ -12021,7 +12513,10 @@ function showTicketModal(bookingDataOrId) {
       const isArchive = archiveView && (archiveView.style.display !== 'none');
       fromSource = isArchive ? 'archive' : 'admin';
     }
-    const adminParam = isAdmin ? `?admin=1&from=${fromSource}` : `?from=public`;
+    const adminToken = localStorage.getItem('adminToken') || localStorage.getItem('superAdminToken') || '';
+    const rToken = (booking && booking.receipt_token) ? booking.receipt_token : '';
+    const tokenParam = adminToken ? `&token=${encodeURIComponent(adminToken)}&admin_token=${encodeURIComponent(adminToken)}` : (rToken ? `&token=${encodeURIComponent(rToken)}` : '');
+    const adminParam = isAdmin ? `?admin=1&from=${fromSource}${tokenParam}` : `?from=public${tokenParam}`;
     const win = window.open(`/voucher/${cleanId}${adminParam}`, '_blank');
     if (win) {
       return;
@@ -12819,6 +13314,11 @@ function initCosmicParticleEngine() {
   }
 
   function renderParticles() {
+    if (document.hidden) {
+      requestAnimationFrame(renderParticles);
+      return;
+    }
+
     ctx.clearRect(0, 0, width, height);
 
     particles.forEach(p => {
@@ -12845,21 +13345,35 @@ function initCosmicParticleEngine() {
 // 2. 3D Tilt & Magnetic Motion on Cards
 function init3DTiltCards() {
   const cards = document.querySelectorAll('.hall-card, .stat-card');
+  let ticking = false;
   cards.forEach(card => {
+    let cachedRect = null;
+
+    card.addEventListener('mouseenter', () => {
+      cachedRect = card.getBoundingClientRect();
+    });
+
     card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
+      if (!cachedRect) cachedRect = card.getBoundingClientRect();
+      const x = e.clientX - cachedRect.left;
+      const y = e.clientY - cachedRect.top;
+      const centerX = cachedRect.width / 2;
+      const centerY = cachedRect.height / 2;
 
       const rotateX = ((y - centerY) / centerY) * -7;
       const rotateY = ((x - centerX) / centerX) * 7;
 
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-6px)`;
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-6px)`;
+          ticking = false;
+        });
+        ticking = true;
+      }
     });
 
     card.addEventListener('mouseleave', () => {
+      cachedRect = null;
       card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
     });
   });
@@ -13305,6 +13819,14 @@ async function openEventRegistrationsFullview(eventId, eventTitle = '', eventSlu
     }
   }
 
+  pushAdminHistoryState({
+    view: 'eventRegistrations',
+    eventId: cleanId,
+    eventTitle: window.currentEventTitle,
+    eventSlug: window.currentEventSlug || '',
+    parentView: lastActiveAdminViewBeforeFullview
+  });
+
   // Hide all views completely
   allAdminViews.forEach(id => {
     const el = document.getElementById(id);
@@ -13415,13 +13937,16 @@ function closeEventRegistrationsFullview() {
   } else if (viewToRestore === 'admin-archive-view') {
     const b = document.getElementById('subTabArchive');
     if (b) b.classList.add('active');
+    pushAdminHistoryState({ view: 'subtab', subTabId: 'archive' });
     if (typeof renderArchiveView === 'function') renderArchiveView();
   } else if (viewToRestore === 'admin-dynamic-events-view') {
     const b = document.getElementById('subTabDynamicEvents');
     if (b) b.classList.add('active');
+    pushAdminHistoryState({ view: 'subtab', subTabId: 'dynamicEvents' });
   } else {
     const b = document.getElementById('subTabRequests');
     if (b) b.classList.add('active');
+    pushAdminHistoryState({ view: 'subtab', subTabId: 'requests' });
   }
 }
 
@@ -14072,7 +14597,7 @@ function showRegistrationAnswersModal(regId) {
   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`مرحباً ${participantName}، بخصوص طلب انضمامكم إلى مجتمع مجرّة...`)}`;
 
   const modalHtml = `
-    <div id="answers-details-modal" class="modal" style="display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 10000; padding: 20px;">
+    <div id="answers-details-modal" class="modal" style="display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; background: rgba(11, 15, 25, 0.62) !important; backdrop-filter: blur(5px) !important; -webkit-backdrop-filter: blur(5px) !important; z-index: 10000; padding: 20px;">
       <div class="modal-content card" style="max-width: 720px; width: 100%; border-radius: 24px; border: 1px solid rgba(163, 103, 220, 0.45); padding: 28px; background: #131624; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0,0,0,0.85);">
         
         <!-- Header -->
@@ -14503,10 +15028,29 @@ function setBioEventDatePreset(preset) {
 
 function setBioEventTimePreset(val) {
   const timeInput = document.getElementById('bio-event-time');
+  const startSel = document.getElementById('bio-evtime-start');
+  const endSel = document.getElementById('bio-evtime-end');
   if (timeInput) {
     timeInput.value = val;
   }
+  if (startSel) startSel.value = '';
+  if (endSel) endSel.value = '';
 }
+
+function syncBioEventTimeFromSelects() {
+  const startSel = document.getElementById('bio-evtime-start');
+  const endSel = document.getElementById('bio-evtime-end');
+  const timeInput = document.getElementById('bio-event-time');
+  if (!timeInput) return;
+  const s = startSel ? startSel.value : '';
+  const e = endSel ? endSel.value : '';
+  if (s && e) {
+    timeInput.value = `${s} - ${e}`;
+  } else if (s) {
+    timeInput.value = s;
+  }
+}
+window.syncBioEventTimeFromSelects = syncBioEventTimeFromSelects;
 
 function openBioEventModal(ev = null) {
   try {
@@ -15579,7 +16123,7 @@ const MajarraExportEngine = {
         const isCodeOrPhone = /هاتف|جوال|تواصل|واتساب|رمز|كود|معرف|ID/i.test(hText);
         if (cellVal === null || cellVal === undefined) return '';
         const sVal = String(cellVal).trim();
-        if (isCodeOrPhone || sVal.startsWith('0') || sVal.startsWith('+') || sVal.startsWith('#') || sVal.startsWith('MJR-')) {
+        if (isCodeOrPhone || sVal.startsWith('0') || sVal.startsWith('+') || sVal.startsWith('#') || sVal.startsWith('MJR-') || sVal.startsWith('PC-') || sVal.startsWith('MEM-')) {
           return { t: 's', v: sVal };
         }
         return cellVal;
@@ -15721,15 +16265,15 @@ const MajarraExportEngine = {
     topBar.style.gap = '12px';
 
     topBar.innerHTML = `
-      <div style="background: #74214D; color: #ffffff; padding: 9px 18px; border-radius: 8px; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(116, 33, 77, 0.25);">
-        <i class="fa-solid fa-spinner fa-spin" id="pdf-spinner-icon"></i>
+      <div style="background: linear-gradient(135deg, #0b1424, #173557); color: #ffffff; padding: 9px 18px; border-radius: 10px; border: 1px solid rgba(232, 198, 119, 0.35); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(11, 20, 36, 0.35);">
+        <i class="fa-solid fa-spinner fa-spin" id="pdf-spinner-icon" style="color: #e8c677;"></i>
         <span id="pdf-status-text">جاري تجهيز وتصدير وثيقة A4 الرسمية...</span>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;">
-        <button id="pdf-direct-print-btn" type="button" style="background: #ffffff; border: 1px solid #74214D; color: #74214D; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+        <button id="pdf-direct-print-btn" type="button" style="background: #ffffff; border: 1px solid #173557; color: #173557; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(23, 53, 87, 0.12);">
           <i class="fa-solid fa-print"></i> طباعة A4 / حفظ PDF
         </button>
-        <button id="pdf-close-preview-btn" type="button" style="background: #ffffff; border: 1px solid #C9D1E0; color: #51607c; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
+        <button id="pdf-close-preview-btn" type="button" style="background: #ffffff; border: 1px solid #C9D1E0; color: #51607c; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
           <i class="fa-solid fa-xmark"></i> إغلاق
         </button>
       </div>
@@ -15742,16 +16286,16 @@ const MajarraExportEngine = {
     previewWrapper.style.maxWidth = '100%';
     previewWrapper.style.margin = '0 auto';
 
-    // Document Paper Container — 100% of html2pdf's 198mm A4 Portrait inner container
+    // Document Paper Container — 100% of html2pdf's 198mm A4 Portrait inner container (Matching booking-voucher.ejs)
     const pdfContainer = document.createElement('div');
     pdfContainer.id = 'temp-pdf-export-container';
     pdfContainer.style.width = '100%';
     pdfContainer.style.maxWidth = '100%';
     pdfContainer.style.background = '#ffffff';
     pdfContainer.style.color = '#1d2a40';
-    pdfContainer.style.padding = '10px 12px';
+    pdfContainer.style.padding = '12px 16px';
     pdfContainer.style.margin = '0';
-    pdfContainer.style.fontFamily = "'Tajawal', 'IBM Plex Sans Arabic', 'Cairo', sans-serif";
+    pdfContainer.style.fontFamily = "'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', sans-serif";
     pdfContainer.dir = 'rtl';
     pdfContainer.style.boxSizing = 'border-box';
 
@@ -15767,7 +16311,7 @@ const MajarraExportEngine = {
           const formattedVal = (typeof k.value === 'number') ? k.value.toLocaleString('en-US') : fixAr(k.value);
           trsHtml += `
             <td style="background-color: #F6F8FB; color: #51607c; font-weight: 700; font-size: 9.5px; border: 1px solid #C9D1E0; padding: 5px 8px; text-align: right; width: 18%; white-space: nowrap;">${fixAr(k.label)}</td>
-            <td dir="ltr" style="background-color: #ffffff; color: #74214D; font-weight: 800; font-size: 10.5px; border: 1px solid #C9D1E0; padding: 5px 8px; text-align: center; width: 15.3%; white-space: nowrap;">${formattedVal}</td>
+            <td dir="ltr" style="background-color: #ffffff; color: #173557; font-weight: 800; font-size: 10.5px; border: 1px solid #C9D1E0; padding: 5px 8px; text-align: center; width: 15.3%; white-space: nowrap;">${formattedVal}</td>
           `;
         });
         for (let p = chunk.length; p < pairsPerRow; p++) {
@@ -15785,39 +16329,39 @@ const MajarraExportEngine = {
       `;
     }
 
-    // Colgroup & Table Header (Strictly locked column widths for A4 Portrait, NO word-break: break-word!)
+    // Colgroup & Table Header (Official Majarra Navy #173557 with Gold #e8c677 bottom accent)
     let colgroupHtml = '<colgroup>';
-    let theadHtml = '<tr style="background-color: #74214D; color: #ffffff; page-break-inside: avoid; break-inside: avoid;">';
+    let theadHtml = '<tr style="background-color: #173557; color: #ffffff; page-break-inside: avoid; break-inside: avoid;">';
     headers.forEach((h, idx) => {
       const wPct = (colWidthsPercents && colWidthsPercents[idx]) ? colWidthsPercents[idx] : (100 / headers.length).toFixed(1);
       colgroupHtml += `<col style="width: ${wPct}%;">`;
-      theadHtml += `<th style="background-color: #74214D; color: #ffffff; padding: 6px 2px; font-weight: 800; font-size: 8.8px; border: 1px solid #5d1a3e; text-align: center; line-height: 1.3; overflow: hidden; white-space: nowrap;">${fixAr(h)}</th>`;
+      theadHtml += `<th style="background-color: #173557; color: #ffffff; padding: 7px 3px; font-weight: 800; font-size: 8.8px; border: 1px solid #102640; border-bottom: 2px solid #e8c677; text-align: center; line-height: 1.3; overflow: hidden; white-space: nowrap;">${fixAr(h)}</th>`;
     });
     colgroupHtml += '</colgroup>';
     theadHtml += '</tr>';
 
-    // Clean Official Cell Formatter (Zebra rows, Royal Status Badges, LTR formatting)
+    // Clean Official Cell Formatter (Zebra rows, Status Badges, LTR formatting in Majarra Navy)
     const formatCellHtml = (cellVal, cellIdx) => {
       if (cellVal === null || cellVal === undefined || cellVal === '') return '-';
       const raw = String(cellVal).trim();
 
       // 0. Status Pill Badges
       if (['مقبول ومؤكد', 'مؤكد', 'حاضر', 'حاضر ✓', 'حاضر 🟢', 'نشط', 'مقبول'].includes(raw)) {
-        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+        return `<span style="display: inline-block; padding: 2px 5px; border-radius: 9999px; background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-weight: 800; font-size: 7.5px; white-space: nowrap;">${fixAr(raw)}</span>`;
       }
       if (['قيد المراجعة', 'قيد المراجعة 🟡', 'معلق', 'لم يحضر بعد'].includes(raw)) {
-        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #fffbeb; border: 1px solid #fde68a; color: #b45309; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+        return `<span style="display: inline-block; padding: 2px 5px; border-radius: 9999px; background-color: #fffbeb; border: 1px solid #fde68a; color: #b45309; font-weight: 800; font-size: 7.5px; white-space: nowrap;">${fixAr(raw)}</span>`;
       }
       if (['مرفوض', 'ملغي', 'ملغي 🔴', 'ملغي ومرفوض', 'لم يحضر', 'لم يحضر ⚪', 'غير نشط'].includes(raw)) {
-        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+        return `<span style="display: inline-block; padding: 2px 5px; border-radius: 9999px; background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 800; font-size: 7.5px; white-space: nowrap;">${fixAr(raw)}</span>`;
       }
       if (['مكتمل', 'مكتمل 🏁'].includes(raw)) {
-        return `<span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; background-color: #f5f3ff; border: 1px solid #ddd6fe; color: #6b21a8; font-weight: 800; font-size: 8px; white-space: nowrap;">${fixAr(raw)}</span>`;
+        return `<span style="display: inline-block; padding: 2px 5px; border-radius: 9999px; background-color: #f3effa; border: 1px solid #d5c7eb; color: #5b3e8c; font-weight: 800; font-size: 7.5px; white-space: nowrap;">${fixAr(raw)}</span>`;
       }
 
-      // 1. Booking / Registration Code (#MJR-... or #...)
-      if (raw.startsWith('#') || raw.startsWith('MJR-') || raw.startsWith('ATT-')) {
-        return `<span dir="ltr" style="display: inline-block; font-weight: 800; font-size: 8.3px; color: #74214D; white-space: nowrap;">${raw}</span>`;
+      // 1. Booking / Registration / PC / Member Code (#MJR-..., PC-..., MEM-..., ATT-...)
+      if (raw.startsWith('#') || raw.startsWith('MJR-') || raw.startsWith('PC-') || raw.startsWith('MEM-') || raw.startsWith('ATT-')) {
+        return `<span dir="ltr" style="display: inline-block; font-weight: 800; font-size: 8.3px; color: #173557; white-space: nowrap;">${raw}</span>`;
       }
 
       // 2. Time range ("من 11:00 ص إلى 2:00 م") -> split into 2 compact lines for A4 Portrait
@@ -15834,7 +16378,7 @@ const MajarraExportEngine = {
       // 4. Pure numbers (Fees, Attendees, Row Index)
       if (/^\d+(\.\d+)?$/.test(raw)) {
         const num = Number(raw);
-        return `<span dir="ltr" style="font-weight: 700; font-size: 8.5px; color: #74214D; white-space: nowrap;">${num.toLocaleString('en-US')}</span>`;
+        return `<span dir="ltr" style="font-weight: 700; font-size: 8.5px; color: #173557; white-space: nowrap;">${num.toLocaleString('en-US')}</span>`;
       }
 
       // 5. Multi-word text columns (Event Title, Organizer, Hall Name) -> wrap cleanly every ~15 chars via <br>
@@ -15848,25 +16392,25 @@ const MajarraExportEngine = {
       return fixAr(raw);
     };
 
-    // Table Rows with Zebra Striping
+    // Table Rows with Subtle Slate Zebra Striping (#F6F8FB matching booking-voucher.ejs)
     let tbodyHtml = '';
     rows.forEach((row, rIdx) => {
-      const bg = (rIdx % 2 === 1) ? '#f8fafc' : '#ffffff';
+      const bg = (rIdx % 2 === 1) ? '#F6F8FB' : '#ffffff';
       tbodyHtml += `<tr style="background-color: ${bg}; page-break-inside: avoid; break-inside: avoid;">`;
       row.forEach((cellVal, cellIdx) => {
-        tbodyHtml += `<td style="padding: 5px 3px; font-size: 8.6px; border: 1px solid #C9D1E0; text-align: center; vertical-align: middle; font-weight: 600; color: #1d2a40; line-height: 1.35; overflow: hidden; text-overflow: ellipsis;">${formatCellHtml(cellVal, cellIdx)}</td>`;
+        tbodyHtml += `<td style="padding: 5.5px 3px; font-size: 8.6px; border: 1px solid #C9D1E0; text-align: center; vertical-align: middle; font-weight: 600; color: #1d2a40; line-height: 1.35; overflow: hidden; text-overflow: ellipsis;">${formatCellHtml(cellVal, cellIdx)}</td>`;
       });
       tbodyHtml += `</tr>`;
     });
 
-    // Summary Footer Row (Matches .receipt-table.financial-table total row in booking-voucher.ejs)
+    // Summary Footer Row (Exact .finance-table .total-row style from booking-voucher.ejs: #EEF2F8 + #173557)
     let tfootHtml = '';
     if (summaryCells && summaryCells.length > 0) {
       tfootHtml = `
         <tfoot>
-          <tr style="background-color: #fdf2f8; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
+          <tr style="background-color: #EEF2F8; font-weight: 800; page-break-inside: avoid; break-inside: avoid;">
             ${summaryCells.map(sc => `
-              <td ${sc.colspan ? `colspan="${sc.colspan}"` : ''} style="background-color: #fdf2f8; padding: 6px 5px; font-size: 9px; border: 1px solid #C9D1E0; text-align: ${sc.align || 'center'}; color: #74214D; font-weight: 800; overflow: hidden; white-space: nowrap;">
+              <td ${sc.colspan ? `colspan="${sc.colspan}"` : ''} style="background-color: #EEF2F8; padding: 6px 3px; font-size: 8.2px; border: 1px solid #C9D1E0; border-top: 2px solid #173557; text-align: ${sc.align || 'center'}; color: #173557; font-weight: 800; overflow: hidden; white-space: nowrap;">
                 ${fixAr(sc.text)}
               </td>
             `).join('')}
@@ -15879,7 +16423,7 @@ const MajarraExportEngine = {
       <style>
         #temp-pdf-export-container,
         #temp-pdf-export-container * {
-          font-family: 'Tajawal', 'IBM Plex Sans Arabic', 'Cairo', sans-serif !important;
+          font-family: 'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', sans-serif !important;
           letter-spacing: 0px !important;
           word-break: normal !important;
           overflow-wrap: normal !important;
@@ -15887,38 +16431,39 @@ const MajarraExportEngine = {
         }
       </style>
 
-      <!-- OFFICIAL ROYAL HEADER (Matches views/templates/booking-voucher.ejs) -->
-      <div class="official-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%; page-break-inside: avoid; break-inside: avoid; margin-bottom: 6px;">
+      <!-- OFFICIAL MAJARRA HEADER (Exact visual alignment with views/templates/booking-voucher.ejs) -->
+      <div class="official-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%; page-break-inside: avoid; break-inside: avoid; margin-bottom: 8px;">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <img src="/assets/majarra_receipt_logo.png" alt="مركز مجرة" style="height: 44px; width: auto; max-width: 160px; object-fit: contain; display: block;" onerror="this.onerror=null; this.src='/assets/majarra_official_icon.png';">
-          <div style="text-align: right; border-right: 2px solid #74214D; padding-right: 10px;">
-            <div style="font-size: 13px; font-weight: 800; color: #74214D; line-height: 1.2;">مركز مجرّة المجتمعي</div>
-            <div style="font-size: 9.5px; color: #51607c; font-weight: 600; line-height: 1.3;">نظام الإدارة والأرشفة الموحد</div>
+          <img src="/assets/majarra_receipt_logo.png" alt="مركز مجرة" style="height: 46px; width: auto; max-width: 165px; object-fit: contain; display: block;" onerror="this.onerror=null; this.src='/assets/majarra_official_icon.png';">
+          <div style="text-align: right; border-right: 2.5px solid #8a6fb2; padding-right: 10px;">
+            <div style="font-size: 13.5px; font-weight: 800; color: #173557; line-height: 1.25;">مركز مجرّة المجتمعي</div>
+            <div style="font-size: 9.5px; color: #51607c; font-weight: 600; line-height: 1.35;">نظام الإدارة والأرشفة الموحد</div>
           </div>
         </div>
-        <div style="text-align: left; font-size: 9.5px; line-height: 1.6; direction: rtl;">
+        <div style="text-align: left; font-size: 9.5px; line-height: 1.65; direction: rtl;">
           <div style="display: flex; justify-content: flex-end; gap: 6px;">
-            <span style="color: #51607c; font-weight: 700;">${fixAr('تاريخ التوثيق:')}</span>
-            <strong dir="ltr" style="color: #74214D; font-weight: 800;">${dateStr}</strong>
+            <span style="color: #51607c; font-weight: 600;">${fixAr('تاريخ التوثيق:')}</span>
+            <strong dir="ltr" style="color: #173557; font-weight: 800;">${dateStr}</strong>
           </div>
           <div style="display: flex; justify-content: flex-end; gap: 6px;">
-            <span style="color: #51607c; font-weight: 700;">${fixAr('وقت الاستخراج:')}</span>
-            <strong style="color: #74214D; font-weight: 800;">${timeStr}</strong>
+            <span style="color: #51607c; font-weight: 600;">${fixAr('وقت الاستخراج:')}</span>
+            <strong style="color: #173557; font-weight: 800;">${timeStr}</strong>
           </div>
           <div style="display: flex; justify-content: flex-end; gap: 6px;">
-            <span style="color: #51607c; font-weight: 700;">${fixAr('الرقم المرجعي:')}</span>
-            <strong dir="ltr" style="color: #74214D; font-weight: 800;">${docRef}</strong>
+            <span style="color: #51607c; font-weight: 600;">${fixAr('الرقم المرجعي:')}</span>
+            <strong dir="ltr" style="color: #173557; font-weight: 800;">${docRef}</strong>
           </div>
         </div>
       </div>
 
-      <!-- HEADER DIVIDER (Official Royal Purple #74214D rule) -->
-      <div style="border-bottom: 2.5px solid #74214D; margin: 6px 0 10px 0; width: 100%;"></div>
+      <!-- HEADER DIVIDER (Official Majarra Navy #173557 matching .receipt-divider in booking-voucher.ejs) -->
+      <div style="border-bottom: 2px solid #173557; margin: 6px 0 10px 0; width: 100%;"></div>
 
       <!-- DOCUMENT TITLE -->
       <div style="text-align: center; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid;">
-        <div style="font-size: 17px; font-weight: 800; color: #74214D; margin: 0 0 3px 0; line-height: 1.3;">${fixAr(title)}</div>
-        <div style="font-size: 10px; color: #51607c; margin: 0; font-weight: 700;">${fixAr(subtitle)}</div>
+        <div style="font-size: 17.5px; font-weight: 800; color: #173557; margin: 0 0 3px 0; line-height: 1.35;">${fixAr(title)}</div>
+        <div style="font-size: 10px; color: #51607c; margin: 0; font-weight: 600;">${fixAr(subtitle)}</div>
+        <div style="width: 56px; height: 2.5px; background: linear-gradient(90deg, #8a6fb2, #e8c677); margin: 5px auto 0; border-radius: 99px;"></div>
       </div>
 
       <!-- SUMMARY METRICS TABLE -->
@@ -15932,11 +16477,11 @@ const MajarraExportEngine = {
         ${tfootHtml}
       </table>
 
-      <!-- OFFICIAL FOOTER (Matches official identity) -->
-      <div class="official-footer" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #C9D1E0; display: flex; justify-content: space-between; align-items: center; font-size: 8.8px; color: #51607c; font-weight: 700; page-break-inside: avoid; break-inside: avoid;">
+      <!-- OFFICIAL FOOTER (Exact .receipt-footer alignment with booking-voucher.ejs) -->
+      <div class="official-footer" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #C9D1E0; display: flex; justify-content: space-between; align-items: center; font-size: 8.8px; color: #51607c; font-weight: 600; page-break-inside: avoid; break-inside: avoid;">
         <div>${fixAr('مركز مجرّة المجتمعي — نظام الإدارة والأرشفة الموحد')}</div>
-        <div style="color: #74214D; font-weight: 800;">${fixAr('وثيقة إلكترونية رسمية معتمدة من المنظومة الرقمية')}</div>
-        <div dir="ltr" style="color: #64748b; font-weight: 700;">${docRef}</div>
+        <div style="color: #173557; font-weight: 800;">${fixAr('وثيقة إلكترونية رسمية معتمدة من المنظومة الرقمية')}</div>
+        <div dir="ltr" style="color: #51607c; font-weight: 700;">${docRef}</div>
       </div>
     `;
 
@@ -16003,7 +16548,7 @@ const MajarraExportEngine = {
     }
   },
 
-  // 3. Fallback Printable Window (Standard A4 Portrait)
+  // 3. Fallback Printable Window (Standard A4 Portrait — Unified Majarra Identity)
   fallbackPrint(contentHtml, title) {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -16017,11 +16562,11 @@ const MajarraExportEngine = {
       <head>
         <meta charset="UTF-8">
         <title>${title}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
         <style>
           @page { size: A4 portrait; margin: 8mm; }
           body { 
-            font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif; 
+            font-family: 'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', sans-serif; 
             direction: rtl; 
             padding: 0; 
             color: #1d2a40; 
@@ -16031,7 +16576,7 @@ const MajarraExportEngine = {
             print-color-adjust: exact !important;
           }
           table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 8.6px; }
-          th, td { border: 1px solid #C9D1E0; padding: 5px 2px; text-align: center; overflow: hidden; }
+          th, td { border: 1px solid #C9D1E0; padding: 5px 3px; text-align: center; overflow: hidden; }
         </style>
       </head>
       <body>
@@ -16051,24 +16596,27 @@ const MajarraExportEngine = {
     printWindow.document.close();
   },
 
-  // 4. Export Clean UTF-8 BOM CSV (.csv)
+  // 4. Export Clean UTF-8 BOM CSV (.csv) — Unified Official Majarra Metadata Header
   exportCSV(config) {
     const {
-      title = 'سجل الحجوزات — مركز مجرة المجتمعي',
+      title = 'سجل الحجوزات — مركز مجرّة المجتمعي',
+      subtitle = 'السجل الرسمي المعتمد',
       filename = `تصدير_مجرة_${getTodayISO()}.csv`,
       headers = [],
       rows = [],
       summaryItems = [],
-      kpis = []
+      kpis = [],
+      docRef = ('MJR-REP-' + Math.random().toString(36).substring(2, 8).toUpperCase())
     } = config;
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
     const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
-    let csvContent = '\uFEFF'; // UTF-8 BOM
+    let csvContent = '\uFEFF'; // UTF-8 BOM for clean Arabic display in Excel
+    csvContent += `"مركز مجرّة المجتمعي — Majarra Community Center"\n`;
     csvContent += `"${String(title).replace(/"/g, '""')}"\n`;
-    csvContent += `"تاريخ التصدير: ${dateStr} | وقت التصدير: ${timeStr} | مركز مجرة المجتمعي"\n\n`;
+    csvContent += `"${String(subtitle).replace(/"/g, '""')} | تاريخ التوثيق: ${dateStr} | وقت الاستخراج: ${timeStr} | المرجع: ${docRef}"\n\n`;
 
     csvContent += headers.map(h => `"${String(h || '').replace(/"/g, '""')}"`).join(',') + '\n';
 
@@ -16079,7 +16627,7 @@ const MajarraExportEngine = {
 
     const finalSummaryItems = (summaryItems && summaryItems.length > 0) ? summaryItems : (kpis || []);
     if (finalSummaryItems && finalSummaryItems.length > 0) {
-      csvContent += '\n"الملخص"\n';
+      csvContent += '\n"ملخص المؤشرات والإحصائيات الرسمية"\n';
       finalSummaryItems.forEach(item => {
         csvContent += `"${String(item.label || '').replace(/"/g, '""')}",,,"${String(item.value || '').replace(/"/g, '""')}"\n`;
       });
@@ -16185,8 +16733,8 @@ function getBookingsExportPayload(customList = null) {
   ];
 
   const colWidths = [6, 14, 18, 28, 22, 18, 16, 22, 12, 14, 16];
-  // Exact 100% sum across 11 columns for A4 Portrait fit: 3.5+9.5+10+15.5+13+11.5+9.5+8.5+5+6+8 = 100%
-  const colWidthsPercents = [3.5, 9.5, 10, 15.5, 13, 11.5, 9.5, 8.5, 5, 6, 8];
+  // Exact 100% sum across 11 columns for A4 Portrait fit: 3+9+9+14.5+12.5+11+9+8+6.5+7.5+10 = 100%
+  const colWidthsPercents = [3, 9, 9, 14.5, 12.5, 11, 9, 8, 6.5, 7.5, 10];
 
   return {
     title: 'سجل الحجوزات — مركز مجرة المجتمعي',
@@ -17546,12 +18094,12 @@ const CMD_QUICK_ACTIONS = [
   {
     id: 'act-settings',
     title: 'الإعدادات والأمان',
-    subtitle: 'إدارة كلمات سر المشرفين، النسخ الاحتياطي وإشعارات النظام',
+    subtitle: 'إدارة كلمات سر المشرفين وإشعارات النظام',
     category: 'actions',
     icon: 'fa-gear',
     badge: 'إعدادات',
     badgeClass: '',
-    keywords: 'settings security password backup admin config اعدادات امان كلمة سر نسخ احتياطي',
+    keywords: 'settings security password admin config اعدادات امان كلمة سر',
     action: () => {
       if (typeof switchAdminSubTab === 'function') switchAdminSubTab('settings');
     }
@@ -17817,7 +18365,12 @@ function handleZenOmnibarSearch(val) {
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
       const res = await fetch(`/api/admin/omnisearch?q=${encodeURIComponent(rawQuery)}`, { headers });
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (thisReqId === zenOmniLatestReqId) {
+          renderZenOmnibarResults(rawQuery, []);
+        }
+        return;
+      }
 
       const data = await res.json();
 
@@ -17826,9 +18379,14 @@ function handleZenOmnibarSearch(val) {
 
       if (data && data.success && Array.isArray(data.results)) {
         renderZenOmnibarResults(rawQuery, data.results);
+      } else {
+        renderZenOmnibarResults(rawQuery, []);
       }
     } catch (e) {
       console.warn('[ZenOmnibar] Backend deep search fetch failed:', e);
+      if (thisReqId === zenOmniLatestReqId) {
+        renderZenOmnibarResults(rawQuery, []);
+      }
     }
   }, 120);
 }
@@ -17915,7 +18473,7 @@ function renderZenOmnibarResults(rawQuery = '', serverResults = null) {
       let cleanCode = item.code || '';
       if (item.type === 'pc_booking' && cleanCode) {
         const digits = cleanCode.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
-        cleanCode = cleanCode.startsWith('MJR-PC-') ? cleanCode : (digits ? `MJR-PC-${digits.padStart(4, '0')}` : cleanCode);
+        cleanCode = digits ? `PC-${digits.padStart(4, '0')}` : cleanCode.replace(/^MJR-/i, '');
       } else if (item.type === 'hall_booking' && cleanCode) {
         const digits = cleanCode.replace(/^(#|MJR[-_]?)+/gi, '').trim();
         cleanCode = digits ? `MJR-${digits}` : cleanCode;
@@ -18028,7 +18586,7 @@ function renderZenOmnibarResults(rawQuery = '', serverResults = null) {
   }).slice(0, 4).forEach(pc => {
     const rawId = String(pc.id || '');
     const cleanNum = rawId.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
-    const cleanCode = rawId.startsWith('MJR-PC-') ? rawId : (cleanNum ? `MJR-PC-${cleanNum.padStart(4, '0')}` : rawId);
+    const cleanCode = cleanNum ? `PC-${cleanNum.padStart(4, '0')}` : rawId.replace(/^MJR-/i, '');
     localItems.push({
       type: 'pc_booking',
       id: pc.id,
@@ -18139,7 +18697,7 @@ function renderZenOmnibarResults(rawQuery = '', serverResults = null) {
     let cleanCode = item.code || '';
     if (item.type === 'pc_booking' && cleanCode) {
       const digits = cleanCode.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
-      cleanCode = cleanCode.startsWith('MJR-PC-') ? cleanCode : (digits ? `MJR-PC-${digits.padStart(4, '0')}` : cleanCode);
+      cleanCode = digits ? `PC-${digits.padStart(4, '0')}` : cleanCode.replace(/^MJR-/i, '');
     } else if (item.type === 'hall_booking' && cleanCode) {
       const digits = cleanCode.replace(/^(#|MJR[-_]?)+/gi, '').trim();
       cleanCode = digits ? `MJR-${digits}` : cleanCode;
@@ -19159,8 +19717,11 @@ window.deleteCurrentMonthlyActivity = deleteCurrentMonthlyActivity;
    ========================================================================== */
 let teamTasksCache = [];
 let teamMembersCache = [];
-let currentTeamTasksFilter = 'all'; // 'all' | 'mine'
+let currentTeamTasksFilter = 'all'; // 'all' | 'mine' | 'completed'
 let currentCenterStatusObj = { mode: 'auto', isOpen: true };
+let teamTaskSearchQuery = '';
+let teamTaskPriorityFilter = 'all'; // 'all' | 'urgent' | 'medium' | 'normal'
+let teamTaskActivityFilter = 'all'; // 'all' | 'general' | <activityId>
 
 function getCurrentLoggedAdminInfo() {
   let userObj = window.currentLoggedAdminUser;
@@ -19215,8 +19776,7 @@ function updateHubTopHeaderGreeting() {
 
 function populateTeamTaskActivityDropdown() {
   const selectEl = document.getElementById('team-task-activity-select');
-  if (!selectEl) return;
-  const currentVal = selectEl.value;
+  const filterEl = document.getElementById('team-task-activity-filter');
 
   const activitiesMap = new Map();
   if (Array.isArray(monthlyActivitiesCache)) {
@@ -19236,19 +19796,43 @@ function populateTeamTaskActivityDropdown() {
     });
   }
 
-  let html = `<option value="" style="background: #0B0F19; color: #94A3B8;">📋 مهمة عامة (بدون فعالية)</option>`;
-  activitiesMap.forEach((title, id) => {
-    html += `<option value="${id}" style="background: #0B0F19; color: #F8FAFC;">📌 ${escapeMonthlyHtml(title)}</option>`;
-  });
+  // 1. Task Creation Form Selector
+  if (selectEl) {
+    const currentVal = selectEl.value;
+    let html = `<option value="0" style="background: #0B0F19; color: #fff;">📌 عامة وتشغيلية</option>`;
+    activitiesMap.forEach((title, id) => {
+      html += `<option value="${id}" style="background: #0B0F19; color: #F8FAFC;">🎯 ${escapeMonthlyHtml(title)}</option>`;
+    });
+    selectEl.innerHTML = html;
+    if (currentVal && Array.from(selectEl.options).some((o) => o.value === currentVal)) {
+      selectEl.value = currentVal;
+    }
+  }
 
-  selectEl.innerHTML = html;
-  if (currentVal && Array.from(selectEl.options).some((o) => o.value === currentVal)) {
-    selectEl.value = currentVal;
+  // 2. Toolbar Filter Selector
+  if (filterEl) {
+    const currentFilterVal = filterEl.value;
+    let filterHtml = `
+      <option value="all" style="background: #0B0F19; color: #fff;">كافة الأقسام والأنشطة</option>
+      <option value="general" style="background: #0B0F19; color: #fff;">📌 مهام عامة وتشغيلية</option>
+    `;
+    activitiesMap.forEach((title, id) => {
+      filterHtml += `<option value="${id}" style="background: #0B0F19; color: #F8FAFC;">🎯 ${escapeMonthlyHtml(title)}</option>`;
+    });
+    filterEl.innerHTML = filterHtml;
+    if (currentFilterVal && Array.from(filterEl.options).some((o) => o.value === currentFilterVal)) {
+      filterEl.value = currentFilterVal;
+    }
   }
 }
 
 async function loadTeamTasksHub() {
-  if (!document.getElementById('team-tasks-list-container')) return;
+  const container = document.getElementById('team-tasks-list-container');
+  if (!container) return;
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (!token) return;
+  const hubView = document.getElementById('admin-hub-view');
+  if (hubView && hubView.style.display === 'none') return;
   updateHubTopHeaderGreeting();
   try {
     const res = await fetch(`/api/admin/team-tasks?_t=${Date.now()}`, {
@@ -19444,6 +20028,110 @@ function setTeamTasksFilter(filterMode) {
   renderTeamTasksList();
 }
 
+function handleTeamTaskSearch(val) {
+  teamTaskSearchQuery = String(val || '').trim().toLowerCase();
+  const clearBtn = document.getElementById('team-task-search-clear');
+  if (clearBtn) {
+    clearBtn.style.display = teamTaskSearchQuery ? 'inline-block' : 'none';
+  }
+  renderTeamTasksList();
+}
+
+function clearTeamTaskSearch() {
+  teamTaskSearchQuery = '';
+  const inputEl = document.getElementById('team-task-search-input');
+  if (inputEl) inputEl.value = '';
+  const clearBtn = document.getElementById('team-task-search-clear');
+  if (clearBtn) clearBtn.style.display = 'none';
+  renderTeamTasksList();
+}
+
+function handleTeamTaskFilterChange() {
+  const prioEl = document.getElementById('team-task-priority-filter');
+  const actEl = document.getElementById('team-task-activity-filter');
+  if (prioEl) teamTaskPriorityFilter = prioEl.value || 'all';
+  if (actEl) teamTaskActivityFilter = actEl.value || 'all';
+  renderTeamTasksList();
+}
+
+function getMemberInitials(name) {
+  if (!name) return 'مج';
+  const clean = name.trim();
+  if (clean === 'الجميع') return 'كل';
+  const parts = clean.split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function formatTaskDueDate(dueStr) {
+  if (!dueStr) return null;
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const d = new Date(dueStr);
+    d.setHours(0, 0, 0, 0);
+    const diffTime = d.getTime() - today.getTime();
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+    const isOverdue = diffDays < 0;
+    let label = '';
+    if (diffDays === 0) label = 'اليوم';
+    else if (diffDays === 1) label = 'غداً';
+    else if (diffDays === -1) label = 'أمس';
+    else if (diffDays < -1) label = `متأخر ${Math.abs(diffDays)} ي`;
+    else {
+      const monthsAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      label = `${d.getDate()} ${monthsAr[d.getMonth()]}`;
+    }
+    return { label, isOverdue };
+  } catch (e) {
+    return { label: dueStr, isOverdue: false };
+  }
+}
+
+async function cycleTaskPriority(taskId, e) {
+  if (e) e.stopPropagation();
+  if (typeof window.canEdit === 'function' && !window.canEdit('dashboard')) {
+    if (typeof Toast !== 'undefined') Toast.show('error', 'عفواً، لا تملك صلاحية التعديل');
+    return;
+  }
+  const task = teamTasksCache.find((t) => String(t.id) === String(taskId));
+  if (!task) return;
+  const cycleOrder = { normal: 'medium', medium: 'urgent', urgent: 'normal' };
+  const currentPrio = task.priority || 'normal';
+  const nextPrio = cycleOrder[currentPrio] || 'normal';
+
+  // Optimistic update
+  task.priority = nextPrio;
+  renderTeamTasksList();
+
+  try {
+    const isActItem = task.source === 'activity_item' || String(taskId).startsWith('act_');
+    const updateBody = { priority: nextPrio };
+    if (isActItem) {
+      updateBody.source = 'activity_item';
+      updateBody.activity_id = task.activity_id;
+    }
+    const res = await fetch(`/api/admin/team-tasks/${encodeURIComponent(taskId)}`, {
+      method: 'PUT',
+      headers: getMonthlyActivitiesAuthHeaders(),
+      body: JSON.stringify(updateBody)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      task.priority = currentPrio;
+      renderTeamTasksList();
+      if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر تعديل الأولوية');
+    }
+  } catch (err) {
+    task.priority = currentPrio;
+    renderTeamTasksList();
+    if (typeof Toast !== 'undefined') Toast.show('error', 'حدث خطأ أثناء تعديل الأولوية');
+  }
+}
+
 function formatTaskRelativeTime(dateStr) {
   if (!dateStr) return '';
   try {
@@ -19471,32 +20159,81 @@ function renderSingleTaskRow(task) {
   const timeLabel = formatTaskRelativeTime(task.created_at);
   const isActItem = task.source === 'activity_item';
 
+  // Priority Badge
+  const priority = task.priority || 'normal';
+  let priorityBadgeHtml = '';
+  if (priority === 'urgent') {
+    priorityBadgeHtml = `
+      <span class="task-priority-badge task-priority-urgent" onclick="cycleTaskPriority('${task.id}', event)" title="أولوية عاجلة (انقر لتغيير المستوى)">
+        <i class="fa-solid fa-fire"></i> عاجل
+      </span>
+    `;
+  } else if (priority === 'medium') {
+    priorityBadgeHtml = `
+      <span class="task-priority-badge task-priority-medium" onclick="cycleTaskPriority('${task.id}', event)" title="أولوية هامة (انقر لتغيير المستوى)">
+        <i class="fa-solid fa-flag"></i> هام
+      </span>
+    `;
+  } else {
+    priorityBadgeHtml = `
+      <span class="task-priority-badge task-priority-normal" onclick="cycleTaskPriority('${task.id}', event)" title="أولوية عادية (انقر لتغيير المستوى)">
+        <i class="fa-regular fa-circle"></i> عادي
+      </span>
+    `;
+  }
+
+  // Due Date Badge
+  let dueDateBadgeHtml = '';
+  if (task.due_date) {
+    const dueInfo = formatTaskDueDate(task.due_date);
+    if (dueInfo) {
+      const isOverdueAndActive = dueInfo.isOverdue && !done;
+      dueDateBadgeHtml = `
+        <span class="task-date-badge ${isOverdueAndActive ? 'overdue' : ''}" title="موعد التسليم: ${escapeMonthlyHtml(task.due_date)}">
+          <i class="fa-regular ${isOverdueAndActive ? 'fa-calendar-xmark' : 'fa-calendar'}"></i>
+          <span>${escapeMonthlyHtml(dueInfo.label)}</span>
+        </span>
+      `;
+    }
+  }
+
+  // Assignee Chip with Initials Avatar
+  let assigneeHtml = '';
+  if (hasAssignee) {
+    const initials = getMemberInitials(assignee);
+    assigneeHtml = `
+      <span class="task-assignee-chip" title="المسؤول: ${escapeMonthlyHtml(assignee)}">
+        <span class="task-avatar-circle">${escapeMonthlyHtml(initials)}</span>
+        <span>${escapeMonthlyHtml(assignee)}</span>
+      </span>
+    `;
+  } else {
+    assigneeHtml = `
+      <span class="task-assignee-chip" style="opacity: 0.6; border-style: dashed;" title="غير محدد">
+        <span class="task-avatar-circle" style="background: rgba(255, 255, 255, 0.08); color: #94A3B8;"><i class="fa-solid fa-user-plus" style="font-size: 0.62rem;"></i></span>
+        <span>غير محدد</span>
+      </span>
+    `;
+  }
+
   return `
     <div id="team-task-row-${task.id}" class="linear-task-row ${done ? 'task-done' : ''}">
       
-      <!-- Right: Squircle Checkbox + Task Text (14px) -->
-      <div onclick="toggleTeamTaskCompleted('${task.id}', ${!done})" style="display: flex; align-items: center; gap: 11px; cursor: pointer; flex: 1; min-width: 0;" title="${done ? 'انقر لإعادة تفعيل المهمة' : 'انقر لإنجاز المهمة'}">
+      <!-- Right: Squircle Checkbox + Priority Badge + Task Text (14px) -->
+      <div onclick="toggleTeamTaskCompleted('${task.id}', ${!done})" style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 0;" title="${done ? 'انقر لإعادة تفعيل المهمة' : 'انقر لإنجاز المهمة'}">
         <span class="task-squircle-check ${done ? 'checked' : ''}">
           <span class="task-check-icon">${done ? '<i class="fa-solid fa-check"></i>' : ''}</span>
         </span>
+        ${priorityBadgeHtml}
         <span class="linear-task-text">
           ${escapeMonthlyHtml(task.task_text)}
         </span>
       </div>
 
-      <!-- Left: Assignee Pill + Hover Metadata + Delete Button -->
+      <!-- Left: Due Date + Assignee Pill + Hover Metadata + Delete Button -->
       <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        
-        <!-- Assignee Pill -->
-        ${hasAssignee ? `
-          <span class="task-assignee-pill" title="المسؤول: ${escapeMonthlyHtml(assignee)}">
-            @${escapeMonthlyHtml(assignee)}
-          </span>
-        ` : `
-          <span class="task-assignee-pill unassigned-btn" title="تعيين مسؤول للمهمة">
-            + تعيين
-          </span>
-        `}
+        ${dueDateBadgeHtml}
+        ${assigneeHtml}
 
         <!-- Secondary Meta (Hover Only) -->
         <span class="task-hover-meta" title="${isActItem ? 'من خطة الأنشطة' : `بواسطة ${escapeMonthlyHtml(creator)}`}${timeLabel ? ` • ${timeLabel}` : ''}">
@@ -19520,10 +20257,13 @@ function renderTeamTasksList() {
 
   const currentUser = getCurrentLoggedAdminInfo();
 
-  // Counts for tabs
+  // 1. Productivity Summary Metrics Calculation
   const uncompletedAll = teamTasksCache.filter((t) => !t.is_completed).length;
   const uncompletedMine = teamTasksCache.filter((t) => !t.is_completed && isTaskAssignedToCurrentUser(t, currentUser)).length;
   const completedCount = teamTasksCache.filter((t) => t.is_completed).length;
+  const urgentCount = teamTasksCache.filter((t) => !t.is_completed && t.priority === 'urgent').length;
+  const totalAllTasks = teamTasksCache.length;
+  const completionRate = totalAllTasks > 0 ? Math.round((completedCount / totalAllTasks) * 100) : 0;
 
   const countAllEl = document.getElementById('team-tasks-count-all');
   const countMineEl = document.getElementById('team-tasks-count-mine');
@@ -19532,7 +20272,15 @@ function renderTeamTasksList() {
   if (countMineEl) countMineEl.textContent = String(uncompletedMine);
   if (countCompletedEl) countCompletedEl.textContent = String(completedCount);
 
-  // Filter based on active tab:
+  // Top Productivity Strip:
+  const statActiveEl = document.getElementById('team-stat-active');
+  const statUrgentEl = document.getElementById('team-stat-urgent');
+  const statRateEl = document.getElementById('team-stat-rate');
+  if (statActiveEl) statActiveEl.textContent = String(uncompletedAll);
+  if (statUrgentEl) statUrgentEl.textContent = String(urgentCount);
+  if (statRateEl) statRateEl.textContent = `${completionRate}%`;
+
+  // 2. Filter based on active tab:
   let filtered = [];
   if (currentTeamTasksFilter === 'mine') {
     filtered = teamTasksCache.filter((t) => !t.is_completed && isTaskAssignedToCurrentUser(t, currentUser));
@@ -19542,8 +20290,42 @@ function renderTeamTasksList() {
     filtered = teamTasksCache.filter((t) => !t.is_completed);
   }
 
-  // Sort: newest first
+  // 3. Filter by search query:
+  if (teamTaskSearchQuery) {
+    const q = teamTaskSearchQuery.toLowerCase();
+    filtered = filtered.filter((t) => {
+      const matchText = (t.task_text || '').toLowerCase().includes(q);
+      const matchAssignee = (t.assignee_name || '').toLowerCase().includes(q);
+      const matchCreator = (t.creator_name || '').toLowerCase().includes(q);
+      const matchAct = (t.activity_title || '').toLowerCase().includes(q);
+      return matchText || matchAssignee || matchCreator || matchAct;
+    });
+  }
+
+  // 4. Filter by priority:
+  if (teamTaskPriorityFilter && teamTaskPriorityFilter !== 'all') {
+    filtered = filtered.filter((t) => {
+      const p = t.priority || 'normal';
+      return p === teamTaskPriorityFilter;
+    });
+  }
+
+  // 5. Filter by activity / project:
+  if (teamTaskActivityFilter && teamTaskActivityFilter !== 'all') {
+    if (teamTaskActivityFilter === 'general') {
+      filtered = filtered.filter((t) => !t.activity_id);
+    } else {
+      filtered = filtered.filter((t) => String(t.activity_id) === String(teamTaskActivityFilter));
+    }
+  }
+
+  // Sort: urgent priority first, then newest first
   filtered.sort((a, b) => {
+    const prioWeight = { urgent: 3, medium: 2, normal: 1, low: 0 };
+    const wA = prioWeight[a.priority || 'normal'] || 1;
+    const wB = prioWeight[b.priority || 'normal'] || 1;
+    if (wA !== wB) return wB - wA;
+
     const timeA = new Date(a.created_at || 0).getTime();
     const timeB = new Date(b.created_at || 0).getTime();
     if (timeA !== timeB) return timeB - timeA;
@@ -19551,9 +20333,12 @@ function renderTeamTasksList() {
   });
 
   if (filtered.length === 0) {
-    let emptyMsg = 'لا توجد مهام حالية قيد الإنجاز. أضف مهمة جديدة من الشريط أعلاه.';
+    let emptyMsg = 'لا توجد مهام حالية تطابق التصفية. أضف مهمة جديدة من الشريط أعلاه.';
     let emptyIcon = 'fa-circle-check';
-    if (currentTeamTasksFilter === 'mine') {
+    if (teamTaskSearchQuery) {
+      emptyMsg = `لا توجد نتائج تطابق البحث "${teamTaskSearchQuery}"`;
+      emptyIcon = 'fa-magnifying-glass';
+    } else if (currentTeamTasksFilter === 'mine') {
       emptyMsg = 'لا توجد مهام غير مكتملة مسندة إليك حالياً.';
     } else if (currentTeamTasksFilter === 'completed') {
       emptyMsg = 'لا توجد مهام مكتملة حالياً.';
@@ -19582,7 +20367,7 @@ function renderTeamTasksList() {
     `;
   }
 
-  // 1. Smart Grouping by Activity vs General Tasks (Linear style)
+  // Smart Grouping by Activity vs General Tasks (Linear style)
   const activityGroupsMap = new Map();
   const generalTasks = [];
 
@@ -19607,20 +20392,22 @@ function renderTeamTasksList() {
     }
   });
 
-  // 1. Render General & Operational Tasks Group FIRST at the top (Top Priority)
+  // 1. Render General & Operational Tasks Group FIRST at the top
   if (generalTasks.length > 0) {
     const allGen = teamTasksCache.filter((t) => !t.activity_id);
     const doneGen = allGen.filter((t) => t.is_completed).length;
     const totalGen = allGen.length || generalTasks.length;
+    const genPercent = totalGen > 0 ? Math.round((doneGen / totalGen) * 100) : 0;
 
     html += `
       <div class="linear-group-header general-group" style="margin-top: 2px;">
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 700; color: #F1F5F9;">
-          <i class="fa-solid fa-list-check" style="color: #D4AF37; font-size: 0.84rem;"></i>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 750; color: #F1F5F9;">
+          <i class="fa-solid fa-list-check" style="color: #A855F7; font-size: 0.84rem;"></i>
           <span>مهام عامة وتشغيلية</span>
         </div>
-        <div class="linear-group-counter">
-          ${doneGen}/${totalGen} منجز
+        <div class="linear-group-stats-box">
+          <span class="linear-progress-track"><span class="linear-progress-fill" style="width: ${genPercent}%;"></span></span>
+          <span class="linear-group-counter">${doneGen}/${totalGen} منجز (${genPercent}%)</span>
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
@@ -19634,16 +20421,18 @@ function renderTeamTasksList() {
     const allForAct = teamTasksCache.filter((t) => String(t.activity_id) === String(group.id));
     const doneForAct = allForAct.filter((t) => t.is_completed).length;
     const totalForAct = allForAct.length || group.tasks.length;
+    const actPercent = totalForAct > 0 ? Math.round((doneForAct / totalForAct) * 100) : 0;
 
     html += `
       <div class="linear-group-header">
         <div class="linear-group-title" onclick="goToMonthlyActivity(${group.id})" title="انتقال إلى صفحة تفاصيل الفعالية">
-          <i class="fa-regular fa-calendar-check" style="color: #D4AF37; font-size: 0.82rem;"></i>
+          <i class="fa-regular fa-calendar-check" style="color: #D4AF37; font-size: 0.84rem;"></i>
           <span>${escapeMonthlyHtml(group.title)}</span>
           <i class="fa-solid fa-arrow-up-left-from-square" style="color: #64748B; font-size: 0.66rem; margin-right: 4px;"></i>
         </div>
-        <div class="linear-group-counter">
-          ${doneForAct}/${totalForAct} منجز
+        <div class="linear-group-stats-box">
+          <span class="linear-progress-track"><span class="linear-progress-fill" style="width: ${actPercent}%;"></span></span>
+          <span class="linear-group-counter">${doneForAct}/${totalForAct} منجز (${actPercent}%)</span>
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
@@ -19662,9 +20451,17 @@ async function handleCreateTeamTask(e) {
     return;
   }
   const inputEl = document.getElementById('team-task-text-input');
+  const prioEl = document.getElementById('team-task-priority-select');
+  const dateEl = document.getElementById('team-task-due-date-input');
+  const actEl = document.getElementById('team-task-activity-select');
   const selectEl = document.getElementById('team-task-assignee-select');
+
   const task_text = inputEl ? inputEl.value.trim() : '';
   if (!task_text) return;
+
+  const priority = prioEl ? prioEl.value : 'normal';
+  const due_date = dateEl && dateEl.value ? dateEl.value : null;
+  const activity_id = actEl && actEl.value && actEl.value !== '0' ? actEl.value : null;
 
   const rawAssignee = selectEl ? selectEl.value : 'all|الجميع';
   const [assignee_email, assignee_name] = rawAssignee.split('|');
@@ -19676,6 +20473,9 @@ async function handleCreateTeamTask(e) {
       headers: getMonthlyActivitiesAuthHeaders(),
       body: JSON.stringify({
         task_text,
+        priority,
+        due_date,
+        activity_id,
         assignee_email: assignee_email || 'all',
         assignee_name: assignee_name || 'الجميع',
         creator_name: currentUser.name
@@ -19684,9 +20484,19 @@ async function handleCreateTeamTask(e) {
     const data = await res.json();
     if (res.ok && data.success && data.task) {
       if (inputEl) inputEl.value = '';
+      if (dateEl) dateEl.value = '';
       teamTasksCache.unshift(data.task);
+
+      // Two-way sync: If attached to monthly activity, update monthlyActivitiesCache
+      if (data.activity && Array.isArray(monthlyActivitiesCache)) {
+        const aIdx = monthlyActivitiesCache.findIndex((a) => Number(a.id) === Number(data.activity.id));
+        if (aIdx !== -1) monthlyActivitiesCache[aIdx] = data.activity;
+        if (typeof renderMonthlyActivitiesCards === 'function') renderMonthlyActivitiesCards();
+      }
+
+      populateTeamTaskActivityDropdown();
       renderTeamTasksList();
-      if (typeof Toast !== 'undefined') Toast.show('success', 'تمت إضافة المهمة العامة بنجاح');
+      if (typeof Toast !== 'undefined') Toast.show('success', 'تمت إضافة المهمة بنجاح');
     } else {
       if (typeof Toast !== 'undefined') Toast.show('error', data.message || 'تعذر إضافة المهمة');
     }
@@ -19870,8 +20680,14 @@ window.updateAdminHubStats = function () {
   if (typeof _origUpdateAdminHubStats === 'function') {
     try { _origUpdateAdminHubStats(); } catch (e) {}
   }
-  loadTeamTasksHub();
-  loadAdminPcData();
+  const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
+  if (!token) return;
+
+  const hubView = document.getElementById('admin-hub-view');
+  if (hubView && hubView.style.display !== 'none') {
+    loadTeamTasksHub();
+    loadAdminPcData();
+  }
 };
 updateAdminHubStats = window.updateAdminHubStats;
 
@@ -19885,6 +20701,10 @@ window.clearAllCompletedTasks = clearAllCompletedTasks;
 window.goToMonthlyActivity = goToMonthlyActivity;
 window.populateTeamTaskActivityDropdown = populateTeamTaskActivityDropdown;
 window.updateHubTopHeaderGreeting = updateHubTopHeaderGreeting;
+window.handleTeamTaskSearch = handleTeamTaskSearch;
+window.clearTeamTaskSearch = clearTeamTaskSearch;
+window.handleTeamTaskFilterChange = handleTeamTaskFilterChange;
+window.cycleTaskPriority = cycleTaskPriority;
 
 // ============================================================================
 // 🖥️ PC WORKSTATIONS MANAGEMENT & LIVE MONITORING (ADMIN)
@@ -19894,13 +20714,26 @@ let pcLiveMonitorCache = null;
 
 async function loadAdminPcData() {
   const token = (typeof getAdminAuthToken === 'function' ? getAdminAuthToken() : null) || localStorage.getItem('superAdminToken') || localStorage.getItem('adminToken');
-  const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+  if (!token) return;
+
+  const pcView = document.getElementById('admin-pc-view');
+  const hubView = document.getElementById('admin-hub-view');
+  if ((!pcView || pcView.style.display === 'none') && (!hubView || hubView.style.display === 'none')) {
+    return;
+  }
+
+  const headers = { 'Authorization': `Bearer ${token}` };
+
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
 
   try {
+    const fetchOpts = ctrl ? { headers, signal: ctrl.signal } : { headers };
     const [monRes, bookRes] = await Promise.all([
-      fetch('/api/admin/pc/live-monitor', { headers }),
-      fetch('/api/admin/pc/bookings', { headers })
+      fetch('/api/admin/pc/live-monitor', fetchOpts),
+      fetch('/api/admin/pc/bookings', fetchOpts)
     ]);
+    if (tid) clearTimeout(tid);
 
     const monData = await monRes.json();
     const bookData = await bookRes.json();
@@ -20017,6 +20850,22 @@ function renderPcBookingsTable() {
     return;
   }
 
+  function findPcBookingConflictLocal(target, allList, onlyAccepted = true) {
+    if (!target || !Array.isArray(allList)) return null;
+    return allList.find(other => {
+      if (String(other.id) === String(target.id)) return false;
+      if (onlyAccepted) {
+        if (other.status !== 'accepted') return false;
+      } else {
+        if (other.status !== 'accepted' && other.status !== 'pending') return false;
+      }
+      if (String(other.station_id) !== String(target.station_id)) return false;
+      if (String(other.booking_date) !== String(target.booking_date)) return false;
+      return String(other.start_time) < String(target.end_time) && String(other.end_time) > String(target.start_time);
+    }) || null;
+  }
+  window.findPcBookingConflict = findPcBookingConflictLocal;
+
   tbody.innerHTML = filtered.map(b => {
     const isPending = b.status === 'pending';
     const isAccepted = b.status === 'accepted';
@@ -20024,6 +20873,9 @@ function renderPcBookingsTable() {
     const isRejected = b.status === 'rejected';
     const isCancelled = b.status === 'cancelled';
     const isCommunityMember = b.is_community_member === 'نعم' || (b.is_community_member && b.is_community_member.includes('نعم'));
+    const pcConflictAccepted = (isPending || isAccepted) ? findPcBookingConflictLocal(b, pcBookingsCache, true) : null;
+    const pcConflictPending = !pcConflictAccepted && isPending ? findPcBookingConflictLocal(b, pcBookingsCache, false) : null;
+    const pcConflict = pcConflictAccepted || pcConflictPending;
 
     let statusBadge = '<span class="status-pill status-pending"><i class="fa-solid fa-hourglass-half"></i> قيد المراجعة</span>';
     if (isAccepted) {
@@ -20034,6 +20886,21 @@ function renderPcBookingsTable() {
       statusBadge = '<span class="status-pill status-rejected"><i class="fa-solid fa-circle-xmark"></i> مرفوض</span>';
     } else if (isCancelled) {
       statusBadge = '<span class="status-pill" style="background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3);"><i class="fa-solid fa-ban"></i> ملغى</span>';
+    }
+
+    if (pcConflict) {
+      const conflictTooltip = pcConflictAccepted
+        ? `تعارض على ${b.station_id} مع الحجز المؤكد ${pcConflict.id} (${pcConflict.user_name}: ${pcConflict.start_time} - ${pcConflict.end_time})`
+        : `تعارض على ${b.station_id} مع طلب قيد المراجعة ${pcConflict.id} (${pcConflict.user_name}: ${pcConflict.start_time} - ${pcConflict.end_time})`;
+      statusBadge = `
+        <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px;">
+          ${statusBadge}
+          <span title="${conflictTooltip}" style="display: inline-flex; align-items: center; gap: 4px; background: rgba(239, 68, 68, 0.14); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.42); font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; line-height: 1.35; white-space: nowrap;">
+            <span style="width: 5px; height: 5px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 5px #ef4444; display: inline-block;"></span>
+            <span>تعارض</span>
+          </span>
+        </div>
+      `;
     }
 
     const cleanPhone = (b.whatsapp_number || '').replace(/[^0-9]/g, '');
@@ -20084,32 +20951,38 @@ function renderPcBookingsTable() {
     `;
 
     const purposeSummary = b.purpose ? `${b.purpose}${b.purpose_details ? ' - ' + b.purpose_details : ''}` : 'استخدام مكتبي عام';
+    const rowHighlightStyle = pcConflict
+      ? 'background: rgba(239, 68, 68, 0.045); box-shadow: inset -3px 0 0 #ef4444;'
+      : (isPending ? 'background: rgba(245, 158, 11, 0.02);' : '');
+    const codeStatusDot = pcConflict
+      ? '<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 6px #ef4444;" title="يوجد تعارض في موعد هذه المحطة"></span>'
+      : (isPending ? '<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 6px #f59e0b;" title="طلب جديد بانتظار الموافقة"></span>' : '');
 
     return `
-      <tr onclick="showPcBookingDetailsModal('${b.id}')" style="cursor: pointer; transition: all 0.18s ease; ${isPending ? 'background: rgba(245, 158, 11, 0.02);' : ''}">
-        <td style="text-align: center; white-space: nowrap; min-width: 155px;">
+      <tr onclick="showPcBookingDetailsModal('${b.id}')" style="cursor: pointer; transition: all 0.18s ease; ${rowHighlightStyle}">
+        <td style="text-align: center; white-space: nowrap; min-width: 105px;">
           <div style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;">
             <button type="button" class="unified-code-pill btn-copy-code" onclick="copyBookingCode('${b.id}', this, event)" title="نسخ الكود (${b.id})" dir="ltr">
               <span class="code-text">${b.id}</span>
               <i class="code-copy-icon fa-regular fa-copy"></i>
             </button>
-            ${isPending ? '<span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 6px #f59e0b;" title="طلب جديد بانتظار الموافقة"></span>' : ''}
+            ${codeStatusDot}
           </div>
         </td>
         <td>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
               <strong style="color: #ffffff; font-size: 0.92rem;">${b.user_name}</strong>
-              ${isCommunityMember ? `
-                <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.68rem; padding: 1px 7px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" title="عضو مسجل في مجتمع مجرّة">
-                  <i class="fa-solid fa-star" style="font-size: 0.6rem;"></i> عضو مجتمع مجرّة
-                </span>
-              ` : ''}
+              <span style="font-size: 0.77rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
+                <i class="fa-solid fa-briefcase" style="font-size: 0.7rem; color: #a367dc;"></i>
+                <span>${purposeSummary}</span>
+              </span>
             </div>
-            <span style="font-size: 0.77rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
-              <i class="fa-solid fa-briefcase" style="font-size: 0.7rem; color: #a367dc;"></i>
-              <span>${purposeSummary}</span>
-            </span>
+            ${isCommunityMember ? `
+              <span style="background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.32); font-size: 0.68rem; padding: 2px 8px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex-shrink: 0;" title="${b.member_code ? 'عضو مجتمع مجرّة (' + b.member_code + ')' : 'عضو مسجل في مجتمع مجرّة'}">
+                <i class="fa-solid fa-star" style="font-size: 0.58rem;"></i> عضو مجتمع مجرّة
+              </span>
+            ` : ''}
           </div>
         </td>
         <td style="text-align: center;">
@@ -20415,6 +21288,42 @@ function openPcActionModal(bookingId, mode = 'accept') {
   const purposeEl = document.getElementById('pc-action-purpose');
   if (purposeEl) purposeEl.innerText = b.purpose || 'استخدام مكتبي عام';
 
+  const phoneEl = document.getElementById('pc-action-phone');
+  if (phoneEl) phoneEl.innerText = b.whatsapp_number || '—';
+
+  let resolvedEmail = (b.email || '').trim();
+  if (!resolvedEmail && b.custom_fields) {
+    try {
+      const cf = typeof b.custom_fields === 'string' ? JSON.parse(b.custom_fields) : b.custom_fields;
+      if (cf && cf.email) resolvedEmail = String(cf.email).trim();
+    } catch (e) {}
+  }
+  const emailEl = document.getElementById('pc-action-email');
+  if (emailEl) {
+    emailEl.innerText = resolvedEmail || 'غير مسجل';
+    emailEl.title = resolvedEmail || '';
+  }
+
+  const memberRow = document.getElementById('pc-action-member-row');
+  const memberCodeEl = document.getElementById('pc-action-member-code');
+  const copyMemberBtn = document.getElementById('pc-action-copy-member-btn');
+  const declaredMember = b.is_community_member === 'نعم' || (b.is_community_member && String(b.is_community_member).includes('نعم'));
+  const hasMemberCode = Boolean(b.member_code);
+
+  if (memberRow) {
+    if (hasMemberCode || declaredMember) {
+      memberRow.style.display = 'flex';
+      if (memberCodeEl) {
+        memberCodeEl.innerText = hasMemberCode ? b.member_code : 'عضو (غير مربوط بكود)';
+      }
+      if (copyMemberBtn) {
+        copyMemberBtn.style.display = hasMemberCode ? 'inline-flex' : 'none';
+      }
+    } else {
+      memberRow.style.display = 'none';
+    }
+  }
+
   // Header & Mode styling
   const header = document.getElementById('pc-action-header');
   const iconBox = document.getElementById('pc-action-icon-box');
@@ -20426,22 +21335,46 @@ function openPcActionModal(bookingId, mode = 'accept') {
 
   if (reasonInput) reasonInput.value = '';
 
+  const errBox = document.getElementById('pc-action-error-box');
+  const errText = document.getElementById('pc-action-error-text');
+  if (errBox) errBox.style.display = 'none';
+  if (errText) errText.innerText = '';
+
   if (mode === 'accept') {
-    if (header) header.style.background = 'rgba(16, 185, 129, 0.08)';
+    const pcConflict = (typeof window.findPcBookingConflict === 'function')
+      ? window.findPcBookingConflict(b, pcBookingsCache)
+      : null;
+
+    if (header) header.style.background = pcConflict ? 'rgba(244, 63, 94, 0.08)' : 'rgba(16, 185, 129, 0.08)';
     if (iconBox) {
-      iconBox.style.background = 'rgba(16, 185, 129, 0.15)';
-      iconBox.style.border = '1px solid rgba(16, 185, 129, 0.35)';
-      iconBox.style.color = '#10b981';
-      iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      iconBox.style.background = pcConflict ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)';
+      iconBox.style.border = pcConflict ? '1px solid rgba(244, 63, 94, 0.35)' : '1px solid rgba(16, 185, 129, 0.35)';
+      iconBox.style.color = pcConflict ? '#fb7185' : '#10b981';
+      iconBox.innerHTML = pcConflict ? '<i class="fa-solid fa-calendar-xmark"></i>' : '<i class="fa-solid fa-circle-check"></i>';
     }
-    if (title) title.innerText = 'اعتماد وقبول طلب حجز المحطة';
-    if (subtitle) subtitle.innerText = 'مراجعة وتأكيد اعتماد طلب الحجز لمحطة العمل وتثبيتها للمستفيد';
+    if (title) title.innerText = pcConflict ? 'تعارض في موعد المحطة' : 'اعتماد وقبول طلب حجز المحطة';
+    if (subtitle) subtitle.innerText = pcConflict
+      ? 'لا يمكن قبول هذا الطلب لأن المحطة محجوزة ومؤكدة مسبقاً في نفس التوقيت'
+      : 'مراجعة وتأكيد اعتماد طلب الحجز لمحطة العمل وتثبيتها للمستفيد';
     if (reasonBox) reasonBox.style.display = 'none';
+
+    if (pcConflict && errBox && errText) {
+      errText.innerText = `تعارض في الموعد: المحطة (${b.station_id}) محجوزة ومؤكدة مسبقاً لـ (${pcConflict.user_name}) [${pcConflict.id}] بتاريخ ${pcConflict.booking_date} من ${pcConflict.start_time} إلى ${pcConflict.end_time}. يرجى رفض هذا الطلب أو تحرير الحجز السابق أولاً.`;
+      errBox.style.display = 'flex';
+    }
+
     if (submitBtn) {
-      submitBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
-      submitBtn.style.boxShadow = '0 4px 16px rgba(16, 185, 129, 0.35)';
-      submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>تأكيد الاعتماد</span>';
-      submitBtn.disabled = false;
+      if (pcConflict) {
+        submitBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+        submitBtn.style.boxShadow = 'none';
+        submitBtn.innerHTML = '<i class="fa-solid fa-ban"></i> <span>غير متاح (يوجد تعارض)</span>';
+        submitBtn.disabled = true;
+      } else {
+        submitBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+        submitBtn.style.boxShadow = '0 4px 16px rgba(16, 185, 129, 0.35)';
+        submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>تأكيد الاعتماد</span>';
+        submitBtn.disabled = false;
+      }
     }
   } else {
     // Reject mode
@@ -20493,6 +21426,10 @@ async function executePcStatusAction() {
   if (!bookingId || !b) return;
 
   const submitBtn = document.getElementById('pc-action-submit-btn');
+  const errBox = document.getElementById('pc-action-error-box');
+  const errText = document.getElementById('pc-action-error-text');
+  if (errBox) errBox.style.display = 'none';
+
   const originalHtml = submitBtn ? submitBtn.innerHTML : '';
   if (submitBtn) {
     submitBtn.disabled = true;
@@ -20516,11 +21453,16 @@ async function executePcStatusAction() {
       body = JSON.stringify({ reason: customReason, rejection_reason: customReason });
     }
 
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+
     const res = await fetch(endpoint, {
       method: 'POST',
       headers,
+      ...(ctrl ? { signal: ctrl.signal } : {}),
       ...(body ? { body } : {})
     });
+    if (tid) clearTimeout(tid);
     const data = await res.json();
 
     if (!data.success) {
@@ -20528,19 +21470,43 @@ async function executePcStatusAction() {
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalHtml;
       }
+      if (errBox && errText) {
+        errText.innerText = data.message || 'تعذر تنفيذ العملية، يرجى التحقق من عدم وجود تعارض.';
+        errBox.style.display = 'flex';
+      }
       if (typeof Toast !== 'undefined') {
         Toast.show('error', data.message || 'فشلت العملية');
-      } else {
-        alert(data.message || 'فشلت العملية');
       }
       return;
     }
 
-    // Success: Refresh backend cache
+    // Reset submit button cleanly
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalHtml;
+    }
+
+    // Immediate optimistic local update so table & stats reflect change at 0ms
+    const newStatus = mode === 'accept' ? 'accepted' : 'rejected';
+    b.status = newStatus;
+    if (Array.isArray(pcBookingsCache)) {
+      const targetItem = pcBookingsCache.find(item => String(item.id) === String(bookingId));
+      if (targetItem) targetItem.status = newStatus;
+      try {
+        if (typeof renderPcBookingsTable === 'function') renderPcBookingsTable();
+        const pendEl = document.getElementById('pc-stat-pending');
+        const accEl = document.getElementById('pc-stat-accepted');
+        if (pendEl) pendEl.innerText = pcBookingsCache.filter(x => x.status === 'pending').length;
+        if (accEl) accEl.innerText = pcBookingsCache.filter(x => x.status === 'accepted').length;
+      } catch (uiErr) {}
+    }
+
     if (typeof Toast !== 'undefined') {
       Toast.show('success', mode === 'accept' ? 'تم اعتماد وتأكيد الحجز بنجاح' : 'تم تسجيل الرفض بنجاح');
     }
-    await loadAdminPcData();
+
+    // Refresh backend cache non-blocking so modal NEVER freezes on spinner
+    loadAdminPcData().catch(() => {});
 
     // Prepare WhatsApp Text & Link
     let cleanPhone = (b.whatsapp_number || '').replace(/\D/g, '');
@@ -20833,7 +21799,7 @@ function getPcBookingsExportPayload(customList = null) {
 
     return [
       idx + 1,
-      b.id ? (String(b.id).startsWith('#') ? b.id : `#${b.id}`) : `#MJR-PC-${idx + 100}`,
+      b.id ? (String(b.id).startsWith('#') ? b.id : `#${b.id}`) : `#PC-${idx + 100}`,
       b.station_id || '-',
       b.user_name || '-',
       b.whatsapp_number || '-',

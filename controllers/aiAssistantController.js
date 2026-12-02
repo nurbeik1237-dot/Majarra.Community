@@ -1137,13 +1137,13 @@ async function executeAiTool(name, args, req) {
       const rows = await dbAll(`SELECT id FROM pc_bookings`);
       let maxSeq = 0;
       rows.forEach(r => {
-        const m = String(r.id || '').match(/MJR-PC-(\d+)/i);
+        const m = String(r.id || '').match(/(?:MJR-)?PC-(\d+)/i);
         if (m) {
           const num = parseInt(m[1], 10);
           if (num > maxSeq) maxSeq = num;
         }
       });
-      const bookingId = `MJR-PC-${String(maxSeq + 1).padStart(4, '0')}`;
+      const bookingId = `PC-${String(maxSeq + 1).padStart(4, '0')}`;
 
       await dbRun(`
         INSERT INTO pc_bookings (

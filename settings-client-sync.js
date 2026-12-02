@@ -251,6 +251,7 @@
       sseInstance.onerror = () => {
         try { sseInstance.close(); } catch (e) {}
         sseInstance = null;
+        startPolling();
 
         // Exponential backoff reconnect: 1s, 2s, 4s, 8s, up to max 30s
         setTimeout(() => {
@@ -270,6 +271,24 @@
       fetchSettings();
     }, 30000);
   }
+
+  function stopPolling() {
+    if (pollingTimer) {
+      clearInterval(pollingTimer);
+      pollingTimer = null;
+    }
+  }
+
+  // Window unload / pagehide cleanup to free browser HTTP sockets immediately
+  function closeSSEStream() {
+    if (sseInstance) {
+      try { sseInstance.close(); } catch (e) {}
+      sseInstance = null;
+    }
+    stopPolling();
+  }
+  window.addEventListener('beforeunload', closeSSEStream);
+  window.addEventListener('pagehide', closeSSEStream);
 
   // Tab visibility change listener
   document.addEventListener('visibilitychange', () => {
@@ -295,7 +314,8 @@
       }
     },
     getVersion: () => currentVersion,
-    getSettings: () => window.__MAJARRA_SETTINGS__ || null
+    getSettings: () => window.__MAJARRA_SETTINGS__ || null,
+    close: closeSSEStream
   };
   window.SettingsClientSync = window.MajarraSettingsSync;
 
@@ -305,12 +325,10 @@
       purgeStaleLocalStorageCaches();
       fetchSettings(true);
       initSSE();
-      startPolling();
     });
   } else {
     purgeStaleLocalStorageCaches();
     fetchSettings(true);
     initSSE();
-    startPolling();
   }
 })();

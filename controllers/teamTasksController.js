@@ -8,13 +8,22 @@ const { dbAll, dbGet, dbRun } = require('../config/database');
 const { writeAuditLog } = require('./authController');
 const { attachChecklistItems } = require('./monthlyActivitiesController');
 
-function computeLiveCenterStatus(modeStr) {
+function computeLiveCenterStatus(modeStr, opHours) {
   const mode = ['auto', 'open', 'closed'].includes(modeStr) ? modeStr : 'auto';
+  const openTime = (opHours && opHours.openTime) ? opHours.openTime : '11:00';
+  const closeTime = (opHours && opHours.closeTime) ? opHours.closeTime : '19:00';
+  const workingHoursAr = (opHours && (opHours.workingHoursTextAr || opHours.workingHours)) || 'يومياً 11:00 ص - 07:00 م';
+
+  const [openH, openM] = openTime.split(':').map(Number);
+  const [closeH, closeM] = closeTime.split(':').map(Number);
+  const openMinutes = openH * 60 + (openM || 0);
+  const closeMinutes = closeH * 60 + (closeM || 0);
+
   const nowUTC = new Date();
   const istanbulHours = (nowUTC.getUTCHours() + 3) % 24;
   const istanbulMinutes = nowUTC.getUTCMinutes();
   const totalMinutes = istanbulHours * 60 + istanbulMinutes;
-  const isAutoOpen = totalMinutes >= 660 && totalMinutes < 1140; // 11:00 AM - 07:00 PM
+  const isAutoOpen = totalMinutes >= openMinutes && totalMinutes < closeMinutes;
 
   let isOpen = isAutoOpen;
   if (mode === 'open') isOpen = true;
@@ -25,7 +34,7 @@ function computeLiveCenterStatus(modeStr) {
     isOpen,
     isAutoOpen,
     labelAr: isOpen ? 'مفتوح الآن' : 'مغلق حالياً',
-    workingHoursAr: 'يومياً 11:00 ص - 07:00 م'
+    workingHoursAr
   };
 }
 
@@ -35,7 +44,12 @@ exports.getTeamTasksDashboard = async (req, res, next) => {
     // 1. Live Center Status Mode
     const statusRow = await dbGet(`SELECT value FROM settings WHERE key = 'center_status_mode'`);
     const statusMode = statusRow && statusRow.value ? String(statusRow.value).trim() : 'auto';
-    const centerStatus = computeLiveCenterStatus(statusMode);
+    const opHoursRow = await dbGet(`SELECT value FROM settings WHERE key = 'operating_hours'`);
+    let opHours = null;
+    if (opHoursRow && opHoursRow.value) {
+      try { opHours = JSON.parse(opHoursRow.value); } catch (e) {}
+    }
+    const centerStatus = computeLiveCenterStatus(statusMode, opHours);
 
     // 2. Team Members for Assignee Select Dropdown (ONLY real working accounts)
     const usersRows = await dbAll(
@@ -71,6 +85,9 @@ exports.getTeamTasksDashboard = async (req, res, next) => {
       creator_name: t.creator_name || 'الإدارة',
       creator_email: t.creator_email || '',
       is_completed: Boolean(t.is_completed),
+      priority: t.priority || 'normal',
+      due_date: t.due_date || null,
+      category: t.category || 'general',
       created_at: t.created_at,
       activity_title: null,
       month_key: null
@@ -85,6 +102,8 @@ exports.getTeamTasksDashboard = async (req, res, next) => {
          mi.assignee_name,
          mi.is_completed,
          mi.created_at,
+         mi.priority,
+         mi.due_date,
          ma.title as activity_title,
          ma.month_key,
          ma.responsible_name as activity_responsible
@@ -116,6 +135,9 @@ exports.getTeamTasksDashboard = async (req, res, next) => {
         creator_name: item.activity_responsible || 'خطة الأنشطة',
         creator_email: '',
         is_completed: Boolean(item.is_completed),
+        priority: item.priority || 'normal',
+        due_date: item.due_date || null,
+        category: 'activity',
         created_at: item.created_at,
         activity_title: item.activity_title,
         month_key: item.month_key
@@ -161,7 +183,12 @@ exports.updateCenterStatusMode = async (req, res, next) => {
       [mode]
     );
 
-    const centerStatus = computeLiveCenterStatus(mode);
+    const opHoursRow = await dbGet(`SELECT value FROM settings WHERE key = 'operating_hours'`);
+    let opHours = null;
+    if (opHoursRow && opHoursRow.value) {
+      try { opHours = JSON.parse(opHoursRow.value); } catch (e) {}
+    }
+    const centerStatus = computeLiveCenterStatus(mode, opHours);
 
     await writeAuditLog({
       actorEmail: req.user ? req.user.email : 'admin',
@@ -185,7 +212,7 @@ exports.updateCenterStatusMode = async (req, res, next) => {
 // POST /api/admin/team-tasks
 exports.createTeamTask = async (req, res, next) => {
   try {
-    const { task_text, assignee_name, assignee_email, creator_name, activity_id } = req.body || {};
+    const { task_text, assignee_name, assignee_email, creator_name, activity_id, priority, due_date, category } = req.body || {};
 
     if (!task_text || !String(task_text).trim()) {
       return res.status(400).json({
@@ -208,6 +235,9 @@ exports.createTeamTask = async (req, res, next) => {
 
     const cleanAssigneeName = String(assignee_name || 'الجميع').trim() || 'الجميع';
     const cleanAssigneeEmail = String(assignee_email || 'all').trim() || 'all';
+    const cleanPriority = ['urgent', 'medium', 'normal', 'low'].includes(priority) ? priority : 'normal';
+    const cleanDueDate = due_date ? String(due_date).trim() : null;
+    const cleanCategory = category ? String(category).trim() : 'general';
 
     // 1. If activity_id is provided, attach to that monthly activity
     if (activity_id && !isNaN(Number(activity_id)) && Number(activity_id) > 0) {
@@ -219,9 +249,9 @@ exports.createTeamTask = async (req, res, next) => {
         const itemAssignee = cleanAssigneeName === 'الجميع' ? '' : cleanAssigneeName;
 
         const insertRes = await dbRun(
-          `INSERT INTO monthly_activity_items (activity_id, item_text, assignee_name, is_completed, sort_order)
-           VALUES (?, ?, ?, 0, ?)`,
-          [actId, String(task_text).trim(), itemAssignee, nextSort]
+          `INSERT INTO monthly_activity_items (activity_id, item_text, assignee_name, is_completed, sort_order, priority, due_date)
+           VALUES (?, ?, ?, 0, ?, ?, ?)`,
+          [actId, String(task_text).trim(), itemAssignee, nextSort, cleanPriority, cleanDueDate]
         );
 
         const updatedActRow = await dbGet(`SELECT * FROM monthly_activities WHERE id = ?`, [actId]);
@@ -241,6 +271,9 @@ exports.createTeamTask = async (req, res, next) => {
             creator_name: updatedActRow.responsible_name || resolvedCreatorName,
             creator_email: userEmail,
             is_completed: false,
+            priority: cleanPriority,
+            due_date: cleanDueDate,
+            category: 'activity',
             created_at: new Date().toISOString(),
             activity_title: updatedActRow.title,
             month_key: updatedActRow.month_key
@@ -251,9 +284,9 @@ exports.createTeamTask = async (req, res, next) => {
 
     // 2. Direct General Team Task
     const insertRes = await dbRun(
-      `INSERT INTO team_tasks (task_text, assignee_name, assignee_email, creator_name, creator_email, is_completed)
-       VALUES (?, ?, ?, ?, ?, 0)`,
-      [String(task_text).trim(), cleanAssigneeName, cleanAssigneeEmail, resolvedCreatorName, userEmail]
+      `INSERT INTO team_tasks (task_text, assignee_name, assignee_email, creator_name, creator_email, is_completed, priority, due_date, category)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+      [String(task_text).trim(), cleanAssigneeName, cleanAssigneeEmail, resolvedCreatorName, userEmail, cleanPriority, cleanDueDate, cleanCategory]
     );
 
     const created = await dbGet(`SELECT * FROM team_tasks WHERE id = ?`, [insertRes.id]);
@@ -271,6 +304,9 @@ exports.createTeamTask = async (req, res, next) => {
         creator_name: created.creator_name,
         creator_email: created.creator_email,
         is_completed: Boolean(created.is_completed),
+        priority: created.priority || 'normal',
+        due_date: created.due_date || null,
+        category: created.category || 'general',
         created_at: created.created_at,
         activity_title: null,
         month_key: null
@@ -285,7 +321,7 @@ exports.createTeamTask = async (req, res, next) => {
 exports.updateTeamTask = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { is_completed, task_text, assignee_name, assignee_email, source, activity_id } = req.body || {};
+    const { is_completed, task_text, assignee_name, assignee_email, priority, due_date, category, source, activity_id } = req.body || {};
 
     // 1. Support updating activity prep items
     if (String(id).startsWith('act_') || source === 'activity_item') {
@@ -308,12 +344,14 @@ exports.updateTeamTask = async (req, res, next) => {
       const nextCompleted = is_completed !== undefined ? (is_completed ? 1 : 0) : existingItem.is_completed;
       const nextText = task_text !== undefined && String(task_text).trim() ? String(task_text).trim() : existingItem.item_text;
       const nextAssignee = assignee_name !== undefined ? String(assignee_name).trim() : (existingItem.assignee_name || '');
+      const nextPriority = priority !== undefined ? String(priority).trim() : (existingItem.priority || 'normal');
+      const nextDueDate = due_date !== undefined ? (due_date ? String(due_date).trim() : null) : (existingItem.due_date || null);
 
       await dbRun(
         `UPDATE monthly_activity_items
-         SET is_completed = ?, item_text = ?, assignee_name = ?
+         SET is_completed = ?, item_text = ?, assignee_name = ?, priority = ?, due_date = ?
          WHERE id = ? AND activity_id = ?`,
-        [nextCompleted, nextText, nextAssignee, itemId, actId]
+        [nextCompleted, nextText, nextAssignee, nextPriority, nextDueDate, itemId, actId]
       );
 
       const updatedItem = await dbGet(
@@ -341,6 +379,9 @@ exports.updateTeamTask = async (req, res, next) => {
           creator_name: updatedItem.activity_responsible || 'خطة الأنشطة',
           creator_email: '',
           is_completed: Boolean(updatedItem.is_completed),
+          priority: updatedItem.priority || 'normal',
+          due_date: updatedItem.due_date || null,
+          category: 'activity',
           created_at: updatedItem.created_at,
           activity_title: updatedItem.activity_title,
           month_key: updatedItem.month_key
@@ -358,6 +399,9 @@ exports.updateTeamTask = async (req, res, next) => {
     const nextText = task_text !== undefined && String(task_text).trim() ? String(task_text).trim() : existing.task_text;
     const nextAssigneeName = assignee_name !== undefined ? String(assignee_name).trim() : existing.assignee_name;
     const nextAssigneeEmail = assignee_email !== undefined ? String(assignee_email).trim() : existing.assignee_email;
+    const nextPriority = priority !== undefined ? String(priority).trim() : (existing.priority || 'normal');
+    const nextDueDate = due_date !== undefined ? (due_date ? String(due_date).trim() : null) : (existing.due_date || null);
+    const nextCategory = category !== undefined ? String(category).trim() : (existing.category || 'general');
 
     await dbRun(
       `UPDATE team_tasks
@@ -365,9 +409,12 @@ exports.updateTeamTask = async (req, res, next) => {
            task_text = ?,
            assignee_name = ?,
            assignee_email = ?,
+           priority = ?,
+           due_date = ?,
+           category = ?,
            completed_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END
        WHERE id = ?`,
-      [nextCompleted, nextText, nextAssigneeName, nextAssigneeEmail, nextCompleted, id]
+      [nextCompleted, nextText, nextAssigneeName, nextAssigneeEmail, nextPriority, nextDueDate, nextCategory, nextCompleted, id]
     );
 
     const updated = await dbGet(`SELECT * FROM team_tasks WHERE id = ?`, [id]);
@@ -385,6 +432,9 @@ exports.updateTeamTask = async (req, res, next) => {
         creator_name: updated.creator_name,
         creator_email: updated.creator_email,
         is_completed: Boolean(updated.is_completed),
+        priority: updated.priority || 'normal',
+        due_date: updated.due_date || null,
+        category: updated.category || 'general',
         created_at: updated.created_at,
         activity_title: null,
         month_key: null

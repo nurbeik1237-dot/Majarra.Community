@@ -6,11 +6,11 @@ function testHtmlAndJs() {
 
   console.log('--- TESTING FRONTEND UI & LOGIC ISOLATION ---');
 
-  // 1. Verify subTabHalls exists in admin.html sidebar
-  if (!adminHtml.includes('id="subTabHalls"')) {
-    throw new Error('subTabHalls missing in admin.html sidebar');
+  // 1. Verify subTabHalls does NOT exist in sidebar (removed per user request to be only in settings)
+  if (adminHtml.includes('id="subTabHalls"')) {
+    throw new Error('subTabHalls should NOT be in admin.html sidebar navigation');
   }
-  console.log('✓ subTabHalls exists in sidebar navigation');
+  console.log('✓ subTabHalls is cleanly removed from sidebar navigation');
 
   // 2. Verify sidebar-settings-group isolation in applyPermissionsToUI
   if (!adminHtml.includes("showEl('sidebar-settings-group', canAccessSettingsGroup)")) {
@@ -24,17 +24,17 @@ function testHtmlAndJs() {
   }
   console.log('✓ subTabSettings is strictly bound to canAccessSettingsGroup');
 
-  // 4. Verify subTabHalls is strictly bound to canView('halls')
-  if (!adminHtml.includes("showEl('subTabHalls', canView('halls'))")) {
-    throw new Error("subTabHalls is not strictly bound to canView('halls')");
+  // 4. Verify canAccessSettingsGroup includes canAccessHalls
+  if (!adminHtml.includes("canAccessSettings || canAccessTeam || canAccessHalls")) {
+    throw new Error("canAccessSettingsGroup does not include canAccessHalls");
   }
-  console.log("✓ subTabHalls is strictly bound to canView('halls')");
+  console.log("✓ canAccessSettingsGroup properly includes canAccessHalls so halls are accessible in Settings");
 
   // 5. Verify tab-btn-team is bound to canAccessTeam and tab-btn-audit is strictly bound to isOwner
-  if (!adminHtml.includes("showPill('tab-btn-team', canAccessTeam)")) {
+  if (!adminHtml.includes("showTabPill('tab-btn-team', canAccessTeam)")) {
     throw new Error('tab-btn-team is not strictly bound to canAccessTeam in switchSettingsMasterTab');
   }
-  if (!adminHtml.includes("showPill('tab-btn-audit', isOwner)")) {
+  if (!adminHtml.includes("showTabPill('tab-btn-audit', isOwner)")) {
     throw new Error('tab-btn-audit is not strictly bound to isOwner in switchSettingsMasterTab');
   }
   console.log('✓ tab-btn-team is strictly bound to canAccessTeam and tab-btn-audit is strictly bound to isOwner');

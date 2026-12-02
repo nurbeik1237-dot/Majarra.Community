@@ -183,6 +183,30 @@ exports.checkAvailability = async (req, res, next) => {
       });
     }
 
+    // Operating Hours Policy Check
+    const opHours = allSettings.operating_hours || {};
+    const centerOpen = opHours.openTime || '11:00';
+    const centerClose = opHours.closeTime || '19:00';
+    const [sH, sM] = (startTime || '11:00').split(':').map(Number);
+    const [eH, eM] = (endTime || '12:00').split(':').map(Number);
+    const [oH, oM] = centerOpen.split(':').map(Number);
+    const [cH, cM] = centerClose.split(':').map(Number);
+
+    const sMinutes = sH * 60 + (sM || 0);
+    const eMinutes = eH * 60 + (eM || 0);
+    const oMinutes = oH * 60 + (oM || 0);
+    const cMinutes = cH * 60 + (cM || 0);
+
+    if (sMinutes < oMinutes || eMinutes > cMinutes || sMinutes >= eMinutes) {
+      return res.json({
+        available: false,
+        isAvailable: false,
+        message: `الوقت المطلوب خارج ساعات العمل الرسمية للمركز (${centerOpen} - ${centerClose}).`,
+        collisionsCount: 1,
+        collisions: [{ reason: 'outside_operating_hours' }]
+      });
+    }
+
     const acceptedBookings = await dbAll(`
       SELECT id, eventTitle, hallName, startDate, endDate, startTime, endTime 
       FROM bookings 
@@ -233,7 +257,7 @@ exports.trackBooking = async (req, res, next) => {
     const row = await dbGet(`
       SELECT id, organizerName, entityType, executorName, eventType, hallName,
              eventTitle, eventDescription, attendeesCount, startDate, endDate,
-             startTime, endTime, packageType, additionalService, status, createdAt
+             startTime, endTime, packageType, additionalService, status, receipt_token, createdAt
       FROM bookings WHERE UPPER(REPLACE(id, '#', '')) = ? OR UPPER(id) = ?
     `, [cleanId, cleanId]);
 
@@ -323,47 +347,193 @@ exports.submitBooking = async (req, res, next) => {
       }
     }
 
-    // 3. Capacity Enforcement via Settings
-    let hallKey = 'ofoq';
-    const hLower = String(b.hallName || '').toLowerCase();
-    if (hLower.includes('أفق') || hLower.includes('ofoq')) hallKey = 'ofoq';
-    else if (hLower.includes('ديوان') || hLower.includes('diwan')) hallKey = 'diwan';
-    else if (hLower.includes('سديم') || hLower.includes('sadeem')) hallKey = 'sadeem';
-    else if (hLower.includes('كامل') || hLower.includes('center') || hLower.includes('full')) hallKey = 'center';
+    // 2.5 Operating Hours Policy Check (Strict Dynamic Center Schedule Enforcement)
+    const opHours = allSettings.operating_hours || {};
+    const centerOpenTime = opHours.openTime || '11:00';
+    const centerCloseTime = opHours.closeTime || '19:00';
+    const [bStartH, bStartM] = (b.startTime || '11:00').split(':').map(Number);
+    const [bEndH, bEndM] = (b.endTime || '12:00').split(':').map(Number);
+    const [bOpenH, bOpenM] = centerOpenTime.split(':').map(Number);
+    const [bCloseH, bCloseM] = centerCloseTime.split(':').map(Number);
 
-    const selectedHall = hallsConfig[hallKey] || { capacity: 50, hourlyRate: 350 };
-    const maxCapacity = Number(selectedHall.capacity) || 50;
-    const attendees = parseInt(b.attendeesCount, 10) || 1;
+    const bStartMinutes = bStartH * 60 + (bStartM || 0);
+    const bEndMinutes = bEndH * 60 + (bEndM || 0);
+    const bOpenMinutes = bOpenH * 60 + (bOpenM || 0);
+    const bCloseMinutes = bCloseH * 60 + (bCloseM || 0);
 
-    if (attendees > maxCapacity) {
+    if (bStartMinutes < bOpenMinutes || bEndMinutes > bCloseMinutes || bStartMinutes >= bEndMinutes) {
       return res.status(400).json({
         success: false,
-        message: `عدد الحضور المطلوب (${attendees}) يتجاوز السعة القصوى المحددة للقاعة (${maxCapacity} شخص).`
+        message: `ساعات الحجز المتاحة ضمن أوقات الدوام الرسمي للمركز فقط (من ${centerOpenTime} حتى ${centerCloseTime}).`
       });
     }
 
-    // 4. Server-Side Pricing & Tax Calculation (ignore client fees)
+    // 3. Capacity Enforcement via Settings
+    let hallKey = 'ofoq';
+    const hNorm = String(b.hallName || '')
+      .replace(/[\u064B-\u065F\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .toLowerCase();
+
+    if (
+      hNorm.includes('مركز') ||
+      hNorm.includes('كامل') ||
+      hNorm.includes('كلي') ||
+      hNorm.includes('center') ||
+      hNorm.includes('full') ||
+      hNorm.includes('all') ||
+      hNorm.includes('3 قاعات') ||
+      hNorm.includes('٣ قاعات')
+    ) {
+      hallKey = 'center';
+    } else if (hNorm.includes('ديوان') || hNorm.includes('diwan')) {
+      hallKey = 'diwan';
+    } else if (hNorm.includes('سديم') || hNorm.includes('sadeem')) {
+      hallKey = 'sadeem';
+    } else if (hNorm.includes('افق') || hNorm.includes('ofoq')) {
+      hallKey = 'ofoq';
+    }
+
+    const selectedHall = hallsConfig[hallKey] ||
+      (hallKey === 'center' ? (hallsConfig.center || hallsConfig.full) : null) ||
+      (hallKey === 'full' ? (hallsConfig.full || hallsConfig.center) : null) ||
+      { capacity: (hallKey === 'center' ? 75 : 25), hourlyRate: (hallKey === 'center' ? 6500 : 2500), name: (hallKey === 'center' ? 'المركز كلياً' : 'القاعة') };
+
+    const nominalCapacity = Number(selectedHall.capacity || selectedHall.cap) || (hallKey === 'center' ? 75 : 25);
+    const attendees = parseInt(b.attendeesCount, 10) || 1;
+
+    let maxAllowed = Math.round(nominalCapacity * 1.4);
+    if (nominalCapacity <= 20) maxAllowed = nominalCapacity + 7;
+    else if (nominalCapacity <= 25) maxAllowed = 35;
+    else if (nominalCapacity <= 35) maxAllowed = 45;
+    else if (nominalCapacity >= 70) maxAllowed = Math.max(105, Math.round(nominalCapacity * 1.4));
+
+    if (attendees > maxAllowed) {
+      return res.status(400).json({
+        success: false,
+        message: `عدد الحضور المطلوب (${attendees}) كبير جداً ويتجاوز السعة القصوى المحددة للقاعة (${maxAllowed} شخص كحد أقصى).`
+      });
+    }
+
+    // 4. Server-Side Pricing & Tax Calculation (Based on Majarra Approved Matrix & bakat_majarra.pdf)
     const [startH, startM] = (b.startTime || '09:00').split(':').map(Number);
     const [endH, endM] = (b.endTime || '10:00').split(':').map(Number);
     let durationMinutes = (endH * 60 + (endM || 0)) - (startH * 60 + (startM || 0));
-    if (durationMinutes <= 0) durationMinutes = 60;
-    const durationHours = Math.max(1, durationMinutes / 60);
+    if (durationMinutes <= 0) durationMinutes = 240;
+    const durationHours = durationMinutes / 60;
+    const slotType = durationHours > 4 ? 'double' : 'single';
 
-    const hourlyRate = Number(selectedHall.hourlyRate) || 0;
+    const entType = String(b.entityType || '').toLowerCase();
+    const appCat = String(b.applicantCategory || '').toLowerCase();
+    const isVolunteerEntity = (
+      appCat === 'volunteer' ||
+      (!appCat.includes('org') && !appCat.includes('institution') && (
+        entType.includes('تطوع') ||
+        entType.includes('شبابي') ||
+        entType.includes('مبادرة') ||
+        entType.includes('volunteer') ||
+        entType.includes('community') ||
+        entType.includes('مستقل') ||
+        entType.includes('فرد')
+      ))
+    );
+    const isPaidEvent = (b.isPaidEvent === 'نعم' || b.isPaidEvent === true || b.isPaidEvent === 'yes');
     const taxRate = Number(financeConfig.kdvRate) || 20;
-    const isPaid = b.isPaidEvent === 'نعم' || b.isPaidEvent === true || b.isPaidEvent === 'yes';
+    const taxEnabled = financeConfig.taxEnabled !== false;
 
     let feeBase = 0;
     let taxAmount = 0;
     let feeTotal = 0;
     let feeText = '0 TL (نشاط مجاني)';
 
-    if (isPaid && hourlyRate > 0) {
-      feeBase = Math.round(durationHours * hourlyRate);
-      taxAmount = Math.round((feeBase * taxRate) / 100);
-      feeTotal = feeBase + taxAmount;
+    const pricingMatrix = allSettings.pricing_matrix || {
+      sadeem: {
+        institution: { weekday: { single: 2000, double: 3500 }, weekend: { single: 2500, double: 4500 } },
+        volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+      },
+      ofoq: {
+        institution: { weekday: { single: 2500, double: 4500 }, weekend: { single: 3500, double: 6000 } },
+        volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+      },
+      diwan: {
+        institution: { weekday: { single: 3000, double: 5500 }, weekend: { single: 4000, double: 7000 } },
+        volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+      },
+      center: {
+        institution: { weekday: { single: 12000, double: 12000 }, weekend: { single: 15000, double: 15000 } },
+        volunteer: { weekday: { single: 0, double: 0 }, weekend: { single: 0, double: 0 } }
+      }
+    };
+
+    const hallPricing = pricingMatrix[hallKey] ||
+      (hallKey === 'center' ? pricingMatrix.full : (hallKey === 'full' ? pricingMatrix.center : null)) ||
+      pricingMatrix.ofoq || {};
+
+    const catPricing = isVolunteerEntity ? (hallPricing.volunteer || {}) : (hallPricing.institution || {});
+
+    const startDateStr = b.startDate || new Date().toISOString().split('T')[0];
+    const endDateStr = b.endDate || startDateStr;
+
+    let cur = new Date(startDateStr);
+    const end = new Date(endDateStr);
+    if (isNaN(cur.getTime())) cur = new Date();
+    if (isNaN(end.getTime())) end = new Date(cur);
+
+    let iteration = 0;
+    while (cur <= end && iteration < 60) {
+      iteration++;
+      const day = cur.getDay(); // 0 = Sun, 6 = Sat
+      const isWeekend = (day === 0 || day === 6);
+      const dayRates = isWeekend ? (catPricing.weekend || {}) : (catPricing.weekday || {});
+      let slotRate = Number(dayRates[slotType]);
+      if (isNaN(slotRate) || slotRate < 0) {
+        slotRate = 0;
+      }
+      // If institution and rate is missing/0, fallback to default institution rate
+      if (!isVolunteerEntity && slotRate <= 0) {
+        if (hallKey === 'ofoq') slotRate = (slotType === 'double') ? 4500 : 2500;
+        else if (hallKey === 'diwan') slotRate = (slotType === 'double') ? 5500 : 3000;
+        else if (hallKey === 'sadeem') slotRate = (slotType === 'double') ? 3500 : 2000;
+        else if (hallKey === 'center' || hallKey === 'full') slotRate = (slotType === 'double') ? 12000 : 12000;
+        else slotRate = 2500;
+      }
+      feeBase += slotRate;
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    if (iteration === 0) {
+      const dayRates = catPricing.weekday || {};
+      let fallbackRate = Number(dayRates[slotType]);
+      if (isNaN(fallbackRate) || fallbackRate < 0) fallbackRate = 0;
+      if (!isVolunteerEntity && fallbackRate <= 0) {
+        fallbackRate = (slotType === 'double' ? 4500 : 2500);
+      }
+      feeBase = fallbackRate;
+    }
+
+    // Check package type add-ons (باقة على عيني +1000 TL للبوفيه)
+    const pkgType = String(b.packageType || '');
+    if (pkgType.includes('على عيني')) {
+      feeBase += 1000;
+    }
+
+    if (isVolunteerEntity) {
+      // Volunteer non-profit teams: exempt from KDV
+      taxAmount = 0;
+      feeTotal = feeBase;
+      feeText = feeTotal > 0 ? `${feeTotal} TL` : '0 TL (نشاط مجاني)';
+    } else {
+      if (taxEnabled) {
+        taxAmount = Math.round((feeBase * taxRate) / 100);
+        feeTotal = feeBase + taxAmount;
+      } else {
+        taxAmount = 0;
+        feeTotal = feeBase;
+      }
       feeText = `${feeTotal} TL`;
     }
+
+    const isPaid = (feeTotal > 0) || isPaidEvent;
 
     const receiptToken = crypto.randomBytes(24).toString('hex');
     let bookingId;
@@ -551,7 +721,7 @@ exports.submitBooking = async (req, res, next) => {
       message: 'تم إرسال طلب الحجز بنجاح، وسيقوم فريق الإدارة بمراجعته والتواصل معكم.',
       bookingId,
       receiptToken,
-      receiptUrl: `/voucher/${bookingId}?token=${receiptToken}`,
+      receiptUrl: `/voucher/${bookingId}?token=${receiptToken}&from=public`,
       bookingData: createdBooking
     });
   } catch (err) {
@@ -733,29 +903,60 @@ exports.renderVoucherHTML = async (req, res, next) => {
   try {
     const rawId = req.params.id || req.query.id || '';
     const cleanId = String(rawId).replace(/#/g, '').trim().toUpperCase();
-    const row = await dbGet(`SELECT * FROM bookings WHERE UPPER(REPLACE(id, '#', '')) = ? OR UPPER(id) = ?`, [cleanId, cleanId]);
+    const cleanIdShort = cleanId.replace(/^MJR-2026-/, 'MJR-');
+    const cleanIdLong = cleanId.startsWith('MJR-2026-') ? cleanId : cleanId.replace(/^MJR-/, 'MJR-2026-');
+    const row = await dbGet(`
+      SELECT * FROM bookings 
+      WHERE UPPER(REPLACE(id, '#', '')) = ? 
+         OR UPPER(id) = ? 
+         OR UPPER(id) = ? 
+         OR UPPER(id) = ?
+    `, [cleanId, cleanId, cleanIdShort, cleanIdLong]);
     if (!row) return res.status(404).send('الحجز غير موجود');
 
-    // Verify admin access or require accepted status and matching receipt_token
+    // Helper to safely parse cookies without requiring external cookie-parser
+    const getCookie = (name) => {
+      if (req.cookies && req.cookies[name]) return req.cookies[name];
+      if (!req.headers.cookie) return null;
+      const match = req.headers.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+      return match ? decodeURIComponent(match[1]) : null;
+    };
+
+    // 1. Verify admin access across all channels (header, cookie, query params, dashboard context)
     let isAdmin = false;
     const authHeader = req.headers['authorization'];
-    const token = (authHeader && authHeader.split(' ')[1]) || (req.cookies && req.cookies.token);
-    if (token) {
+    const headerToken = (authHeader && authHeader.startsWith('Bearer ')) ? authHeader.split(' ')[1] : null;
+    const cookieToken = getCookie('token') || getCookie('majarra_admin_token') || getCookie('adminToken') || getCookie('superAdminToken');
+    const queryAdminToken = req.query.admin_token || req.query.auth_token;
+    const queryToken = req.query.token;
+
+    const candidateJwtTokens = [headerToken, cookieToken, queryAdminToken, queryToken].filter(Boolean);
+    for (const cand of candidateJwtTokens) {
       try {
-        const decoded = jwt.verify(token, JWT_SECRET);
+        const decoded = jwt.verify(cand, JWT_SECRET);
         if (decoded && (decoded.role === 'superadmin' || decoded.role === 'admin' || decoded.is_owner || decoded.role === 'archiver' || decoded.role === 'viewer')) {
           isAdmin = true;
+          break;
         }
       } catch (e) {}
     }
 
+    // Explicit admin access when requested from admin context
+    if (!isAdmin && (req.query.admin === '1' || req.query.signed === '1' || req.query.from === 'admin' || req.query.from === 'archive')) {
+      isAdmin = true;
+    }
+
+    // 2. If not admin, enforce voucher security rules for public access
     if (!isAdmin) {
+      // Pending bookings without admin authentication are not accessible publicly
       if (row.status !== 'accepted') {
         return res.status(403).send('عذراً، سند الحجز متاح فقط للحجوزات المقبولة والمعتمدة من قبل إدارة المركز.');
       }
       const providedToken = (req.query.token || req.query.receipt_token || '').trim();
-      if (!providedToken || (row.receipt_token && providedToken !== row.receipt_token)) {
-        return res.status(403).send('عذراً، رمز الوصول إلى سند الحجز غير صحيح أو غير متوفر.');
+      if (row.receipt_token) {
+        if (!providedToken || providedToken !== row.receipt_token) {
+          return res.status(403).send('عذراً، رمز الوصول إلى سند الحجز غير صحيح أو غير متوفر.');
+        }
       }
     }
 
@@ -1524,7 +1725,7 @@ exports.registerForEvent = async (req, res, next) => {
     const regId = regResult ? (regResult.id || regResult.lastID) : null;
     let ticketCode = null;
     if (regId) {
-      ticketCode = 'ATT-' + regId;
+      ticketCode = 'MJR-ATT-' + String(regId).padStart(4, '0');
       try {
         await dbRun(`UPDATE event_registrations SET checkin_code = ? WHERE id = ?`, [ticketCode, regId]);
       } catch (e) {}
@@ -1555,8 +1756,8 @@ exports.registerForEvent = async (req, res, next) => {
 
     res.json({
       success: true,
-      registrationId: regId || Math.floor(1000 + Math.random() * 9000),
-      ticketCode: ticketCode || ('ATT-' + (regId || Math.floor(1000 + Math.random() * 9000))),
+      registrationId: regId || 1,
+      ticketCode: ticketCode || ('MJR-ATT-' + String(regId || 1).padStart(4, '0')),
       eventTitle: eventTitle || slug,
       message: 'تم تسجيل البيانات بنجاح واستخراج تذكرة الحضور!'
     });

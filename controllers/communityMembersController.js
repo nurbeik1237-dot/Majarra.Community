@@ -55,6 +55,37 @@ function getPhoneDigits(phone) {
   return String(phone).replace(/[^0-9]/g, '');
 }
 
+// Universal robust helper to lookup a member by any format (id, member_id, padded or unpadded, numeric or code)
+async function findCommunityMemberByIdOrCode(id) {
+  if (!id && id !== 0) return null;
+  const rawId = String(id).trim();
+  const rawDigits = rawId.replace(/[^0-9]/g, '');
+  const numericId = rawDigits ? parseInt(rawDigits, 10) : 0;
+
+  const padded3 = numericId > 0 ? `MEM-${String(numericId).padStart(3, '0')}` : '';
+  const padded4 = numericId > 0 ? `MEM-${String(numericId).padStart(4, '0')}` : '';
+  const unpadded = numericId > 0 ? `MEM-${numericId}` : '';
+
+  return await dbGet(`
+    SELECT * FROM community_members 
+    WHERE id = ? 
+       OR member_id = ? 
+       OR (LENGTH(?) > 0 AND member_id = ?)
+       OR (LENGTH(?) > 0 AND member_id = ?)
+       OR (LENGTH(?) > 0 AND member_id = ?)
+       OR (? > 0 AND id = ?)
+    LIMIT 1
+  `, [
+    rawId,
+    rawId,
+    padded3, padded3,
+    padded4, padded4,
+    unpadded, unpadded,
+    numericId, numericId
+  ]);
+}
+exports.findCommunityMemberByIdOrCode = findCommunityMemberByIdOrCode;
+
 /**
  * Universal Auto-Enrichment and Registration Engine for Majarra Center
  * Intelligently links any person's activity across:
@@ -560,7 +591,8 @@ async function autoEnrichCommunityMembers(options = {}) {
     // 1. Fetch target members
     let members = [];
     if (targetMemberId) {
-      members = await dbAll(`SELECT * FROM community_members WHERE id = ? OR member_id = ?`, [targetMemberId, targetMemberId]);
+      const targetMem = await findCommunityMemberByIdOrCode(targetMemberId);
+      members = targetMem ? [targetMem] : [];
     } else if (targetPhone) {
       const cleanTargetPhone = normalizePhone(targetPhone);
       const digits = String(targetPhone).replace(/[^0-9]/g, '');
@@ -954,7 +986,7 @@ exports.updateCommunityMember = async (req, res, next) => {
     const { id } = req.params;
     const { full_name, full_name_tr, phone, email, membership_type, status, notes, join_date } = req.body;
 
-    const member = await dbGet(`SELECT * FROM community_members WHERE id = ? OR member_id = ?`, [id, id]);
+    const member = await findCommunityMemberByIdOrCode(id);
     if (!member) {
       return res.status(404).json({ success: false, message: 'العضو غير موجود' });
     }
@@ -986,7 +1018,8 @@ exports.updateCommunityMember = async (req, res, next) => {
       member.id
     ]);
 
-    res.json({ success: true, message: 'تم تحديث بيانات العضو بنجاح' });
+    const updated = await dbGet(`SELECT * FROM community_members WHERE id = ?`, [member.id]);
+    res.json({ success: true, message: 'تم تحديث بيانات العضو بنجاح', member: updated });
   } catch (err) {
     next(err);
   }
@@ -996,7 +1029,11 @@ exports.updateCommunityMember = async (req, res, next) => {
 exports.deleteCommunityMember = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await dbRun(`DELETE FROM community_members WHERE id = ? OR member_id = ?`, [id, id]);
+    const member = await findCommunityMemberByIdOrCode(id);
+    if (!member) {
+      return res.status(404).json({ success: false, message: 'العضو غير موجود' });
+    }
+    await dbRun(`DELETE FROM community_members WHERE id = ?`, [member.id]);
     res.json({ success: true, message: 'تم حذف العضو بنجاح' });
   } catch (err) {
     next(err);
@@ -1007,7 +1044,7 @@ exports.deleteCommunityMember = async (req, res, next) => {
 exports.getMemberHistory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    let member = await dbGet(`SELECT * FROM community_members WHERE id = ? OR member_id = ?`, [id, id]);
+    let member = await findCommunityMemberByIdOrCode(id);
     if (!member) {
       return res.status(404).json({ success: false, message: 'العضو غير موجود' });
     }
@@ -1015,6 +1052,17 @@ exports.getMemberHistory = async (req, res, next) => {
     // Auto-enrich this member if any detail (email, phone, english name) is missing
     await autoEnrichCommunityMembers({ targetMemberId: member.id });
     member = await dbGet(`SELECT * FROM community_members WHERE id = ?`, [member.id]);
+    if (!member) {
+      return res.status(404).json({ success: false, message: 'العضو غير موجود' });
+    }
+
+    // Standardize member_id format for display
+    const rawNum = String(member.member_id || '').replace(/\D+/g, '');
+    if (rawNum) {
+      member.member_id = `MEM-${rawNum.padStart(4, '0')}`;
+    } else if (!member.member_id && member.id) {
+      member.member_id = `MEM-${String(member.id).padStart(4, '0')}`;
+    }
 
     const cleanPhone = normalizePhone(member.phone);
     const pDigits = String(member.phone || '').replace(/[^0-9]/g, '');

@@ -57,12 +57,12 @@ function buildSqlPatterns(query) {
     patterns.add('%' + arabicTolerant + '%');
   }
 
-  const isCodeQuery = /^(mjr|pc|att|mem|admin)[-_]/i.test(q) || /^mjr[-_]?pc[-_]?/i.test(q);
+  const isCodeQuery = /^(mjr|pc|att|mem|admin)[-_]/i.test(q) || /^mjr[-_]?pc[-_]?/i.test(q) || /^#?[a-z0-9]+-[a-z0-9-]+$/i.test(q);
 
-  // Normalized phone digits variations (e.g., 0538, 538, 90538) - only if not a code prefix
+  // Normalized phone digits variations (e.g., 0538, 538, 90538) - only if not an explicit code prefix
   if (!isCodeQuery) {
     const digitsOnly = normalizePhone(q);
-    if (digitsOnly.length >= 3) {
+    if (digitsOnly.length >= 4) {
       patterns.add('%' + digitsOnly + '%');
       if (digitsOnly.startsWith('90') && digitsOnly.length > 9) {
         patterns.add('%' + digitsOnly.slice(2) + '%');
@@ -70,29 +70,47 @@ function buildSqlPatterns(query) {
       } else if (digitsOnly.startsWith('0')) {
         patterns.add('%' + digitsOnly.slice(1) + '%');
       } else {
-        patterns.add('%0' + digitsOnly + '%');
+        patterns.add('%0' + digitsOnly.slice(1) + '%');
       }
     }
   }
 
-  // Handle PC booking variations (PC-XXXX <-> MJR-PC-XXXX)
-  if (/^mjr[-_]?pc[-_]?/i.test(q)) {
+  // Handle Hall booking variations (MJR-YYYY-XXXX, MJR-XXXX)
+  if (/^mjr[-_]20\d{2}[-_]\d+/i.test(q) || /^mjr[-_]\d+/i.test(q)) {
+    patterns.add('%' + q.replace(/^#/, '') + '%');
+  } else if (/^mjr[-_]?pc[-_]?/i.test(q) || /^pc[-_]?/i.test(q)) {
+    // Handle PC booking variations (PC-XXXX, bare 'pc')
     const digits = q.replace(/\D/g, '');
     if (digits) {
-      patterns.add('%MJR-PC-' + digits.padStart(4, '0') + '%');
       patterns.add('%PC-' + digits.padStart(4, '0') + '%');
+      patterns.add('%PC-' + digits + '%');
+    } else {
+      patterns.add('%PC-%');
     }
-  } else if (/^pc[-_]?/i.test(q)) {
+  } else if (/^mem[-_]/i.test(q)) {
+    // Handle Member ID variations (MEM-XXXX <-> MEM-XXX)
     const digits = q.replace(/\D/g, '');
     if (digits) {
-      patterns.add('%MJR-PC-' + digits.padStart(4, '0') + '%');
-      patterns.add('%PC-' + digits.padStart(4, '0') + '%');
+      patterns.add('%MEM-' + digits.padStart(4, '0') + '%');
+      patterns.add('%MEM-' + digits.padStart(3, '0') + '%');
+    }
+  } else if (/^(mjr[-_]?att|att)[-_]/i.test(q)) {
+    // Handle Attendee Code variations (MJR-ATT-XXXX <-> ATT-XXXX)
+    const digits = q.replace(/\D/g, '');
+    if (digits) {
+      patterns.add('%MJR-ATT-' + digits.padStart(4, '0') + '%');
+      patterns.add('%ATT-' + digits.padStart(4, '0') + '%');
+      patterns.add('%ATT-' + digits + '%');
     }
   } else {
-    // If user searches 1 to 4 digits, also consider PC booking sequence (e.g. 1 -> MJR-PC-0001)
+    // If user searches 1 to 4 digits alone, add sequential patterns for each domain
     const digitsOnly = q.replace(/\D/g, '');
     if (digitsOnly && digitsOnly.length <= 4 && !q.includes('@') && !q.includes(' ') && !q.includes('+')) {
-      patterns.add('%MJR-PC-' + digitsOnly.padStart(4, '0') + '%');
+      patterns.add('%MJR-' + digitsOnly.padStart(4, '0') + '%');
+      patterns.add('%MJR-2026-' + digitsOnly.padStart(4, '0') + '%');
+      patterns.add('%PC-' + digitsOnly.padStart(4, '0') + '%');
+      patterns.add('%MEM-' + digitsOnly.padStart(4, '0') + '%');
+      patterns.add('%MEM-' + digitsOnly.padStart(3, '0') + '%');
     }
   }
 
@@ -177,6 +195,12 @@ exports.search = async (req, res) => {
       return { clause: parts.join(' OR '), params };
     };
 
+    const cleanQ = query.trim().replace(/^[#]/, '');
+    const isExplicitHallBooking = /^mjr[-_](20\d{2}[-_]\d+|\d+)/i.test(cleanQ);
+    const isExplicitPcBooking = /^(mjr[-_]?pc[-_]?\d+|pc[-_]\d+)/i.test(cleanQ);
+    const isExplicitMember = /^mem[-_]\d+/i.test(cleanQ);
+    const isExplicitAttendee = /^(mjr[-_]?att[-_]?\d+|att[-_]\d+)/i.test(cleanQ);
+
     // Run parallel queries across all database domains
     const [
       bookingsResult,
@@ -191,6 +215,34 @@ exports.search = async (req, res) => {
       // 1. Hall Bookings (حجوزات القاعات)
       (async () => {
         try {
+          if (isExplicitPcBooking || isExplicitAttendee) return [];
+          if (isExplicitHallBooking) {
+            return await dbAll(
+              `SELECT id, organizerName, executorName, email, whatsappNumber, hallName, 
+                      eventTitle, eventDescription, startDate, startTime, endTime, status, 
+                      feeAmount, customFields, adminNotes 
+               FROM bookings 
+               WHERE id LIKE ? OR id = ? 
+               ORDER BY id DESC LIMIT 25`,
+              [`%${cleanQ}%`, cleanQ]
+            );
+          }
+          if (isExplicitMember) {
+            const memDigits = cleanQ.replace(/\D/g, '');
+            const padded = 'MEM-' + memDigits.padStart(4, '0');
+            const unpadded = 'MEM-' + String(parseInt(memDigits, 10) || 0);
+            const member = await dbGet(`SELECT full_name, phone FROM community_members WHERE member_id = ? OR member_id = ?`, [padded, unpadded]);
+            if (!member) return [];
+            return await dbAll(
+              `SELECT id, organizerName, executorName, email, whatsappNumber, hallName, 
+                      eventTitle, eventDescription, startDate, startTime, endTime, status, 
+                      feeAmount, customFields, adminNotes 
+               FROM bookings 
+               WHERE organizerName = ? OR executorName = ? 
+               ORDER BY id DESC LIMIT 25`,
+              [member.full_name, member.full_name]
+            );
+          }
           const cols = ['id', 'organizerName', 'executorName', 'email', 'whatsappNumber', 'eventTitle', 'hallName', 'customFields', 'adminNotes'];
           const { clause, params } = makeLikeClause(cols);
           return await dbAll(
@@ -212,6 +264,19 @@ exports.search = async (req, res) => {
       // 2. PC Workstations (محطات العمل)
       (async () => {
         try {
+          if (isExplicitHallBooking || isExplicitMember || isExplicitAttendee) return [];
+          if (isExplicitPcBooking) {
+            const digits = cleanQ.replace(/\D/g, '');
+            const pcCode = 'PC-' + digits.padStart(4, '0');
+            return await dbAll(
+              `SELECT id, station_id, user_name, whatsapp_number, booking_date, 
+                      start_time, end_time, duration_hours, purpose, custom_fields, status 
+               FROM pc_bookings 
+               WHERE id = ? OR id LIKE ? 
+               ORDER BY id DESC LIMIT 25`,
+              [pcCode, `%${cleanQ}%`]
+            );
+          }
           const cols = ['id', 'station_id', 'user_name', 'whatsapp_number', 'purpose', 'custom_fields', 'admin_notes'];
           const { clause, params } = makeLikeClause(cols);
           return await dbAll(
@@ -232,6 +297,20 @@ exports.search = async (req, res) => {
       // 3. Event & Form Registrations (المسجلون في الفعاليات والاستمارات)
       (async () => {
         try {
+          if (isExplicitHallBooking || isExplicitPcBooking || isExplicitMember) return [];
+          if (isExplicitAttendee) {
+            return await dbAll(
+              `SELECT er.id, er.eventId, er.event_id, er.fullName, er.name, er.phone, er.email, 
+                      er.event_title, er.checkin_code, er.customAnswers, er.answers_json, 
+                      er.status, er.attended, er.createdAt, er.created_at,
+                      e.title as eventName, e.slug as eventSlug
+               FROM event_registrations er
+               LEFT JOIN events e ON (e.id = er.eventId OR e.id = er.event_id OR ('form-' || e.id) = er.eventId)
+               WHERE er.checkin_code LIKE ?
+               ORDER BY er.id DESC LIMIT 35`,
+              [`%${cleanQ}%`]
+            );
+          }
           const cols = [
             'er.id', 'er.fullName', 'er.name', 'er.email', 'er.phone', 
             'er.checkin_code', 'er.event_title', 'er.customAnswers', 'er.answers_json'
@@ -258,6 +337,7 @@ exports.search = async (req, res) => {
       // 4. Form Responses (إجابات الاستمارات العامة)
       (async () => {
         try {
+          if (isExplicitHallBooking || isExplicitPcBooking || isExplicitMember || isExplicitAttendee) return [];
           const cols = ['r.id', 'r.answers_json'];
           const { clause, params } = makeLikeClause(cols);
           return await dbAll(
@@ -279,12 +359,21 @@ exports.search = async (req, res) => {
       // 5. Community Members (أعضاء المجتمع)
       (async () => {
         try {
-          // If the query is specifically a booking code (e.g. PC-XXXX, MJR-PC-XXXX, MJR-XXXX, or 4 digits),
-          // do NOT match members via their notes field so that searching for a booking code returns ONLY the booking!
-          const isExplicitBookingCode = /^(#)?(pc[-_]?\d+|mjr[-_]?pc[-_]?\d+|mjr[-_]?\d+|\d{4}$)/i.test(query.trim());
-          const cols = isExplicitBookingCode
-            ? ['member_id', 'full_name', 'full_name_tr', 'phone', 'email']
-            : ['id', 'member_id', 'full_name', 'full_name_tr', 'phone', 'email', 'notes'];
+          if (isExplicitHallBooking || isExplicitPcBooking || isExplicitAttendee) return [];
+          if (isExplicitMember) {
+            const memDigits = cleanQ.replace(/\D/g, '');
+            const padded = 'MEM-' + memDigits.padStart(4, '0');
+            const unpadded = 'MEM-' + String(parseInt(memDigits, 10) || 0);
+            return await dbAll(
+              `SELECT id, member_id, full_name, full_name_tr, phone, email, 
+                      membership_type, join_date, status, notes
+               FROM community_members
+               WHERE member_id = ? OR member_id = ? OR member_id LIKE ?
+               ORDER BY id DESC LIMIT 25`,
+              [padded, unpadded, `%${cleanQ}%`]
+            );
+          }
+          const cols = ['member_id', 'full_name', 'full_name_tr', 'phone', 'email'];
           const { clause, params } = makeLikeClause(cols);
           return await dbAll(
             `SELECT id, member_id, full_name, full_name_tr, phone, email, 
@@ -449,7 +538,7 @@ exports.search = async (req, res) => {
     pcBookingsResult.forEach(pc => {
       const rawId = String(pc.id || '').trim();
       const cleanNum = rawId.replace(/^(#|MJR[-_]?|PC[-_]?)+/gi, '').trim();
-      const code = rawId.startsWith('MJR-PC-') ? rawId : (cleanNum ? `MJR-PC-${cleanNum.padStart(4, '0')}` : rawId);
+      const code = cleanNum ? `PC-${cleanNum.padStart(4, '0')}` : rawId.replace(/^MJR-/i, '');
       const customObj = safeParseJson(pc.custom_fields);
       const pcEmail = (customObj.email || '').trim();
 

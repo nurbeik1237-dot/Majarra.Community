@@ -258,11 +258,13 @@ async function runSecuritySuite() {
     const submitRes = await makeRequest('POST', '/api/public/bookings', {}, {
       organizerName: 'Pricing Tester',
       whatsappNumber: '05011112233',
+      applicantCategory: 'institution',
+      entityType: 'مؤسسة / منظمة',
       hallName: 'ofoq',
       eventTitle: 'Pricing Test Event',
       startDate: validDate,
-      startTime: '10:00',
-      endTime: '12:00',
+      startTime: '11:00',
+      endTime: '13:00',
       attendeesCount: 15,
       isPaidEvent: 'نعم',
       feeAmount: 'FAKE_CLIENT_PRICE_10_TL'

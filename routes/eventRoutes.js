@@ -31,6 +31,6 @@ router.get(['/:id/export', '/events/:id/export', '/:id/export-csv', '/events/:id
 // Event Management CRUD (events 'edit' required)
 router.post(['/', '/create', '/events', '/events/create'], requireModulePermission('events', 'edit'), bookingController.createEventAdmin);
 router.put(['/:id', '/events/:id'], requireModulePermission('events', 'edit'), bookingController.updateEventAdmin);
-router.delete(['/:id', '/events/:id'], requireModulePermission('events', 'edit'), bookingController.deleteEventAdmin);
+router.delete(['/:id', '/events/:id'], requireModulePermission(['events', 'archive'], 'edit'), bookingController.deleteEventAdmin);
 
 module.exports = router;

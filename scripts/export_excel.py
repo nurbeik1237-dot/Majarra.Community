@@ -175,7 +175,7 @@ def generate_styled_excel(data, template_path, output_path):
 <drawing r:id="rId1"/>
 </worksheet>'''
 
-    # Package into output xlsx using template assets with Royal Purple #74214D branding
+    # Package into output xlsx using template assets with Official Majarra Navy #173557 branding
     with zipfile.ZipFile(template_path, 'r') as zin:
         with zipfile.ZipFile(output_path, 'w', compression=zipfile.ZIP_DEFLATED) as zout:
             for item in zin.infolist():
@@ -183,8 +183,8 @@ def generate_styled_excel(data, template_path, output_path):
                     zout.writestr(item, sheet1_xml.encode('utf-8'))
                 elif item.filename == 'xl/styles.xml':
                     styles_xml = zin.read(item.filename).decode('utf-8')
-                    # Apply Royal Purple #74214D to table headers, borders, and brand accents
-                    styles_xml = styles_xml.replace('FF17365A', 'FF74214D')
+                    # Apply Official Majarra Navy #173557 (matching booking-voucher.ejs) to headers, borders, and accents
+                    styles_xml = styles_xml.replace('FF74214D', 'FF173557').replace('FF17365A', 'FF173557')
                     zout.writestr(item, styles_xml.encode('utf-8'))
                 else:
                     zout.writestr(item, zin.read(item.filename))

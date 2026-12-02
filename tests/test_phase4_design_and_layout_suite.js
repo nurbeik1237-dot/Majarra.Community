@@ -35,7 +35,6 @@ async function runPhase4DesignSuite() {
     'tab-btn-booking-fields',
     'tab-btn-policies',
     'tab-btn-team',
-    'tab-btn-backup',
     'tab-btn-audit'
   ];
 

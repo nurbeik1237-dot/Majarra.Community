@@ -162,9 +162,18 @@ app.use((req, res, next) => {
   next();
 });
 
-// 5. Disable API & HTML Caching
+// 5. Disable API, HTML, JS & CSS Stale Caching
 app.use((req, res, next) => {
-  if (req.url.endsWith('.html') || req.url === '/' || req.url.startsWith('/admin') || req.url.startsWith('/book') || req.url.startsWith('/bio') || req.url.startsWith('/api')) {
+  if (
+    req.path.endsWith('.html') ||
+    req.path.endsWith('.js') ||
+    req.path.endsWith('.css') ||
+    req.url === '/' ||
+    req.url.startsWith('/admin') ||
+    req.url.startsWith('/book') ||
+    req.url.startsWith('/bio') ||
+    req.url.startsWith('/api')
+  ) {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
