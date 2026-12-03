@@ -71,33 +71,38 @@ app.use(
   })
 );
 
-// 2. CORS Middleware
+// 2. CORS Middleware (Always allows same-origin requests in production, plus any explicit ALLOWED_ORIGINS)
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
   : null;
 
-if (process.env.NODE_ENV === 'production' && (!allowedOrigins || allowedOrigins.length === 0)) {
-  console.warn('⚠️ [SECURITY] ALLOWED_ORIGINS is not set in production. Restricting to same-origin.');
-}
-
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      if (!allowedOrigins || allowedOrigins.length === 0) {
-        if (process.env.NODE_ENV === 'production') {
-          return callback(new Error('CORS Policy: غير مصرح بالوصول من هذا النطاق'));
-        }
-        return callback(null, true);
+  cors((req, callback) => {
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+
+    // Non-browser or same-origin requests without Origin header
+    if (!origin) {
+      return callback(null, { origin: true, credentials: true });
+    }
+
+    // Always allow exact same-origin (e.g., https://your-app.onrender.com calling its own /api)
+    if (host && (origin === `https://${host}` || origin === `http://${host}`)) {
+      return callback(null, { origin: true, credentials: true });
+    }
+
+    if (!allowedOrigins || allowedOrigins.length === 0) {
+      if (process.env.NODE_ENV === 'production') {
+        return callback(new Error('CORS Policy: غير مصرح بالوصول من هذا النطاق'));
       }
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('CORS Policy: غير مصرح بالوصول من هذا النطاق'));
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+      return callback(null, { origin: true, credentials: true });
+    }
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, { origin: true, credentials: true });
+    }
+
+    return callback(new Error('CORS Policy: غير مصرح بالوصول من هذا النطاق'));
   })
 );
 
